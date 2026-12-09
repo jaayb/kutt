@@ -145,7 +145,7 @@ test("OIDC links a verified identity to the existing Kutt account", { timeout: 3
 
   async function sso() {
     const start = await request("/api/session/sign-in/social", {
-      body: { provider: "oidc", callbackURL: "/stats", errorCallbackURL: "/login?auth_error=provider" }
+      body: { provider: "oidc", callbackURL: "/", errorCallbackURL: "/login?auth_error=provider" }
     });
     assert.equal(start.status, 200, await start.clone().text() + logs);
     const authorize = await fetch((await start.json()).url, { redirect: "manual" });
@@ -159,7 +159,7 @@ test("OIDC links a verified identity to the existing Kutt account", { timeout: 3
 
   const authenticated = await sso();
   assert.equal(authenticated.status, 302, await authenticated.clone().text() + logs);
-  assert.equal(new URL(authenticated.headers.get("Location"), appUrl).pathname, "/stats", logs);
+  assert.equal(new URL(authenticated.headers.get("Location"), appUrl).pathname, "/", logs);
   const list = await request("/api/v2/links", { cookie: cookies(authenticated) });
   assert.equal(list.status, 200);
   assert.equal((await list.json()).data[0].id, link.id);

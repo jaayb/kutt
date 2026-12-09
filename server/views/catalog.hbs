@@ -15,7 +15,7 @@
       {{#each folders}}
         <details class="catalog-entry">
           <summary>{{name}}</summary>
-          <a href="/?folder={{id}}">View links</a>
+          <a href="/dashboard/links?folder={{id}}">View links</a>
           <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
             <input type="hidden" name="kind" value="folder">
             <input type="hidden" name="id" value="{{id}}">

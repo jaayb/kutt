@@ -14,29 +14,28 @@ const authentication = require("../authentication");
 *
 **/
 
-async function homepage(req, res) {
-  if (env.DISALLOW_ANONYMOUS_LINKS && !req.user) {
-    res.redirect("/login");
-    return;
-  }
-  let linkCatalog;
-  if (req.user) {
-    const [data, folder] = await Promise.all([
-      catalog.options(req.user.id), catalog.folderFor(req.user.id, req.query.folder)
-    ]);
-    const tag = catalog.filterTag(req.query.tag);
-    linkCatalog = {
-      ...data,
-      folders: data.folders.map(item => ({ ...item, selected: item.id === folder?.id })),
-      tags: data.tags.map(item => ({ ...item, selected: item.name === tag }))
-    };
-  }
-  res.render("homepage", { title: "Free modern URL shortener", catalog: linkCatalog });
+function homepage(req, res) {
+  if (req.user) return statsOverview(req, res);
+  if (env.DISALLOW_ANONYMOUS_LINKS) return res.redirect("/login");
+  return res.render("homepage", { title: "Free modern URL shortener" });
+}
+
+async function linksPage(req, res) {
+  const [data, folder] = await Promise.all([
+    catalog.options(req.user.id), catalog.folderFor(req.user.id, req.query.folder)
+  ]);
+  const tag = catalog.filterTag(req.query.tag);
+  const linkCatalog = {
+    ...data,
+    folders: data.folders.map(item => ({ ...item, selected: item.id === folder?.id })),
+    tags: data.tags.map(item => ({ ...item, selected: item.name === tag }))
+  };
+  return res.render("homepage", { title: "Links", catalog: linkCatalog });
 }
 
 async function login(req, res) {
   if (req.user) {
-    res.redirect("/stats");
+    res.redirect("/");
     return;
   }
   
@@ -240,7 +239,7 @@ async function statsOverview(req, res) {
   }));
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("stats_overview", {
-    ...fields, title: "Traffic overview", breakdowns, trackedReports, streamUrl, activity, comparisons,
+    ...fields, title: "Dashboard", breakdowns, trackedReports, streamUrl, activity, comparisons,
     trafficTotals, conversions, showHistorical: !scope.dimension && !scope.visitor,
     lifetimeTotal: historical.lifetimeTotal, recentTotal: historical.recentTotal,
     startDate: activity[0].date, endDate, bucketDays: stepDays > 1 && stepDays,
@@ -272,7 +271,7 @@ async function clickStream(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("clicks", {
     ...fields, title: "Click stream", recentClicks: rows, showLink: true,
-    overviewUrl: reportUrl(params),
+    overviewUrl: "/?" + new URLSearchParams(params),
     exportUrl: reportUrl(params, { view: "clicks", export: "csv" }),
     previousUrl: page > 1 && pageLink(page - 1),
     nextUrl: hasNext && page < 10_000 && pageLink(page + 1)
@@ -539,6 +538,7 @@ module.exports = {
   getReportEmail,
   getSupportEmail,
   homepage,
+  linksPage,
   linkEdit,
   linkEditAdmin,
   login,

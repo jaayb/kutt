@@ -1,4 +1,4 @@
-<form action="/stats" method="get" class="click-filters">
+<form action="{{#if dashboardView}}/{{else}}/stats{{/if}}" method="get" class="click-filters">
   {{#if clickView}}<input type="hidden" name="view" value="clicks">{{/if}}
   {{#if linkUuid}}<input type="hidden" name="link" value="{{linkUuid}}">{{/if}}
   {{> report_date_range}}
@@ -34,5 +34,5 @@
     </select>
   </label>
   <button type="submit">Apply filters</button>
-  <a href="/stats{{#if clickView}}?view=clicks{{/if}}">Clear filters</a>
+  <a href="{{#if dashboardView}}/{{else}}/stats?view=clicks{{/if}}">Clear filters</a>
 </form>

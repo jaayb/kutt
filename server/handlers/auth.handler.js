@@ -55,8 +55,8 @@ async function apikey(req, res, next) {
 function sendLogin(req, res, token, status) {
   res.set("Cache-Control", "no-store");
   if (!req.isHTML) return res.status(status).json({ token });
-  if (req.get("HX-Request") === "true") return res.setHeader("HX-Redirect", "/stats").end();
-  return res.redirect(303, "/stats");
+  if (req.get("HX-Request") === "true") return res.setHeader("HX-Redirect", "/").end();
+  return res.redirect(303, "/");
 }
 
 function admin(req, res, next) {

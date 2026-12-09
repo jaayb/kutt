@@ -247,7 +247,14 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   });
   assert.equal(settings.status, 200);
   assert.deepEqual(await settings.json(), { default_link_domain: "go.example.com" });
-  const homepage = await (await request("/", { headers: { Accept: "text/html" } })).text();
+  const dashboard = await request("/", { headers: { Accept: "text/html" } });
+  assert.equal(dashboard.status, 200);
+  const dashboardHtml = await dashboard.text();
+  assert.match(dashboardHtml, /<h1>Dashboard<\/h1>/);
+  assert.match(dashboardHtml, /href="\/" aria-label="[^"]+ dashboard"/);
+  assert.ok(dashboardHtml.indexOf('aria-label="Dashboard"') < dashboardHtml.indexOf('aria-label="Links"'));
+  const homepage = await (await request("/dashboard/links", { headers: { Accept: "text/html" } })).text();
+  assert.match(homepage, /<h1>Links<\/h1>/);
   assert.match(homepage, /value="go\.example\.com" selected/);
   assert.match(homepage, /name="duplicate_link_source"/);
   const table = await (await request("/api/v2/links", { headers: { Accept: "text/html" } })).text();
@@ -259,7 +266,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     body: { email: "owner@example.com", password: "disposable-password" },
     headers: { Accept: "text/html", "HX-Request": "true" }
   });
-  assert.equal(loginPage.headers.get("HX-Redirect"), "/stats");
+  assert.equal(loginPage.headers.get("HX-Redirect"), "/");
   const catalogPath = "/api/v2/links/catalog";
   async function catalogAction(body) {
     const response = await request(catalogPath, { body });
@@ -356,6 +363,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal((await request("/api/v2/links")).status, 401);
   assert.equal(logout.headers.get("cache-control"), "no-store");
   cookie = undefined;
+  const homeAfterLogout = await request("/", { headers: { Accept: "text/html" } });
+  assert.equal(homeAfterLogout.headers.get("location"), "/login");
   const loginAfterLogout = await request("/login", { headers: { Accept: "text/html" } });
   assert.match(await loginAfterLogout.text(), /class="signin-card"/);
   assert.equal((await request("/stats?view=clicks")).status, 401);

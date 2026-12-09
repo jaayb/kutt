@@ -39,15 +39,18 @@ updateSidebarToggle();
 
 function updateNavigation() {
   const current = new URL(location.href);
-  const route = current.pathname === "/stats" && current.searchParams.has("id") ? "/" : current.pathname;
-  const selected = route === "/stats" && current.searchParams.get("view") === "clicks"
-    ? "/stats?view=clicks"
-    : route + (route === "/" && current.hash === "#csv-import" ? current.hash : "");
+  const linksPath = "/dashboard/links";
+  let selected = current.pathname;
+  if (selected === "/stats") {
+    selected = current.searchParams.get("view") === "clicks" ? "/stats?view=clicks"
+      : current.searchParams.has("id") ? linksPath : "/";
+  }
+  if (selected === linksPath && current.hash === "#csv-import") selected += current.hash;
   for (const link of workspace.querySelectorAll("#workspace-nav a")) {
     if (link.getAttribute("href") === selected) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  if (selected === "/#csv-import") {
+  if (selected === linksPath + "#csv-import") {
     const importer = document.getElementById("csv-import");
     importer.open = true;
     requestAnimationFrame(() => importer.scrollIntoView({ block: "nearest" }));

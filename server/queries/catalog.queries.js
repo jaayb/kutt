@@ -63,7 +63,7 @@ async function attachTags(links) {
     const tags = byLink.get(link.id) || [];
     return {
       ...link, tags,
-      tagLinks: tags.map(name => ({ name, href: "/?" + new URLSearchParams({ tag: name }) }))
+      tagLinks: tags.map(name => ({ name, href: "/dashboard/links?" + new URLSearchParams({ tag: name }) }))
     };
   });
 }
@@ -80,7 +80,7 @@ async function tagUsage(userId) {
   const rows = await knex.from(tagNames(userId).as("s"))
     .leftJoin(usage, "s.name", "usage.name").select("s.name", "usage.total").orderBy("s.name");
   return rows.map(row => ({
-    name: row.name, total: Number(row.total || 0), href: "/?" + new URLSearchParams({ tag: row.name })
+    name: row.name, total: Number(row.total || 0), href: "/dashboard/links?" + new URLSearchParams({ tag: row.name })
   }));
 }
 

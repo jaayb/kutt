@@ -286,7 +286,7 @@ That view displays the last 30 days. The stream includes suspected bots while
 the existing aggregate counters keep their existing behavior. The stats page
 ranks referring sites, social platforms, UTM sources, UTM mediums, and UTM
 campaigns for that link from the last 30 days of non-bot click records. Select
-a value to drill down. **Traffic overview** in the navigation shows recent click
+a value to drill down. **Dashboard** in the navigation shows recent click
 volume, likely human and suspected bot counts, top links, and attribution for
 all owned links or a selected custom domain. Open **Click stream** for all owned
 links, including suspected bots. UTM dimensions reflect the destination URL
@@ -295,7 +295,7 @@ Referrer query
 strings and fragments are discarded. Aggregate history predating this feature
 stays in the charts.
 
-Traffic overview and Click stream open on the last 30 days. Choose a calendar
+Dashboard and Click stream open on the last 30 days. Choose a calendar
 range, enter a day count or custom dates, or select All available in either
 view. Dates use UTC. Set `CLICK_LOG_RETENTION_DAYS` to a positive integer to
 expire individual click records after that many days. The default of `0`
@@ -316,7 +316,7 @@ CSV and click-stream integration test, use `node --test test/short-links.test.js
   Enter or comma commits a tag, and the saved-tag picker adds a tag you used
   before. **Link organization → Tags** shows usage counts and lets you create,
   rename, or remove saved tags across your links. Tags stay available when
-  unused and can filter Links, Traffic overview, and Click stream. Removing a
+  unused and can filter Links, Dashboard, and Click stream. Removing a
   folder leaves its links unfiled.
 - Saved UTM presets fill the selected parameters into the destination URL.
   Unrelated query parameters and UTM fields left blank in the preset are retained.
@@ -325,7 +325,7 @@ CSV and click-stream integration test, use `node --test test/short-links.test.js
   If importing that CSV into a different account, create the named folders first.
 - **Export clicks** uses the Click stream filters, including dates, link, domain,
   folder, tag, visitor type, and attribution. The export does not include IP
-  addresses. Traffic overview compares logged redirects with the immediately
+  addresses. Dashboard compares logged redirects with the immediately
   preceding equal-length UTC date range. All available history has no prior range.
 - Click Stream distinguishes recognized previews or prefetches, suspected bots,
   browser-like clients, and unclassified requests. Browser-like is based on

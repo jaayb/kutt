@@ -20,6 +20,13 @@ router.get(
 );
 
 router.get(
+  "/dashboard/links",
+  asyncHandler(auth.sessionPage),
+  asyncHandler(locals.user),
+  asyncHandler(renders.linksPage)
+);
+
+router.get(
   "/login", 
   asyncHandler(auth.sessionLoosePage),
   asyncHandler(helpers.adminSetup),

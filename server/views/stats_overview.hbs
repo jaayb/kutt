@@ -2,12 +2,12 @@
 <main class="section-container click-report">
   <div class="report-heading">
     <div>
-      <h1>Traffic overview</h1>
+      <h1>Dashboard</h1>
       <p>Combined traffic across your short links. Dates are UTC.</p>
     </div>
     <a class="report-action" href="{{streamUrl}}">Open click stream</a>
   </div>
-  {{> report_filters}}
+  {{> report_filters dashboardView=true}}
   {{#if linkLabel}}<p>Selected link <a href="/stats?id={{linkUuid}}">{{linkLabel}}</a></p>{{/if}}
   {{#if showHistorical}}
   <dl class="overview-counts historical-counts">

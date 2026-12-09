@@ -35,12 +35,12 @@ if (signin) {
   passkey.title = browserCanUsePasskeys ? "" : "Passkeys require a compatible browser and a secure connection.";
   passkey.addEventListener("click", () => run(passkey, status, async () => {
     requireSuccess(await auth.signIn.passkey(), "Passkey sign-in failed.");
-    location.assign("/stats");
+    location.assign("/");
   }));
 
   for (const button of signin.querySelectorAll("[data-auth-provider]")) {
     button.addEventListener("click", () => run(button, status, async () => {
-      const options = { callbackURL: "/stats", errorCallbackURL: "/login?auth_error=provider", disableRedirect: true };
+      const options = { callbackURL: "/", errorCallbackURL: "/login?auth_error=provider", disableRedirect: true };
       const result = await auth.signIn.social({ ...options, provider: button.dataset.authProvider });
       const data = requireSuccess(result, "Could not start provider sign-in.");
       if (data?.url) location.assign(data.url);
