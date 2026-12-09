@@ -46,6 +46,21 @@
   >
     {{> icons/pencil}}
   </button>
+  {{#unless banned}}
+    <button
+      type="button"
+      class="action duplicate"
+      title="Duplicate link"
+      aria-label="Duplicate link"
+      data-duplicate-link
+      data-target="{{target}}"
+      data-domain="{{domain}}"
+      data-description="{{json description}}"
+      data-protected="{{#if password}}true{{else}}false{{/if}}"
+    >
+      {{> icons/copy}}
+    </button>
+  {{/unless}}
   <button 
     class="action delete" 
     hx-on:click='openDialog("link-dialog")' 

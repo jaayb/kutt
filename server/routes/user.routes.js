@@ -16,6 +16,14 @@ router.get(
   asyncHandler(user.get)
 );
 
+router.post(
+  "/default-link-domain",
+  locals.viewTemplate("partials/settings/default_link_domain"),
+  asyncHandler(auth.jwt),
+  asyncHandler(locals.user),
+  asyncHandler(user.setDefaultLinkDomain)
+);
+
 router.get(
   "/admin",
   locals.viewTemplate("partials/admin/users/table"),

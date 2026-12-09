@@ -1,13 +1,18 @@
 <details class="link-csv-import" id="csv-import">
   <summary>Import links from CSV</summary>
   <form id="link-csv-import">
-    <p>Upload a Short.io export, or a CSV with Original URL and Short URL or Link slug columns.</p>
-    <label for="link-import-file">CSV file</label>
-    <input id="link-import-file" type="file" accept=".csv,text/csv" required>
-    <button type="submit" name="action" value="preview">Preview</button>
-    <button type="submit" name="action" value="import" disabled>Import ready links</button>
+    <p>Choose a Short.io export or a CSV with an Original URL and a Short URL or link slug. Preview the rows before importing.</p>
+    <div class="csv-import-controls">
+      <label for="link-import-file">CSV file
+        <input id="link-import-file" type="file" accept=".csv,text/csv" required>
+      </label>
+      <div class="csv-import-actions">
+        <button type="submit" name="action" value="preview">Preview file</button>
+        <button type="submit" name="action" value="import" disabled>Import ready links</button>
+      </div>
+    </div>
     <p id="link-import-status" role="status"></p>
-    <ul id="link-import-results"></ul>
+    <ul id="link-import-results" aria-label="CSV import results"></ul>
   </form>
 </details>
 <script src="/scripts/import-links.js" defer></script>

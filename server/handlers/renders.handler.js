@@ -21,7 +21,7 @@ async function homepage(req, res) {
 
 async function login(req, res) {
   if (req.user) {
-    res.redirect("/");
+    res.redirect("/stats");
     return;
   }
   

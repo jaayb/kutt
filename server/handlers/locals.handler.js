@@ -40,7 +40,14 @@ function config(req, res, next) {
 async function user(req, res, next) {
   const user = req.user;
   res.locals.user = user;
-  res.locals.domains = user && (await query.domain.get({ user_id: user.id })).map(utils.sanitize.domain);
+  if (user) {
+    const domains = await query.domain.get({ user_id: user.id });
+    res.locals.domains = domains.map(domain => ({
+      ...utils.sanitize.domain(domain),
+      isLinkDefault: !domain.banned && domain.address === user.default_link_domain
+    }));
+    res.locals.selected_link_domain = domains.find(domain => !domain.banned && domain.address === user.default_link_domain)?.address;
+  }
   next();
 }
 
@@ -49,8 +56,9 @@ function newPassword(req, res, next) {
   next();
 }
 
-function createLink(req, res, next) {
+async function createLink(req, res, next) {
   res.locals.show_advanced = !!req.body.show_advanced;
+  if (req.isHTML && req.user) return user(req, res, next);
   next();
 }
 

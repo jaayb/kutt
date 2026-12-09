@@ -203,6 +203,24 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(botHtml, /<td>Suspected bot<\/td>/);
   assert.doesNotMatch(botHtml, /<td>Likely human<\/td>/);
   assert.equal((await request("/stats?domain=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")).status, 404);
+  const settings = await request("/api/v2/users/default-link-domain", {
+    body: { default_link_domain: "go.example.com" }
+  });
+  assert.equal(settings.status, 200);
+  assert.deepEqual(await settings.json(), { default_link_domain: "go.example.com" });
+  const homepage = await (await request("/", { headers: { Accept: "text/html" } })).text();
+  assert.match(homepage, /value="go\.example\.com" selected/);
+  assert.match(homepage, /<dialog[^>]*id="duplicate-link-dialog"/);
+  const table = await (await request("/api/v2/links", { headers: { Accept: "text/html" } })).text();
+  assert.match(table, /aria-label="Duplicate link"/);
+  assert.equal((await request("/api/v2/users/default-link-domain", {
+    body: { default_link_domain: "not-owned.example.com" }
+  })).status, 400);
+  const loginPage = await request("/api/v2/auth/login", {
+    body: { email: "owner@example.com", password: "disposable-password" },
+    headers: { Accept: "text/html", "HX-Request": "true" }
+  });
+  assert.equal(loginPage.headers.get("HX-Redirect"), "/stats");
   cookie = undefined;
   assert.equal((await request("/stats?view=clicks")).status, 401);
   assert.equal((await request(`/api/v2/links/${link.id}/stats`)).status, 401);

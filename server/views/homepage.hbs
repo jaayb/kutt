@@ -1,7 +1,19 @@
 {{> header}}
-{{> shortener}}
 {{#if user}}
-  {{> links/import}}
-  {{> links/table}}
+  <div class="links-page">
+    <div class="report-heading">
+      <div><h1>Links</h1></div>
+      <a class="report-action" href="/#csv-import">Import CSV</a>
+    </div>
+    <div class="links-create">
+      <h2>Create a short link</h2>
+      {{> shortener}}
+    </div>
+    {{> links/import}}
+    {{> links/table}}
+    {{> links/duplicate}}
+  </div>
+{{else}}
+  {{> shortener}}
 {{/if}}
 {{> footer}}

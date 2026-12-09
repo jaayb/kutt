@@ -17,6 +17,23 @@ async function get(req, res) {
   return res.status(200).send(data);
 };
 
+async function setDefaultLinkDomain(req, res) {
+  const address = req.body.default_link_domain;
+  if (typeof address !== "string" || (address && !res.locals.domains.some(domain => !domain.banned && domain.address === address))) {
+    throw new utils.CustomError("Choose an available short-link domain.", 400);
+  }
+  const saved = await query.user.update({ id: req.user.id }, { default_link_domain: address || null });
+  if (req.isHTML) {
+    res.render("partials/settings/default_link_domain", {
+      selected_link_domain: saved.default_link_domain,
+      domains: res.locals.domains.map(domain => ({ ...domain, isLinkDefault: domain.address === saved.default_link_domain })),
+      success: "Default short-link domain saved."
+    });
+    return;
+  }
+  res.json({ default_link_domain: saved.default_link_domain });
+}
+
 async function remove(req, res) {
   await query.user.remove(req.user);
 
@@ -176,6 +193,7 @@ async function create(req, res) {
 }
 
 module.exports = {
+  setDefaultLinkDomain,
   ban,
   create,
   get,

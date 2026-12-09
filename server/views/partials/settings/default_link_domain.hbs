@@ -1,0 +1,17 @@
+<section id="default-link-domain" class="default-domain-preference">
+  <h2>Default short-link domain</h2>
+  <p>Kutt selects this domain when you create a new short link.</p>
+  <form hx-post="/api/users/default-link-domain" hx-target="#default-link-domain" hx-swap="outerHTML">
+    <label>Short-link domain
+      <select name="default_link_domain">
+        <option value="" {{#unless selected_link_domain}}selected{{/unless}}>{{default_domain}}</option>
+        {{#each domains}}
+          {{#unless banned}}<option value="{{address}}" {{#if isLinkDefault}}selected{{/if}}>{{address}}</option>{{/unless}}
+        {{/each}}
+      </select>
+    </label>
+    <button type="submit" class="primary">Save default</button>
+  </form>
+  {{#if success}}<p class="success" role="status">{{success}}</p>{{/if}}
+  {{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
+</section>

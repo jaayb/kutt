@@ -38,7 +38,7 @@ router.post(
   locals.viewTemplate("partials/shortener"),
   asyncHandler(auth.apikey),
   asyncHandler(env.DISALLOW_ANONYMOUS_LINKS ? auth.jwt : auth.jwtLoose),
-  locals.createLink,
+  asyncHandler(locals.createLink),
   validators.createLink,
   asyncHandler(helpers.verify),
   asyncHandler(link.create)

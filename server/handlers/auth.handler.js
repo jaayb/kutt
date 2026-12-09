@@ -133,8 +133,11 @@ async function createAdminUser(req, res) {
 
   if (req.isHTML) {
     utils.setToken(res, token);
-    res.render("partials/auth/welcome");
-    return;
+    if (req.get("HX-Request") === "true") {
+      res.setHeader("HX-Redirect", "/stats");
+      return res.end();
+    }
+    return res.redirect(303, "/stats");
   }
   
   return res.status(201).send({ token });
@@ -145,8 +148,11 @@ function login(req, res) {
 
   if (req.isHTML) {
     utils.setToken(res, token);
-    res.render("partials/auth/welcome");
-    return;
+    if (req.get("HX-Request") === "true") {
+      res.setHeader("HX-Redirect", "/stats");
+      return res.end();
+    }
+    return res.redirect(303, "/stats");
   }
   
   return res.status(200).send({ token });

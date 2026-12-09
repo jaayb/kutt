@@ -43,7 +43,7 @@
         data-lpignore="true"
         hx-preserve="true"
       />
-      <button class="submit">
+      <button type="submit" class="submit" aria-label="Create short link" title="Create short link">
         {{> icons/send}}
         {{> icons/spinner}}
       </button>
@@ -74,18 +74,18 @@
             hx-on:change="
               const elm = document.querySelector('#customurl-label span');
               if (!elm) return;
-              elm.textContent = event.target.value + '/';
+              elm.textContent = event.target.selectedOptions[0].textContent + '/';
             "
           >
-            <option value={{default_domain}}>{{default_domain}}</option>
+            <option value="" {{#unless selected_link_domain}}selected{{/unless}}>{{default_domain}}</option>
             {{#each domains}}
-              <option value={{address}}>{{address}}</option>
+              {{#unless banned}}<option value="{{address}}" {{#if isLinkDefault}}selected{{/if}}>{{address}}</option>{{/unless}}
             {{/each}}
           </select>
           {{#if errors.domain}}<p class="error">{{errors.domain}}</p>{{/if}}
         </label>
         <label id="customurl-label" class="{{#if errors.customurl}}error{{/if}}">
-          <span id="customurl-label-value" hx-preserve="true">{{default_domain}}/</span>
+          <span id="customurl-label-value" hx-preserve="true">{{#if selected_link_domain}}{{selected_link_domain}}{{else}}{{default_domain}}{{/if}}/</span>
           <input
             type="text" 
             id="customurl" 

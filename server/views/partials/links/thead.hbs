@@ -1,7 +1,7 @@
 <thead>
   <tr class="controls links-controls">
     <th class="search">
-      <input class="table-input search" id="search" name="search" type="text" placeholder="Search..." hx-on:keyup="resetTableNav()" />
+      <input class="table-input search" id="search" name="search" type="text" aria-label="Search links" placeholder="Search links" hx-on:keyup="resetTableNav()" />
       <input id="total" name="total" type="hidden" value="{{total}}" />
       <input id="limit" name="limit" type="hidden" value="10" />
       <input id="skip" name="skip" type="hidden" value="0" />
@@ -13,6 +13,6 @@
     <th class="created-at">Created at</th>
     <th class="short-link">Short link</th>
     <th class="views">Views</th>
-    <th class="actions"></th>
+    <th class="actions">Actions</th>
   </tr>
 </thead>
