@@ -372,7 +372,12 @@
 }
 .links-create input#target { padding-right: 3.25rem; }
 .links-create #advanced-options select { appearance: auto; }
-.links-create #description { padding-top: 0.62rem; resize: vertical; }
+.links-create #advanced-options textarea {
+  margin-top: 0.5rem;
+  padding-block: 0.6875rem;
+  line-height: 1.5;
+  resize: vertical;
+}
 .links-create :is(#target, #advanced-options input, #advanced-options select, #advanced-options textarea):focus {
   outline: 2px solid var(--workspace-accent);
   outline-offset: 1px;
