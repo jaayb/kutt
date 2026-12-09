@@ -237,7 +237,7 @@
 .attribution-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
+  grid-auto-rows: 1fr;
   gap: 1rem;
   margin-top: 0.7rem;
 }
