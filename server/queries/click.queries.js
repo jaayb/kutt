@@ -30,9 +30,11 @@ function add(event) {
 }
 
 function normalize(row) {
+  const timestamp = new Date(Number(row.clicked_at)).toISOString();
   return {
     ...row,
-    clicked_at: new Date(Number(row.clicked_at)).toISOString(),
+    clicked_at: timestamp,
+    display_time: timestamp.slice(0, 16).replace("T", " "),
     is_bot: Boolean(row.is_bot)
   };
 }
@@ -78,13 +80,9 @@ function accountEvents(userId, domainId) {
 async function overview(userId, domainId) {
   const request = accountEvents(userId, domainId);
   const browser = request.clone().where("c.is_bot", false);
-  const day = knex.raw("(c.clicked_at - (c.clicked_at % 86400000))");
-  const [counts, activity, links, reports] = await Promise.all([
+  const [counts, reports] = await Promise.all([
     request.clone().select("c.is_bot").count("* as total").groupBy("c.is_bot"),
-    request.clone().select({ day }).count("* as total").groupBy(day).orderBy("day"),
-    browser.clone().select("l.uuid", "l.address", "d.address as domain").count("* as total")
-      .groupBy("l.uuid", "l.address", "d.address").orderBy("total", "desc").orderBy("l.uuid").limit(10),
-    ranked(browser, overviewDimensions)
+    ranked(browser, dimensions)
   ]);
   const browserClicks = Number(counts.find(row => !row.is_bot)?.total || 0);
   const botClicks = Number(counts.find(row => row.is_bot)?.total || 0);
@@ -92,15 +90,6 @@ async function overview(userId, domainId) {
     totalClicks: browserClicks + botClicks,
     browserClicks,
     botClicks,
-    activity: activity.map(row => ({
-      date: new Date(Number(row.day)).toISOString().slice(0, 10),
-      total: Number(row.total)
-    })),
-    topLinks: links.map(row => ({
-      value: getShortURL(row.address, row.domain).link,
-      href: "/stats?" + new URLSearchParams({ id: row.uuid }),
-      total: Number(row.total)
-    })),
     reports
   };
 }

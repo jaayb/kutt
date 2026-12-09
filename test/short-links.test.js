@@ -172,21 +172,36 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const allClicks = await request("/stats?view=clicks", { headers: { Accept: "text/html" } });
   assert.match(await allClicks.text(), /<td>Suspected bot<\/td>/);
   assert.equal((await request("/stats?view=clicks&dimension=ip_address&value=foo")).status, 400);
+  // Record a legacy visit bucket with no corresponding row in click_events.
+  execFileSync(process.execPath, ["-e", `
+    const db = require("better-sqlite3")(process.env.DB_FILENAME);
+    db.transaction(() => {
+      const visit = db.prepare("select * from visits limit 1").get();
+      db.prepare("insert into visits (link_id, user_id, total, countries, referrers, created_at) values (?, ?, 7, ?, ?, datetime('now', '-2 days'))")
+        .run(visit.link_id, visit.user_id, '{"us":7}', '{"m.facebook.com":7}');
+      db.prepare("update links set visit_count = visit_count + 7 where id = ?").run(visit.link_id);
+    })();
+    db.close();
+  `], { env });
   const overview = await request("/stats?domain=" + domain.id, { headers: { Accept: "text/html" } });
   assert.equal(overview.status, 200);
   assert.equal(overview.headers.get("cache-control"), "private, no-store");
   const overviewHtml = await overview.text();
-  assert.match(overviewHtml, /Total clicks<\/dt><dd><a [^>]+>2<\/a>/);
+  assert.match(overviewHtml, /Tracked visits · last 30 days<\/dt><dd>8<\/dd>/);
+  assert.match(overviewHtml, /Tracked visits · all time<\/dt><dd>8<\/dd>/);
+  assert.match(overviewHtml, /m\.facebook\.com/);
+  assert.match(overviewHtml, /Logged redirects<\/dt><dd><a [^>]+>2<\/a>/);
   assert.match(overviewHtml, /Likely human clicks<\/dt><dd><a [^>]+>1<\/a>/);
   assert.match(overviewHtml, /Suspected bot clicks<\/dt><dd><a [^>]+>1<\/a>/);
   assert.match(overviewHtml, /Top countries/);
+  assert.match(overviewHtml, /id="workspace-nav"/);
   assert.match(overviewHtml, /go\.example\.com\/CaseSlug/);
   const botStream = await request("/stats?view=clicks&visitor=bot&domain=" + domain.id, {
     headers: { Accept: "text/html" }
   });
   const botHtml = await botStream.text();
   assert.match(botHtml, /<td>Suspected bot<\/td>/);
-  assert.doesNotMatch(botHtml, /<td>Browser<\/td>/);
+  assert.doesNotMatch(botHtml, /<td>Likely human<\/td>/);
   assert.equal((await request("/stats?domain=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")).status, 404);
   cookie = undefined;
   assert.equal((await request("/stats?view=clicks")).status, 401);

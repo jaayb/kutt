@@ -8,14 +8,15 @@
     </div>
   </div>
 {{else}}
-  <div class="stats-info">
-    <h2>
-      Stats for:
+  <div class="report-heading stats-info">
+    <div>
+      <h1>Link statistics</h1>
       <a href="{{link.link.url}}" title="Short link">
         {{link.link.link}}
       </a>
-    </h2>
-    <p>{{link.target}}</p>
+      <p title="{{link.target}}">{{link.target}}</p>
+    </div>
+    <a class="report-action" href="/">All links</a>
   </div>
   <main id="stats">
     <div class="stats-head">
@@ -90,12 +91,6 @@
         </div>
       </div>
     </div>
-    {{#if showClickStream}}{{> attribution}}{{> click_stream}}{{/if}}
   </main>
-
-  <div class="stats-back-to-home">
-    <a class="back-to-home" href="/">
-      ← Back to homepage
-    </a>
-  </div>
+  {{#if showClickStream}}{{> attribution}}{{> click_stream}}{{/if}}
 {{/if}}

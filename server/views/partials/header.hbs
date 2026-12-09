@@ -1,3 +1,4 @@
+{{#unless user}}
 <header>
   <div class="logo-wrapper">
     <a class="logo nav" href="/" title="Homepage">
@@ -21,7 +22,6 @@
   </div>
   <nav>
     <ul>
-      {{#unless user}}
         {{#unless login_disabled}}
           <li>
             <a class="button primary" href="/login" title="Log in or sign up">
@@ -29,30 +29,7 @@
             </a>
           </li>
         {{/unless}}
-      {{/unless}}
-      {{#if user}}
-        <li><a class="nav" href="/stats">Statistics</a></li>
-        <li><a class="nav" href="/stats?view=clicks">Click stream</a></li>
-        <li>
-          <a class="button primary" href="/settings" title="Settings">
-            <span>{{> icons/cog}}</span>
-            Settings
-          </a>
-        </li>
-        {{#if isAdmin}}
-          <li>
-            <a class="button secondary" href="/admin" title="Admin">
-              <span>{{> icons/shield}}</span>
-              Admin
-            </a>
-          </li>
-        {{/if}}
-        <li>
-          <a class="nav" href="/logout" title="Log out">
-            Log out
-          </a>
-        </li>
-      {{/if}}
     </ul>
   </nav>
 </header>
+{{/unless}}

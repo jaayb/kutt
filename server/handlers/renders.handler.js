@@ -78,8 +78,10 @@ async function reportingDomain(userId, uuid) {
 
 async function statsOverview(req, res) {
   const domain = await reportingDomain(req.user.id, req.query.domain);
-  const [data, domains] = await Promise.all([
+  const days = 30 * 86400000;
+  const [data, historical, domains] = await Promise.all([
     clicks.overview(req.user.id, domain?.id),
+    query.visit.overview(req.user.id, domain?.id, new Date(Date.now() - days)),
     query.domain.get({ user_id: req.user.id }).select("uuid", "address").orderBy("address")
   ]);
   const streamFilters = { view: "clicks", ...(domain && { domain: domain.uuid }) };
@@ -93,8 +95,19 @@ async function statsOverview(req, res) {
       })
     }))
   }));
-  breakdowns.unshift({ label: "Top links", rows: data.topLinks });
-  const byDate = new Map(data.activity.map(row => [row.date, row.total]));
+  const trackedReports = [
+    { label: "Top links · all time", rows: historical.topLinks },
+    ...Object.entries({
+      referrer: "Top referrers", country: "Top countries", browser: "Top browsers", os: "Top operating systems"
+    }).map(([key, label]) => ({
+      label,
+      rows: historical.stats[key].filter(row => row.value > 0).slice(0, 10).map(row => ({
+        value: key === "country" && row.name.length === 2 ? row.name.toUpperCase() : row.name,
+        total: row.value
+      }))
+    }))
+  ];
+  const byDate = historical.activity;
   const peak = Math.max(1, ...byDate.values());
   const today = Math.floor(Date.now() / 86400000) * 86400000;
   const activity = Array.from({ length: 31 }, (_, index) => {
@@ -104,7 +117,8 @@ async function statsOverview(req, res) {
   });
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("stats_overview", {
-    title: "Statistics", ...data, breakdowns, streamUrl, activity,
+    title: "Traffic overview", ...data, breakdowns, trackedReports, streamUrl, activity,
+    lifetimeTotal: historical.lifetimeTotal, recentTotal: historical.recentTotal,
     domains: domains.map(item => ({ ...item, selected: item.uuid === domain?.uuid }))
   });
 }

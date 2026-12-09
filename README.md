@@ -276,7 +276,7 @@ Click details expire after 30 days. The stream includes suspected bots while
 the existing aggregate counters keep their existing behavior. The stats page
 ranks referring sites, social platforms, UTM sources, UTM mediums, and UTM
 campaigns for that link from the last 30 days of non-bot click records. Select
-a value to drill down. **Statistics** in the navigation shows recent click
+a value to drill down. **Traffic overview** in the navigation shows recent click
 volume, likely human and suspected bot counts, top links, and attribution for
 all owned links or a selected custom domain. Open **Click stream** for all owned
 links, including suspected bots. UTM dimensions reflect the destination URL

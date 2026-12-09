@@ -1,9 +1,14 @@
 {{> header}}
 <main class="section-container click-report">
-  <h1>Click stream</h1>
-  {{#if linkLabel}}<p>Link <a href="/stats?id={{linkUuid}}">{{linkLabel}}</a></p>{{/if}}
-  {{#if domainLabel}}<p>Domain {{domainLabel}}</p>{{/if}}
-  <p>Successful redirects from the last 30 days. Timestamps are in UTC.</p>
+  <div class="report-heading">
+    <div>
+      <h1>Click stream</h1>
+      {{#if linkLabel}}<p><a href="/stats?id={{linkUuid}}">{{linkLabel}}</a></p>{{/if}}
+      {{#if domainLabel}}<p>{{domainLabel}}</p>{{/if}}
+      <p>Individual redirects from the last 30 days. Times are UTC.</p>
+    </div>
+    <a class="report-action" href="/stats{{#if domainUuid}}?domain={{domainUuid}}{{/if}}">Traffic overview</a>
+  </div>
   <form action="/stats" method="get" class="click-filters">
     <input type="hidden" name="view" value="clicks">
     {{#if linkUuid}}<input type="hidden" name="link" value="{{linkUuid}}">{{/if}}
@@ -16,16 +21,16 @@
         {{/each}}
       </select>
     </label>
-    <label>Exact value <input name="value" maxlength="255" value="{{value}}"></label>
+    <label>Exact value <input type="text" name="value" maxlength="255" value="{{value}}"></label>
     <label>Visitor
       <select name="visitor">
         <option value="">All</option>
-        <option value="browser" {{#if browserSelected}}selected{{/if}}>Browser</option>
+        <option value="browser" {{#if browserSelected}}selected{{/if}}>Likely human</option>
         <option value="bot" {{#if botSelected}}selected{{/if}}>Suspected bot</option>
       </select>
     </label>
     <button type="submit">Apply filters</button>
-    <a href="/stats?view=clicks{{#if linkUuid}}&amp;link={{linkUuid}}{{/if}}{{#if domainUuid}}&amp;domain={{domainUuid}}{{/if}}">Clear</a>
+    <a href="/stats?view=clicks{{#if linkUuid}}&amp;link={{linkUuid}}{{/if}}{{#if domainUuid}}&amp;domain={{domainUuid}}{{/if}}">Clear filters</a>
   </form>
   {{> click_stream}}
   {{#if previousUrl}}<a class="nav" href="{{previousUrl}}">Previous page</a>{{/if}}

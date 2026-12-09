@@ -189,7 +189,55 @@ async function find(match, total) {
 };
 
 
+async function overview(userId, domainId, since) {
+  const links = knex("links as l").where("l.user_id", userId);
+  if (domainId !== undefined) links.where("l.domain_id", domainId);
+
+  const visits = links.clone().join("visits as v", "v.link_id", "l.id")
+    .where("v.created_at", ">=", utils.dateToUTC(since));
+  const [lifetime, top] = await Promise.all([
+    links.clone().sum("l.visit_count as total").first(),
+    links.clone().leftJoin("domains as d", "d.id", "l.domain_id")
+      .where("l.visit_count", ">", 0).select("l.uuid", "l.address", "l.visit_count", "d.address as domain")
+      .orderBy("l.visit_count", "desc").orderBy("l.uuid").limit(10)
+  ]);
+  const activity = new Map();
+  const stats = utils.getInitStats();
+  stats.country = Object.create(null);
+  stats.referrer = Object.create(null);
+  let recentTotal = 0;
+  for await (const row of visits.select("v.*").stream()) {
+    const date = utils.parseDatetime(row.created_at).toISOString().slice(0, 10);
+    const total = Number(row.total);
+    activity.set(date, (activity.get(date) || 0) + total);
+    recentTotal += total;
+    for (const [field, key] of [["countries", "country"], ["referrers", "referrer"]]) {
+      const values = typeof row[field] === "string" ? JSON.parse(row[field]) : row[field];
+      for (const [value, count] of Object.entries(values || {})) {
+        const label = key === "referrer" ? value.replaceAll("[dot]", ".") : value;
+        stats[key][label] = (stats[key][label] || 0) + Number(count);
+      }
+    }
+    for (const [prefix, key] of [["br_", "browser"], ["os_", "os"]]) {
+      for (const value of Object.keys(stats[key])) stats[key][value] += Number(row[prefix + value] || 0);
+    }
+  }
+  return {
+    lifetimeTotal: Number(lifetime.total || 0),
+    recentTotal,
+    activity,
+    topLinks: top.map(row => ({
+      value: utils.getShortURL(row.address, row.domain).link,
+      href: "/stats?" + new URLSearchParams({ id: row.uuid }),
+      total: Number(row.visit_count)
+    })),
+    stats: utils.statsObjectToArray(stats)
+  };
+}
+
+
 module.exports = {
   add,
-  find
+  find,
+  overview
 };

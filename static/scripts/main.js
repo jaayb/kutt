@@ -241,20 +241,11 @@ function clearSeachInput(event) {
 
 // detect if search inputs have value on load to show clear button
 function onSearchInputLoad() {
-  const linkSearchInput = document.getElementById("search");
-  if (!linkSearchInput) return;
-  const linkClearButton = linkSearchInput.parentElement.querySelector("button.clear")
-  linkClearButton.style.display = linkSearchInput.value.length > 0 ? "block" : "none";
-
-  const userSearchInput = document.getElementById("search_user");
-  if (!userSearchInput) return;
-  const userClearButton = userSearchInput.parentElement.querySelector("button.clear")
-  userClearButton.style.display = userSearchInput.value.length > 0 ? "block" : "none";
-
-  const domainSearchInput = document.getElementById("search_domain");
-  if (!domainSearchInput) return;
-  const domainClearButton = domainSearchInput.parentElement.querySelector("button.clear")
-  domainClearButton.style.display = domainSearchInput.value.length > 0 ? "block" : "none";
+  for (const id of ["search", "search_user", "search_domain"]) {
+    const input = document.getElementById(id);
+    const clearButton = input?.parentElement.querySelector("button.clear");
+    if (clearButton) clearButton.style.display = input.value.length > 0 ? "block" : "none";
+  }
 }
 
 onSearchInputLoad();

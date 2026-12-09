@@ -1,7 +1,12 @@
 {{> header}}
 <main class="section-container click-report">
-  <h1>Statistics</h1>
-  <p>Recorded redirects in the last 30 days. Bot detection is based on request signals.</p>
+  <div class="report-heading">
+    <div>
+      <h1>Traffic overview</h1>
+      <p>Combined traffic across your short links for the last 30 days.</p>
+    </div>
+    <a class="report-action" href="{{streamUrl}}">Open click stream</a>
+  </div>
   <form action="/stats" method="get" class="click-filters">
     <label>Domain
       <select name="domain">
@@ -12,27 +17,36 @@
       </select>
     </label>
     <button type="submit">Apply</button>
-    <a href="{{streamUrl}}">Open click stream</a>
   </form>
-  <dl class="overview-counts">
-    <div><dt>Total clicks</dt><dd><a href="{{streamUrl}}">{{totalClicks}}</a></dd></div>
-    <div><dt>Likely human clicks</dt><dd><a href="{{streamUrl}}&amp;visitor=browser">{{browserClicks}}</a></dd></div>
-    <div><dt>Suspected bot clicks</dt><dd><a href="{{streamUrl}}&amp;visitor=bot">{{botClicks}}</a></dd></div>
+  <dl class="overview-counts historical-counts">
+    <div><dt>Tracked visits · last 30 days</dt><dd>{{recentTotal}}</dd></div>
+    <div><dt>Tracked visits · all time</dt><dd>{{lifetimeTotal}}</dd></div>
   </dl>
-  <details class="overview-activity" open>
-    <summary>Daily clicks (UTC)</summary>
+  <section class="overview-activity">
+    <h2>Daily tracked visits</h2>
     <div class="activity-bars" aria-hidden="true">
       {{#each activity}}
-        <div title="{{date}} · {{total}} clicks"><span style="height: {{height}}%"></span></div>
+        <div title="{{date}} · {{total}} visits"><span style="height: {{height}}%"></span></div>
       {{/each}}
     </div>
+    <div class="activity-labels" aria-hidden="true"><span>30 days ago</span><span>Today · UTC</span></div>
     <details>
-      <summary>Daily counts</summary>
+      <summary>Daily counts (UTC)</summary>
       <dl class="activity-counts">
         {{#each activity}}<div><dt>{{date}}</dt><dd>{{total}}</dd></div>{{/each}}
       </dl>
     </details>
-  </details>
-  {{> attribution}}
+  </section>
+  {{> attribution breakdowns=trackedReports reportTitle="Tracked visit breakdown" reportDescription="Last 30 days unless otherwise noted."}}
+  <section class="logged-redirects">
+    <h2>Click log</h2>
+    <p>Individual redirects include bot classification and UTM tags. The log starts when detailed tracking was enabled, and retains up to 30 days.</p>
+  <dl class="overview-counts">
+    <div><dt>Logged redirects</dt><dd><a href="{{streamUrl}}">{{totalClicks}}</a></dd></div>
+    <div><dt>Likely human clicks</dt><dd><a href="{{streamUrl}}&amp;visitor=browser">{{browserClicks}}</a></dd></div>
+    <div><dt>Suspected bot clicks</dt><dd><a href="{{streamUrl}}&amp;visitor=bot">{{botClicks}}</a></dd></div>
+  </dl>
+  </section>
+  {{> attribution reportTitle="Click attribution"}}
 </main>
 {{> footer}}

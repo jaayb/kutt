@@ -1,6 +1,6 @@
 <section class="click-attribution">
-  <h2>Attribution</h2>
-  <p>Last 30 days of recorded redirects, excluding suspected bots. Select a value to see the matching clicks.</p>
+  <h2>{{#if reportTitle}}{{reportTitle}}{{else}}Attribution{{/if}}</h2>
+  <p>{{#if reportDescription}}{{reportDescription}}{{else}}Recorded redirects in the last 30 days, excluding suspected bots. Select a value to see the matching clicks.{{/if}}</p>
   <div class="attribution-grid">
     {{#each breakdowns}}
       <section>
@@ -8,7 +8,7 @@
         {{#if rows.length}}
           <ul>
             {{#each rows}}
-              <li><a href="{{href}}">{{value}}</a><span>{{total}}</span></li>
+              <li>{{#if href}}<a href="{{href}}">{{value}}</a>{{else}}<span>{{value}}</span>{{/if}}<span>{{total}}</span></li>
             {{/each}}
           </ul>
         {{else}}

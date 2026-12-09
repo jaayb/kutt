@@ -8,7 +8,7 @@
       <table>
         <thead>
           <tr>
-            {{#if showLink}}<th scope="col">Short link</th>{{/if}}
+            {{#if showLink}}<th scope="col" class="click-short-link">Short link</th>{{/if}}
             <th scope="col">Time</th><th scope="col">Referrer</th><th scope="col">UTM tags</th>
             <th scope="col">Country</th><th scope="col">Browser</th><th scope="col">OS</th>
             <th scope="col">Method</th><th scope="col">Visitor type</th><th scope="col">IP address</th>
@@ -18,7 +18,7 @@
           {{#each recentClicks}}
             <tr>
               {{#if ../showLink}}<td><a href="/stats?id={{linkUuid}}">{{shortLink}}</a></td>{{/if}}
-              <td><time datetime="{{clicked_at}}">{{clicked_at}}</time></td>
+              <td><time datetime="{{clicked_at}}">{{display_time}}</time></td>
               <td class="click-referrer">{{#if referrer}}{{referrer}}{{else}}Direct / unavailable{{/if}}</td>
               <td class="click-utms">
                 {{#if utm_source}}<div>Source: {{utm_source}}</div>{{/if}}
@@ -29,7 +29,7 @@
               </td>
               <td>{{#if country}}{{country}}{{else}}—{{/if}}</td>
               <td>{{browser}}</td><td>{{os}}</td><td>{{method}}</td>
-              <td>{{#if is_bot}}Suspected bot{{else}}Browser{{/if}}</td>
+              <td>{{#if is_bot}}Suspected bot{{else}}Likely human{{/if}}</td>
               <td>{{#if ip_address}}{{ip_address}}{{else}}—{{/if}}</td>
             </tr>
           {{/each}}
@@ -37,6 +37,6 @@
       </table>
     </div>
   {{else}}
-    <p>No clicks match this view. Historical aggregate visits remain in the stats charts.</p>
+    <p>No recorded redirects match this view.</p>
   {{/if}}
 </section>
