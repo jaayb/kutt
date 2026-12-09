@@ -259,3 +259,28 @@ Pull requests are welcome. Open a discussion for feedback, requesting features, 
 
 Special thanks to [Thomas](https://github.com/trgwii) and [Muthu](https://github.com/MKRhere). Logo design by [Muthu](https://github.com/MKRhere).
 
+
+## CSV import and recent clicks
+
+Use **Import links from CSV** on the signed-in homepage. Preview a Short.io
+export or a CSV with an `Original URL` (or `Destination URL`) column and either
+`Short URL` or `Link slug`. Full short URLs select the matching domain, which
+must be assigned to your account. Slug-only rows use the default domain unless
+a `Domain` column is supplied. Optional titles and tags go into the link
+description. Existing slugs are skipped, including conflicts. Destinations keep
+their query strings, including UTMs. The import accepts up to 250 links or 64
+KiB per file and does not transfer historical click counts.
+
+A link's stats page shows its owner up to 100 recent successful redirects.
+Click details expire after 30 days. The stream includes suspected bots while
+the existing aggregate counters keep their existing behavior. Referrer query
+strings and fragments are discarded. Aggregate history predating this feature
+stays in the charts.
+
+Set `CLICK_LOG_ENABLED=false` to stop collecting new click details. IP storage
+is off by default. If you enable `CLICK_LOG_STORE_IP=true`, configure
+`TRUST_PROXY` for your network and ensure the app is reachable only through a
+trusted proxy before relying on recorded client addresses.
+
+Run the normal `npm run migrate` before starting the updated app. To run the
+CSV and click-stream integration test, use `node --test test/short-links.test.js`.

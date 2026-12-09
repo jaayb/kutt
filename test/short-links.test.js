@@ -1,0 +1,148 @@
+const assert = require("node:assert/strict");
+const { execFileSync, spawn } = require("node:child_process");
+const { mkdtempSync, rmSync } = require("node:fs");
+const net = require("node:net");
+const http = require("node:http");
+const os = require("node:os");
+const path = require("node:path");
+const { setTimeout: wait } = require("node:timers/promises");
+const { test } = require("node:test");
+
+const userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
+const target = "https://example.com/article?utm_source=facebook&utm_medium=organic_social";
+
+async function freePort() {
+  const listener = net.createServer();
+  await new Promise((resolve, reject) => {
+    listener.once("error", reject);
+    listener.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = listener.address();
+  await new Promise(resolve => listener.close(resolve));
+  return port;
+}
+
+test("CSV preview and import preserve tagged destinations; click details supplement legacy stats", { timeout: 30_000 }, async t => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "kutt-test-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const port = await freePort();
+  const env = {
+    ...process.env,
+    PORT: String(port),
+    JWT_SECRET: "disposable-integration-test",
+    DB_CLIENT: "better-sqlite3",
+    DB_FILENAME: path.join(directory, "data.sqlite"),
+    DEFAULT_DOMAIN: "short.example.com",
+    CLICK_LOG_ENABLED: "true",
+    CLICK_LOG_STORE_IP: "false",
+    REDIS_ENABLED: "false",
+    TRUST_PROXY: "false",
+    ENABLE_RATE_LIMIT: "false",
+    OIDC_ENABLED: "false"
+  };
+  execFileSync(process.execPath, ["node_modules/knex/bin/cli.js", "migrate:latest"], { env });
+  const localOnly = `
+    process.env.NODE_ENV = "production";
+    const net = require("node:net");
+    const listen = net.Server.prototype.listen;
+    net.Server.prototype.listen = function(port, callback) {
+      return listen.call(this, port, "127.0.0.1", callback);
+    };
+    require("./server/server.js");
+  `;
+  const server = spawn(process.execPath, ["-e", localOnly], { env, stdio: "pipe" });
+  let logs = "";
+  server.stderr.on("data", chunk => { logs += chunk; });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.once("exit", code => reject(new Error(`Kutt exited ${code}: ${logs}`)));
+    server.stdout.on("data", output => {
+      if (String(output).includes("Ready on")) resolve();
+    });
+  });
+  t.after(async () => {
+    if (server.exitCode !== null) return;
+    await new Promise(resolve => {
+      server.once("exit", resolve);
+      server.kill();
+    });
+  });
+
+  let cookie;
+  function request(url, { body, headers = {} } = {}) {
+    return fetch(`http://127.0.0.1:${port}${url}`, {
+      redirect: "manual",
+      method: body === undefined ? "GET" : "POST",
+      headers: {
+        Accept: "application/json",
+        ...(cookie && { Cookie: cookie }),
+        ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...headers
+      },
+      ...(body !== undefined && { body: JSON.stringify(body) })
+    });
+  }
+
+  const csv = `\uFEFFShort URL,Original URL,Title,Tags\r\nhttps://go.example.com/CaseSlug,${target},"A title, with a comma",post\r\nhttps://go.example.com/CaseSlug,https://example.com/other,Duplicate,\r\nhttps://go.example.com/Bad,https://name:pass@example.com/,Invalid,\r\n`;
+  assert.equal((await request("/api/v2/links/import", { body: { csv } })).status, 401);
+  const setup = await request("/api/v2/auth/create-admin", { body: { email: "owner@example.com", password: "disposable-password" } });
+  assert.equal(setup.status, 201);
+  const login = await request("/api/v2/auth/login", { body: { email: "owner@example.com", password: "disposable-password" } });
+  assert.equal(login.status, 200);
+  cookie = "token=" + (await login.json()).token;
+  assert.equal((await request("/api/v2/domains", { body: { address: "go.example.com" } })).status, 200);
+
+  const preview = await (await request("/api/v2/links/import", { body: { csv } })).json();
+  assert.deepEqual(preview.results.map(row => row.status), ["ready", "duplicate", "invalid"]);
+  assert.equal((await (await request("/api/v2/links")).json()).total, 0);
+
+  const imported = await (await request("/api/v2/links/import", { body: { csv, dryRun: false } })).json();
+  assert.deepEqual(imported.results.map(row => row.status), ["imported", "duplicate", "invalid"]);
+  const [link] = (await (await request("/api/v2/links")).json()).data;
+  assert.equal(link.address, "CaseSlug");
+  assert.equal(link.target, target);
+  assert.equal(link.description, "A title, with a comma\nTags: post");
+  const repeat = await (await request("/api/v2/links/import", { body: { csv, dryRun: false } })).json();
+  assert.equal(repeat.results[0].status, "already_exists");
+  assert.equal((await (await request("/api/v2/links")).json()).total, 1);
+
+  function redirect(headers) {
+    return new Promise((resolve, reject) => {
+      const request = http.get({
+        hostname: "127.0.0.1", port, path: "/CaseSlug",
+        headers: { Host: "go.example.com", ...headers }
+      }, response => {
+        response.resume();
+        resolve({ status: response.statusCode, location: response.headers.location });
+      });
+      request.on("error", reject);
+    });
+  }
+  const click = await redirect({
+    "User-Agent": userAgent, Referer: "https://facebook.com/example?secret=abc#token", "CF-IPCountry": "US"
+  });
+  assert.deepEqual(click, { status: 302, location: target });
+  const bot = await redirect({ "User-Agent": "facebookexternalhit/1.1" });
+  assert.deepEqual(bot, { status: 302, location: target });
+
+  let stats;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    stats = await (await request(`/api/v2/links/${link.id}/stats`)).json();
+    if (stats.recentClicks?.length === 2 && stats.visit_count === 1) break;
+    await wait(50);
+  }
+  assert.equal(stats.recentClicks?.length, 2, logs);
+  assert.equal(stats.visit_count, 1);
+  assert.equal(stats.lastDay.total, 1);
+  const event = stats.recentClicks.find(row => !row.is_bot);
+  assert.equal(event.referrer, "https://facebook.com/example");
+  assert.equal(event.country, "US");
+  assert.equal(event.browser, "chrome");
+  assert.equal(event.ip_address, null);
+  assert.ok(Date.parse(event.clicked_at));
+  assert.equal(stats.recentClicks.filter(row => row.is_bot).length, 1);
+  const page = await request(`/api/v2/links/${link.id}/stats`, { headers: { Accept: "text/html" } });
+  assert.match(await page.text(), /Recent clicks/);
+  cookie = undefined;
+  assert.equal((await request(`/api/v2/links/${link.id}/stats`)).status, 401);
+});

@@ -7,6 +7,7 @@ const asyncHandler = require("../utils/asyncHandler");
 const locals = require("../handlers/locals.handler");
 const link = require("../handlers/links.handler");
 const auth = require("../handlers/auth.handler");
+const { importLinks } = require("../handlers/import.handler");
 const env = require("../env");
 
 const router = Router();
@@ -41,6 +42,14 @@ router.post(
   validators.createLink,
   asyncHandler(helpers.verify),
   asyncHandler(link.create)
+);
+
+router.post(
+  "/import",
+  asyncHandler(auth.apikey),
+  asyncHandler(auth.jwt),
+  helpers.rateLimit({ window: 60, limit: 5 }),
+  asyncHandler(importLinks)
 );
 
 router.patch(

@@ -1,7 +1,6 @@
 const { differenceInSeconds } = require("date-fns");
 const promisify = require("node:util").promisify;
 const bcrypt = require("bcryptjs");
-const { isbot } = require("isbot");
 const URL = require("node:url");
 const dns = require("node:dns");
 
@@ -9,7 +8,8 @@ const validators = require("./validators.handler");
 const map = require("../utils/map.json");
 const transporter = require("../mail");
 const query = require("../queries");
-const queue = require("../queues");
+const clicks = require("../queries/click.queries");
+const { recordRedirect } = require("../utils/click");
 const utils = require("../utils");
 const env = require("../env");
 
@@ -516,7 +516,10 @@ async function redirect(req, res, next) {
           if (colon !== -1) {
             const password = decoded.slice(colon + 1);
             const matches = await bcrypt.compare(password, link.password);
-            if (matches) return res.redirect(link.target);
+            if (matches) {
+              recordRedirect(req, link, false);
+              return res.redirect(link.target);
+            }
           }
         }
       }
@@ -528,17 +531,7 @@ async function redirect(req, res, next) {
     return;
   }
 
-  // 7. Create link visit
-  const isBot = isbot(req.headers["user-agent"]);
-  if (link.user_id && !isBot) {
-    queue.visit.add({
-      userAgent: req.headers["user-agent"],
-      ip: req.ip,
-      country: req.get("cf-ipcountry"),
-      referrer: req.get("Referrer"),
-      link
-    });
-  }
+  recordRedirect(req, link);
 
   // 8. Redirect to target
   return res.redirect(link.target);
@@ -561,16 +554,7 @@ async function redirectProtected(req, res) {
     throw new CustomError("Password is not correct.", 401);
   }
 
-  // 4. Create visit
-  if (link.user_id) {
-    queue.visit.add({
-      userAgent: req.headers["user-agent"],
-      ip: req.ip,
-      country: req.get("cf-ipcountry"),
-      referrer: req.get("Referrer"),
-      link
-    });
-  }
+  recordRedirect(req, link, true);
 
   // 5. Send target
   if (req.isHTML) {
@@ -625,7 +609,11 @@ async function stats(req, res) {
     throw new CustomError("Link could not be found.");
   }
 
-  const stats = await query.visit.find({ link_id: link.id }, link.visit_count);
+  const owner = req.user.id === link.user_id;
+  const [stats, recentClicks] = await Promise.all([
+    query.visit.find({ link_id: link.id }, link.visit_count),
+    owner ? clicks.recent(link.id) : undefined
+  ]);
 
   if (!stats) {
     throw new CustomError("Could not get the short link stats. Try again later.");
@@ -635,6 +623,8 @@ async function stats(req, res) {
     res.render("partials/stats", {
       link: utils.sanitize.link_html(link),
       stats,
+      recentClicks,
+      showClickStream: owner,
       map,
     });
     return;
@@ -642,6 +632,7 @@ async function stats(req, res) {
 
   return res.status(200).send({
     ...stats,
+    ...(owner && { recentClicks }),
     ...utils.sanitize.link(link)
   });
 };

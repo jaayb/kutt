@@ -1,0 +1,13 @@
+<details class="link-csv-import">
+  <summary>Import links from CSV</summary>
+  <form id="link-csv-import">
+    <p>Upload a Short.io export, or a CSV with Original URL and Short URL or Link slug columns.</p>
+    <label for="link-import-file">CSV file</label>
+    <input id="link-import-file" type="file" accept=".csv,text/csv" required>
+    <button type="submit" name="action" value="preview">Preview</button>
+    <button type="submit" name="action" value="import" disabled>Import ready links</button>
+    <p id="link-import-status" role="status"></p>
+    <ul id="link-import-results"></ul>
+  </form>
+</details>
+<script src="/scripts/import-links.js" defer></script>

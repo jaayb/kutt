@@ -2321,3 +2321,20 @@ svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
   #apikey p { font-size: 0.85rem; }
   #apikey .clipboard { width: 22px; height: 22px; }
 }
+.link-csv-import {
+  max-width: 960px;
+  margin: 1rem auto;
+  padding: 0.75rem 1rem;
+}
+
+.link-csv-import summary { cursor: pointer; font-weight: 700; }
+.link-csv-import form > * { margin: 0.5rem 0.5rem 0.5rem 0; }
+.link-csv-import ul { max-height: 16rem; overflow: auto; overflow-wrap: anywhere; }
+
+.click-stream { margin-top: 1.5rem; }
+.click-stream-table { max-width: 100%; overflow: auto; }
+.click-stream-table table { width: 100%; border-collapse: collapse; }
+.click-stream-table th,
+.click-stream-table td { padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--table-tr-border-color); }
+.click-stream-table td:nth-child(2) { min-width: 12rem; overflow-wrap: anywhere; }
+.click-stream-table time { white-space: nowrap; }
