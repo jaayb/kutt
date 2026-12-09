@@ -360,20 +360,53 @@
   font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
-.links-create main form input#target {
+.links-create :is(#target, #advanced-options input, #advanced-options select) {
+  width: 100%;
+  min-width: 0;
   height: 3rem;
-  padding: 0 3.25rem 0 0.85rem;
+  padding: 0 0.85rem;
   border: 1px solid var(--workspace-border);
   border-radius: 0.5rem;
   box-shadow: none;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  font-family: inherit;
+  font-size: 1rem;
+  letter-spacing: normal;
 }
-.links-create main form input#target:focus {
+.links-create input#target { padding-right: 3.25rem; }
+.links-create #advanced-options select { appearance: auto; }
+.links-create :is(#target, #advanced-options input, #advanced-options select):focus {
   outline: 2px solid var(--workspace-accent);
   outline-offset: 1px;
 }
+.links-create :is(.target-wrapper, #advanced-options label).error :is(input, select) { border-color: #b94658; }
 .links-create main form button.submit { top: 0.48rem; margin-right: 0.6rem; }
 .links-create main form label#advanced { margin: 0.65rem 0 0; }
-.links-create #advanced-options { margin-top: 0.25rem; }
+.links-create #advanced-options { gap: 0.85rem; margin-top: 0.85rem; }
+.links-create .advanced-input-wrapper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+.links-create .advanced-input-wrapper + .advanced-input-wrapper {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.links-create .advanced-input-wrapper label {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+}
+.links-create #customurl-label-value { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .links-create .advanced-input-wrapper,
+  .links-create .advanced-input-wrapper + .advanced-input-wrapper {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .links-page #csv-import {
   max-width: 100%;
   margin: 0.75rem 0;
