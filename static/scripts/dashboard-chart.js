@@ -3,6 +3,7 @@
   if (!canvas) return;
 
   const intervals = JSON.parse(canvas.dataset.series);
+  const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
   const countFormat = new Intl.NumberFormat("en-US");
   const tickFormat = new Intl.NumberFormat("en-US", { notation: "compact" });
   const countLabel = count => countFormat.format(count) + (count === 1 ? " visit" : " visits");
@@ -41,6 +42,14 @@
         x: {
           offset: intervals.length === 1,
           grid: { display: false },
+          afterBuildTicks(axis) {
+            const last = axis.ticks.length - 1;
+            if (last < 1) return;
+            const segments = Math.min(last, 6, Math.max(1, Math.floor(axis.width / 80)));
+            axis.ticks = Array.from({ length: segments + 1 }, (_, index) =>
+              axis.ticks[Math.round(index * last / segments)]
+            );
+          },
           ticks: {
             color: muted,
             autoSkip: false,
@@ -48,7 +57,7 @@
             callback(value) {
               if (value === 0) return canvas.dataset.startLabel;
               if (value === intervals.length - 1) return canvas.dataset.endLabel;
-              return null;
+              return dateFormat.format(new Date(intervals[value].date));
             }
           }
         },
