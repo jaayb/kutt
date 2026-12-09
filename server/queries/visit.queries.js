@@ -4,6 +4,7 @@ const utils = require("../utils");
 const redis = require("../redis");
 const knex = require("../knex");
 const env = require("../env");
+const catalog = require("./catalog.queries");
 
 async function add(params) {
   const data = {
@@ -189,9 +190,11 @@ async function find(match, total) {
 };
 
 
-async function overview(userId, domainId, { start, end }) {
+async function overview(userId, { domainId, folderId, tag, linkId, range: { start, end } }) {
   const links = knex("links as l").where("l.user_id", userId);
   if (domainId !== undefined) links.where("l.domain_id", domainId);
+  if (linkId !== undefined) links.where("l.id", linkId);
+  catalog.scopeLinks(links, "l", { folderId, tag });
 
   const visits = links.clone().join("visits as v", "v.link_id", "l.id");
   if (start !== undefined) visits.where("v.created_at", ">=", utils.dateToUTC(start));
@@ -229,6 +232,7 @@ async function overview(userId, domainId, { start, end }) {
     activity,
     topLinks: top.map(row => ({
       value: utils.getShortURL(row.address, row.domain).link,
+      linkUuid: row.uuid,
       href: "/stats?" + new URLSearchParams({ id: row.uuid }),
       total: Number(row.count)
     })),

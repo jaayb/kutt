@@ -2,6 +2,7 @@ const { Router } = require("express");
 
 const helpers = require("../handlers/helpers.handler");
 const renders = require("../handlers/renders.handler");
+const catalog = require("../handlers/catalog.handler");
 const asyncHandler = require("../utils/asyncHandler");
 const locals = require("../handlers/locals.handler");
 const auth = require("../handlers/auth.handler");
@@ -49,6 +50,13 @@ router.get(
   asyncHandler(auth.jwtLoosePage),
   asyncHandler(locals.user),
   asyncHandler(renders.notFound)
+);
+
+router.get(
+  "/manage/links",
+  asyncHandler(auth.jwtPage),
+  asyncHandler(locals.user),
+  asyncHandler(catalog.page)
 );
 
 router.get(

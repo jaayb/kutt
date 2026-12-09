@@ -37,7 +37,7 @@
 - Created with self-host in mind:
   - Zero configuration needed
   - Easy setup with no build step
-  - Supporting various databases (SQLite, Postgres, MySQL)
+  - PostgreSQL and SQLite support
   - Ability to disable registration and anonymous links
   - OpenID Connect (OIDC) login
 - Custom domain support
@@ -56,7 +56,12 @@ Support the development of Kutt by making a donation or becoming an sponsor.
 
 ## Setup
 
-The only prerequisite is [Node.js](https://nodejs.org/) (version 20 or above). The default database is SQLite. You can optionally install Postgres or MySQL/MariaDB for the database or Redis for the cache. 
+The only prerequisite is [Node.js](https://nodejs.org/) (version 20 or above). SQLite is the default. PostgreSQL is supported for deployments that use a separate database. Redis is optional for caching.
+
+**Database support for this fork:** PostgreSQL and SQLite (`better-sqlite3`) are
+verified with the fork's schema migrations, link organization, click reports,
+CSV exports, and conversion tracking. MySQL and MariaDB configuration are
+retained from upstream for reference and are outside this fork's support scope.
 
 When you first start the app, you're prompted to create an admin account.
 
@@ -80,7 +85,7 @@ Various docker-compose configurations are available. Use `docker compose -f <fil
   - Required environment variable: `REDIS_ENABLED`
 - [`docker-compose.postgres.yml`](./docker-compose.postgres.yml): Starts Kutt with Postgres and Redis.
   - Required environment variables: `REDIS_ENABLED`, `DB_PASSWORD`, `DB_NAME`, `DB_USER`
-- [`docker-compose.mariadb.yml`](./docker-compose.mariadb.yml): Starts Kutt with MariaDB and Redis.
+- [`docker-compose.mariadb.yml`](./docker-compose.mariadb.yml): Retained upstream MariaDB configuration. Outside this fork's support scope.
   - Required environment variables: `REDIS_ENABLED`, `DB_PASSWORD`, `DB_NAME`, `DB_USER`, `DB_PORT`
 
 Official Kutt Docker image is available on [Docker Hub](https://hub.docker.com/r/kutt/kutt).
@@ -109,16 +114,16 @@ You can use files for each of the variables by appending `_FILE` to the name of 
 | `DISALLOW_LOGIN_FORM` | Disable login with email and password. Only makes sense if OIDC is enabled. | `false` | `true` |
 | `DISALLOW_ANONYMOUS_LINKS` | Disable anonymous link creation | `true` | `false` |
 | `TRUST_PROXY` | If the app is running behind a proxy server like NGINX or Cloudflare and that it should get the IP address from that proxy server. If you're not using a proxy server then set this to false, otherwise users can override their IP address. | `true` | `false` |
-| `DB_CLIENT` |  Which database client to use. Supported clients: `pg` or `pg-native` for Postgres, `mysql2` for MySQL or MariaDB, `sqlite3` and `better-sqlite3` for SQLite. NOTE: `pg-native` and `sqlite3` are not installed by default, use `npm` to install them before use. | `better-sqlite3` | `pg` |
+| `DB_CLIENT` |  Which database client to use. This fork verifies `pg` for PostgreSQL and `better-sqlite3` for SQLite. | `better-sqlite3` | `pg` |
 | `DB_FILENAME` |  File path for the SQLite database. Only if you use SQLite. | `db/data` | `/var/lib/data` |
-| `DB_HOST` | Database connection host. Only if you use Postgres or MySQL. | `localhost` | `your-db-host.com` |
-| `DB_PORT` | Database port. Only if you use Postgres or MySQL. | `5432` (Postgres) | `3306` (MySQL) |
-| `DB_NAME` | Database name. Only if you use Postgres or MySQL. | `kutt` | `mydb` |
-| `DB_USER` | Database user. Only if you use Postgres or MySQL. | `postgres` | `myuser` |
-| `DB_PASSWORD` | Database password. Only if you use Postgres or MySQL. | - | `mypassword` |
-| `DB_SSL` | Whether use SSL for the database connection. Only if you use Postgres or MySQL. | `false` | `true` |
-| `DB_POOL_MIN` | Minimum number of database connection pools. Only if you use Postgres or MySQL. | `0` | `2` |
-| `DB_POOL_MAX` | Maximum number of database connection pools. Only if you use Postgres or MySQL. | `10` | `5` |
+| `DB_HOST` | Database connection host. Used with PostgreSQL. | `localhost` | `your-db-host.com` |
+| `DB_PORT` | Database port. Used with PostgreSQL. | `5432` | `5432` |
+| `DB_NAME` | Database name. Used with PostgreSQL. | `kutt` | `mydb` |
+| `DB_USER` | Database user. Used with PostgreSQL. | `postgres` | `myuser` |
+| `DB_PASSWORD` | Database password. Used with PostgreSQL. | - | `mypassword` |
+| `DB_SSL` | Whether use SSL for the database connection. Used with PostgreSQL. | `false` | `true` |
+| `DB_POOL_MIN` | Minimum number of database connection pools. Used with PostgreSQL. | `0` | `2` |
+| `DB_POOL_MAX` | Maximum number of database connection pools. Used with PostgreSQL. | `10` | `5` |
 | `REDIS_ENABLED` | Whether to use Redis for cache | `false` | `true` |
 | `REDIS_HOST` | Redis connection host | `127.0.0.1` | `your-redis-host.com` |
 | `REDIS_PORT` | Redis port | `6379` | `6379` |
@@ -298,3 +303,41 @@ trusted proxy before relying on recorded client addresses.
 
 Run the normal `npm run migrate` before starting the updated app. To run the
 CSV and click-stream integration test, use `node --test test/short-links.test.js`.
+
+## Organizing links and comparing traffic
+
+- Use **Folders & presets** to create one folder per app or project. Assign a link
+  to one folder and add multiple comma-separated tags from its create or edit
+  form. Removing a folder leaves its links unfiled. Tags are internal labels
+  and are available as filters on Links, Traffic overview, and Click stream.
+- Saved UTM presets fill the selected parameters into the destination URL.
+  Unrelated query parameters and UTM fields left blank in the preset are retained.
+- **Export links** respects the active search, folder, and tag. The CSV includes
+  the destination, short URL, description, folder, tags, and conversion setting.
+  If importing that CSV into a different account, create the named folders first.
+- **Export clicks** uses the Click stream filters, including dates, link, domain,
+  folder, tag, visitor type, and attribution. The export does not include IP
+  addresses. Traffic overview compares logged redirects with the immediately
+  preceding equal-length UTC date range. All available history has no prior range.
+- Click Stream distinguishes recognized previews or prefetches, suspected bots,
+  browser-like clients, and unclassified requests. Browser-like is based on
+  request metadata. Older click rows use their saved bot flag and browser family.
+
+## Conversion tracking
+
+Enable conversion tracking on individual short links. Eligible browser-like
+redirects to HTTP or HTTPS destinations gain a `kutt_click` query parameter.
+Retain the value in the destination application's session. On a completed action,
+report a conversion from your application server using the owning Kutt account's
+API key. Keep the key on the server.
+
+```sh
+curl -X POST https://your-kutt-host.example/api/v2/conversions \
+  -H "X-API-Key: ${KUTT_API_KEY}" \
+  -H 'Content-Type: application/json' \
+  --data '{"click_id":"9dd85074-afd9-40e5-94c5-b2341a391cff","event":"sign_up","event_id":"signup-125"}'
+```
+
+Use the recorded click ID and a stable event ID unique per link. An identical
+retry returns the original result. Reusing its event ID for a different click
+or event returns a conflict. Reports use the time the event was received.

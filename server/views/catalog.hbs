@@ -1,0 +1,59 @@
+{{> header}}
+<main class="management-page settings-page">
+  <div class="report-heading"><div><h1>Folders &amp; presets</h1></div></div>
+  <div id="catalog-error" aria-live="polite"></div>
+  <div class="settings-columns">
+    <section class="settings-card">
+      <h2>Folders</h2>
+      <p>Use a folder for each app or project. Assign links from the create or edit form.</p>
+      <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
+        <input type="hidden" name="kind" value="folder">
+        <input type="hidden" name="action" value="save">
+        <label>Folder name<input type="text" name="name" maxlength="80" required></label>
+        <button type="submit" class="primary">Create folder</button>
+      </form>
+      {{#each folders}}
+        <details class="catalog-entry">
+          <summary>{{name}}</summary>
+          <a href="/?folder={{id}}">View links</a>
+          <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
+            <input type="hidden" name="kind" value="folder">
+            <input type="hidden" name="id" value="{{id}}">
+            <label>Folder name<input type="text" name="name" value="{{name}}" maxlength="80" required></label>
+            <button type="submit" class="primary" name="action" value="save">Rename</button>
+            <button type="submit" name="action" value="delete" formnovalidate hx-confirm="Remove this folder? Its links will remain available.">Remove folder</button>
+          </form>
+        </details>
+      {{/each}}
+    </section>
+    <section class="settings-card">
+      <h2>UTM presets</h2>
+      <p>Save campaign values to reuse when creating or editing links.</p>
+      <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
+        <input type="hidden" name="kind" value="preset">
+        <input type="hidden" name="action" value="save">
+        {{> links/preset_fields}}
+        <button type="submit" class="primary">Create preset</button>
+      </form>
+      {{#each presets}}
+        <details class="catalog-entry">
+          <summary>{{name}}</summary>
+          <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
+            <input type="hidden" name="kind" value="preset">
+            <input type="hidden" name="id" value="{{id}}">
+            {{> links/preset_fields}}
+            <button type="submit" class="primary" name="action" value="save">Save changes</button>
+            <button type="submit" name="action" value="delete" formnovalidate hx-confirm="Remove this preset? Existing links will keep their UTMs.">Remove preset</button>
+          </form>
+        </details>
+      {{/each}}
+    </section>
+  </div>
+  <section class="settings-card catalog-entry" id="conversion-setup">
+    <h2>Conversion tracking</h2>
+    <p>Turn tracking on for a link. Kutt adds <code>kutt_click</code> to browser-like redirects to HTTP or HTTPS destinations. Save that value with the visitor’s session.</p>
+    <p>When the action succeeds, send <code>click_id</code>, <code>event</code>, and a stable <code>event_id</code> from your application server to <code>POST /api/v2/conversions</code>. Authenticate with your Kutt API key using the <code>X-API-Key</code> header.</p>
+    <p>Use event names such as <code>sign_up</code> or <code>lead_created</code>. Reuse the same event ID on retries to avoid double-counting.</p>
+  </section>
+</main>
+{{> footer}}

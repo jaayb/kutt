@@ -6,6 +6,7 @@ const helpers = require("../handlers/helpers.handler");
 const asyncHandler = require("../utils/asyncHandler");
 const locals = require("../handlers/locals.handler");
 const link = require("../handlers/links.handler");
+const catalog = require("../handlers/catalog.handler");
 const auth = require("../handlers/auth.handler");
 const { importLinks } = require("../handlers/import.handler");
 const env = require("../env");
@@ -19,6 +20,14 @@ router.get(
   asyncHandler(auth.jwt),
   helpers.parseQuery,
   asyncHandler(link.get)
+);
+
+router.get(
+  "/export",
+  asyncHandler(auth.apikey),
+  asyncHandler(auth.jwt),
+  helpers.parseQuery,
+  asyncHandler(link.exportLinks)
 );
 
 router.get(
@@ -52,12 +61,20 @@ router.post(
   asyncHandler(importLinks)
 );
 
+router.post(
+  "/catalog",
+  locals.viewTemplate("partials/links/catalog_error"),
+  asyncHandler(auth.apikey),
+  asyncHandler(auth.jwt),
+  asyncHandler(catalog.save)
+);
+
 router.patch(
   "/:id",
   locals.viewTemplate("partials/links/edit"),
   asyncHandler(auth.apikey),
   asyncHandler(auth.jwt),
-  locals.editLink,
+  asyncHandler(locals.editLink),
   validators.editLink,
   asyncHandler(helpers.verify),
   asyncHandler(link.edit)
@@ -69,7 +86,7 @@ router.patch(
   asyncHandler(auth.apikey),
   asyncHandler(auth.jwt),
   asyncHandler(auth.admin),
-  locals.editLink,
+  asyncHandler(locals.editLink),
   validators.editLink,
   asyncHandler(helpers.verify),
   asyncHandler(link.editAdmin)

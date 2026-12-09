@@ -144,6 +144,11 @@
           {{#if errors.description}}<p class="error">{{errors.description}}</p>{{/if}}
         </label>
       </div>
+      {{#if user}}
+        <div class="advanced-input-wrapper">
+          {{> links/organization_fields folders=catalog.folders presets=catalog.presets fieldId="create" }}
+        </div>
+      {{/if}}
     </section>
   </form>
 </main>

@@ -32,6 +32,15 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     JWT_SECRET: "disposable-integration-test",
     DB_CLIENT: "better-sqlite3",
     DB_FILENAME: path.join(directory, "data.sqlite"),
+    ...(process.env.KUTT_TEST_PG_PORT && {
+      DB_CLIENT: "pg",
+      DB_HOST: "127.0.0.1",
+      DB_PORT: process.env.KUTT_TEST_PG_PORT,
+      DB_NAME: "kutt_features_test",
+      DB_USER: os.userInfo().username,
+      DB_PASSWORD: "",
+      DB_SSL: "false"
+    }),
     DEFAULT_DOMAIN: "short.example.com",
     CLICK_LOG_ENABLED: "true",
     CLICK_LOG_STORE_IP: "false",
@@ -69,10 +78,10 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   });
 
   let cookie;
-  function request(url, { body, headers = {} } = {}) {
+  function request(url, { body, headers = {}, method = body === undefined ? "GET" : "POST" } = {}) {
     return fetch(`http://127.0.0.1:${port}${url}`, {
       redirect: "manual",
-      method: body === undefined ? "GET" : "POST",
+      method,
       headers: {
         Accept: "application/json",
         ...(cookie && { Cookie: cookie }),
@@ -103,15 +112,16 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const [link] = (await (await request("/api/v2/links")).json()).data;
   assert.equal(link.address, "CaseSlug");
   assert.equal(link.target, target);
+  assert.deepEqual(link.tags, ["post"]);
   assert.equal(link.description, "A title, with a comma\nTags: post");
   const repeat = await (await request("/api/v2/links/import", { body: { csv, dryRun: false } })).json();
   assert.equal(repeat.results[0].status, "already_exists");
   assert.equal((await (await request("/api/v2/links")).json()).total, 1);
 
-  function redirect(headers) {
+  function redirect(headers, url = "/CaseSlug") {
     return new Promise((resolve, reject) => {
       const request = http.get({
-        hostname: "127.0.0.1", port, path: "/CaseSlug",
+        hostname: "127.0.0.1", port, path: url,
         headers: { Host: "go.example.com", ...headers }
       }, response => {
         response.resume();
@@ -170,18 +180,21 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(streamHtml, /Campaign: example_articles/);
   assert.doesNotMatch(streamHtml, /<td>Suspected bot<\/td>/);
   const allClicks = await request("/stats?view=clicks", { headers: { Accept: "text/html" } });
-  assert.match(await allClicks.text(), /<td>Suspected bot<\/td>/);
+  assert.match(await allClicks.text(), /<td>Link preview or prefetch<\/td>/);
   assert.equal((await request("/stats?view=clicks&dimension=ip_address&value=foo")).status, 400);
   // Record a legacy visit bucket with no corresponding row in click_events.
   execFileSync(process.execPath, ["-e", `
-    const db = require("better-sqlite3")(process.env.DB_FILENAME);
-    db.transaction(() => {
-      const visit = db.prepare("select * from visits limit 1").get();
-      db.prepare("insert into visits (link_id, user_id, total, countries, referrers, created_at) values (?, ?, 7, ?, ?, datetime('now', '-2 days'))")
-        .run(visit.link_id, visit.user_id, '{"us":7}', '{"m.facebook.com":7}');
-      db.prepare("update links set visit_count = visit_count + 7 where id = ?").run(visit.link_id);
-    })();
-    db.close();
+    const db = require("./server/knex");
+    const { dateToUTC } = require("./server/utils");
+    db.transaction(async trx => {
+      const visit = await trx("visits").first();
+      await trx("visits").insert({
+        link_id: visit.link_id, user_id: visit.user_id, total: 7,
+        countries: { us: 7 }, referrers: { "m.facebook.com": 7 },
+        created_at: dateToUTC(Date.now() - 2 * 86400000)
+      });
+      await trx("links").where("id", visit.link_id).increment("visit_count", 7);
+    }).catch(error => { console.error(error.message); process.exitCode = 1; }).finally(() => db.destroy());
   `], { env });
   const overview = await request("/stats?domain=" + domain.id, { headers: { Accept: "text/html" } });
   assert.equal(overview.status, 200);
@@ -191,27 +204,31 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(overviewHtml, /Tracked visits · all time<\/dt><dd>8<\/dd>/);
   assert.match(overviewHtml, /m\.facebook\.com/);
   assert.match(overviewHtml, /Logged redirects<\/dt><dd><a [^>]+>2<\/a>/);
-  assert.match(overviewHtml, /Likely human clicks<\/dt><dd><a [^>]+>1<\/a>/);
-  assert.match(overviewHtml, /Suspected bot clicks<\/dt><dd><a [^>]+>1<\/a>/);
+  assert.match(overviewHtml, /Browser-like<\/dt><dd><a [^>]+>1<\/a>/);
+  assert.match(overviewHtml, /Link previews<\/dt><dd><a [^>]+>1<\/a>/);
   assert.match(overviewHtml, /Top countries/);
   assert.match(overviewHtml, /id="workspace-nav"/);
   assert.match(overviewHtml, /go\.example\.com\/CaseSlug/);
-  const botStream = await request("/stats?view=clicks&visitor=bot&domain=" + domain.id, {
+  const botStream = await request("/stats?view=clicks&visitor=preview&domain=" + domain.id, {
     headers: { Accept: "text/html" }
   });
   const botHtml = await botStream.text();
-  assert.match(botHtml, /<td>Suspected bot<\/td>/);
-  assert.doesNotMatch(botHtml, /<td>Likely human<\/td>/);
+  assert.match(botHtml, /<td>Link preview or prefetch<\/td>/);
+  assert.doesNotMatch(botHtml, /<td>Browser-like<\/td>/);
   assert.equal((await request("/stats?domain=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")).status, 404);
   const olderDate = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
   execFileSync(process.execPath, ["-e", `
-    const db = require("better-sqlite3")(process.env.DB_FILENAME);
-    const date = process.argv[1];
-    const linkId = db.prepare("select id from links limit 1").pluck().get();
-    db.prepare("insert into visits (link_id, total, created_at) values (?, 5, ?)").run(linkId, date + " 12:00:00");
-    db.prepare("insert into click_events (link_id, clicked_at, is_bot, method, browser, os, utm_source) values (?, ?, 0, 'GET', 'other', 'other', 'older_source')")
-      .run(linkId, Date.parse(date + "T12:00:00Z"));
-    db.close();
+    const db = require("./server/knex");
+    const { dateToUTC } = require("./server/utils");
+    const time = Date.parse(process.argv[1] + "T12:00:00Z");
+    db.transaction(async trx => {
+      const link = await trx("links").select("id").first();
+      await trx("visits").insert({ link_id: link.id, total: 5, created_at: dateToUTC(time) });
+      await trx("click_events").insert({
+        link_id: link.id, clicked_at: time, is_bot: false, method: "GET",
+        browser: "other", os: "other", utm_source: "older_source"
+      });
+    }).catch(error => { console.error(error.message); process.exitCode = 1; }).finally(() => db.destroy());
   `, olderDate], { env });
   const customDates = new URLSearchParams({ period: "custom", from: olderDate, to: olderDate });
   const olderOverview = await request("/stats?" + customDates, { headers: { Accept: "text/html" } });
@@ -241,6 +258,74 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     headers: { Accept: "text/html", "HX-Request": "true" }
   });
   assert.equal(loginPage.headers.get("HX-Redirect"), "/stats");
+  const catalogPath = "/api/v2/links/catalog";
+  async function catalogAction(body) {
+    const response = await request(catalogPath, { body });
+    assert.equal(response.status, 200, await response.clone().text());
+    return response.json();
+  }
+  const { folders: [folder] } = await catalogAction({ kind: "folder", action: "save", name: "Example project" });
+  const { presets: [preset] } = await catalogAction({
+    kind: "preset", action: "save", name: "Organic Facebook", source: "facebook", medium: "organic_social"
+  });
+  assert.equal(preset.source, "facebook");
+  const metadata = await request("/api/v2/links/" + link.id, {
+    method: "PATCH", body: { folder: String(folder.id), tags: "Post, Launch, post", track_conversions: true }
+  });
+  assert.equal(metadata.status, 200, await metadata.clone().text());
+  assert.deepEqual((await metadata.json()).tags, ["launch", "post"]);
+
+  const filters = new URLSearchParams({ folder: String(folder.id), tag: "launch" });
+  assert.equal((await (await request("/api/v2/links?" + filters)).json()).total, 1);
+  const exportedLinks = await request("/api/v2/links/export?" + filters);
+  assert.match(exportedLinks.headers.get("content-disposition"), /kutt-links\.csv/);
+  const linksCsv = await exportedLinks.text();
+  assert.match(linksCsv, /"Example project","on"/);
+  assert.match(linksCsv, /launch, post/);
+  const clickExport = await (await request("/stats?view=clicks&export=csv&visitor=preview&" + filters)).text();
+  assert.match(clickExport, /Link preview or prefetch/);
+  assert.doesNotMatch(clickExport, /Browser-like/);
+
+  const tracked = await redirect({ "User-Agent": userAgent });
+  const landing = new URL(tracked.location);
+  const clickId = landing.searchParams.get("kutt_click");
+  assert.match(clickId, /^[a-f0-9-]{36}$/);
+  assert.equal(landing.searchParams.get("utm_source"), "facebook");
+  const emptyAgent = await redirect({ "User-Agent": "" });
+  assert.equal(emptyAgent.location, target);
+  const previewRedirect = await redirect({ "User-Agent": userAgent, "Sec-Purpose": "prefetch" });
+  assert.equal(previewRedirect.location, target);
+  let eventResponse;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    eventResponse = await request("/api/v2/conversions", {
+      body: { click_id: clickId, event_id: "signup-101", event: "sign_up" }
+    });
+    if (eventResponse.status !== 404) break;
+    await wait(50);
+  }
+  assert.equal(eventResponse.status, 200, await eventResponse.clone().text());
+  assert.equal((await request("/api/v2/conversions", {
+    body: { click_id: clickId, event_id: "signup-101", event: "sign_up" }
+  })).status, 200);
+  assert.equal((await request("/api/v2/conversions", {
+    body: { click_id: clickId, event_id: "signup-101", event: "purchase" }
+  })).status, 409);
+  const campaignReport = await (await request("/stats?" + filters, { headers: { Accept: "text/html" } })).text();
+  assert.match(campaignReport, /Compared with the previous period/);
+  assert.match(campaignReport, /had 1 logged redirects/);
+  assert.match(campaignReport, /Top folders/);
+  assert.match(campaignReport, /Top tags/);
+  assert.match(campaignReport, /<strong>1<\/strong> outcomes reported/);
+  assert.match(campaignReport, /sign_up/);
+  const clicksReport = await (await request("/stats?view=clicks&visitor=unknown&" + filters, {
+    headers: { Accept: "text/html" }
+  })).text();
+  assert.match(clicksReport, /<td>Unclassified<\/td>/);
+
+  await catalogAction({ kind: "folder", action: "delete", id: String(folder.id) });
+  const [stillListed] = (await (await request("/api/v2/links")).json()).data;
+  assert.equal(stillListed.id, link.id);
+  assert.equal(stillListed.folder_id, null);
   cookie = undefined;
   assert.equal((await request("/stats?view=clicks")).status, 401);
   assert.equal((await request(`/api/v2/links/${link.id}/stats`)).status, 401);

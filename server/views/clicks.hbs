@@ -7,32 +7,12 @@
       {{#if domainLabel}}<p>{{domainLabel}}</p>{{/if}}
       <p>Individual redirects in the selected date range. Times are UTC.{{#if retentionDays}} Retention is {{retentionDays}} days.{{/if}}</p>
     </div>
-    <a class="report-action" href="/stats{{#if domainUuid}}?domain={{domainUuid}}{{/if}}">Traffic overview</a>
+    <div class="link-page-actions">
+      <a class="report-action" href="{{overviewUrl}}">Traffic overview</a>
+      <a class="report-action" href="{{exportUrl}}">Export clicks</a>
+    </div>
   </div>
-  <form action="/stats" method="get" class="click-filters">
-    <input type="hidden" name="view" value="clicks">
-    {{#if linkUuid}}<input type="hidden" name="link" value="{{linkUuid}}">{{/if}}
-    {{#if domainUuid}}<input type="hidden" name="domain" value="{{domainUuid}}">{{/if}}
-    {{> report_date_range}}
-    <label>Attribution filter
-      <select name="dimension">
-        <option value="">Any</option>
-        {{#each dimensions}}
-          <option value="{{column}}" {{#if selected}}selected{{/if}}>{{label}}</option>
-        {{/each}}
-      </select>
-    </label>
-    <label>Exact value <input type="text" name="value" maxlength="255" value="{{value}}"></label>
-    <label>Visitor
-      <select name="visitor">
-        <option value="">All</option>
-        <option value="browser" {{#if browserSelected}}selected{{/if}}>Likely human</option>
-        <option value="bot" {{#if botSelected}}selected{{/if}}>Suspected bot</option>
-      </select>
-    </label>
-    <button type="submit">Apply filters</button>
-    <a href="/stats?view=clicks{{#if linkUuid}}&amp;link={{linkUuid}}{{/if}}{{#if domainUuid}}&amp;domain={{domainUuid}}{{/if}}">Clear filters</a>
-  </form>
+  {{> report_filters clickView=true}}
   {{> click_stream}}
   {{#if previousUrl}}<a class="nav" href="{{previousUrl}}">Previous page</a>{{/if}}
   {{#if nextUrl}}<a class="nav" href="{{nextUrl}}">Next page</a>{{/if}}

@@ -1,6 +1,7 @@
 const query = require("../queries");
 const utils = require("../utils");
 const env = require("../env");
+const catalog = require("../queries/catalog.queries");
 
 function isHTML(req, res, next) {
   const accepts = req.accepts(["json", "html"]);
@@ -62,14 +63,22 @@ async function createLink(req, res, next) {
     res.locals.duplicate_link_source = req.body.duplicate_link_source;
   }
   if (req.isHTML && req.user) {
+    res.locals.catalog = await catalog.options(req.user.id);
     return user(req, res, next);
   }
   next();
 }
 
-function editLink(req, res, next) {
+async function editLink(req, res, next) {
   res.locals.id = req.params.id;
   res.locals.class = "no-animation";
+  if (req.isHTML && (req.body.folder !== undefined || req.body.tags !== undefined)) {
+    const link = await query.link.find({ uuid: req.params.id, user_id: req.user.id });
+    if (link) {
+      const [organized] = await catalog.attachTags([link]);
+      Object.assign(res.locals, await catalog.editFields(req.user.id, organized));
+    }
+  }
   next();
 }
 

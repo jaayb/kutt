@@ -3,7 +3,10 @@
   <div class="management-page links-page">
     <div class="report-heading">
       <div><h1>Links</h1></div>
-      <a class="report-action" href="/#csv-import">Import CSV</a>
+      <div class="link-page-actions">
+        <a class="report-action" href="/#csv-import">Import CSV</a>
+        <a class="report-action" id="export-links" href="/api/v2/links/export">Export links</a>
+      </div>
     </div>
     <div class="links-create">
       <h2>Create a short link</h2>
@@ -12,6 +15,7 @@
     {{> links/import}}
     {{> links/table}}
     <script src="/scripts/duplicate-link.js" defer></script>
+    <script src="/scripts/utm-presets.js" defer></script>
   </div>
 {{else}}
   {{> shortener}}

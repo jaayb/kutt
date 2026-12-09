@@ -67,6 +67,9 @@
     {{#if errors.expire_in}}<p class="error" role="alert">{{errors.expire_in}}</p>{{/if}}
   </label>
 </div>
+{{#if catalogEnabled}}
+  <div class="link-edit-fields">{{> links/organization_fields fieldId=id}}</div>
+{{/if}}
 <div class="link-edit-actions">
   <button
     type="button"

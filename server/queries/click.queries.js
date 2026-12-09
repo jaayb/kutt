@@ -1,13 +1,16 @@
 const knex = require("../knex");
 const { getShortURL } = require("../utils");
 const env = require("../env");
+const catalog = require("./catalog.queries");
 
 const dimensions = [
   { column: "referrer_host", label: "Top referrers" },
   { column: "social_referrer", label: "Top social referrers" },
   { column: "utm_source", label: "Top UTM sources" },
   { column: "utm_medium", label: "Top UTM mediums" },
-  { column: "utm_campaign", label: "Top UTM campaigns" }
+  { column: "utm_campaign", label: "Top UTM campaigns" },
+  { column: "utm_content", label: "Top UTM content" },
+  { column: "utm_term", label: "Top UTM terms" }
 ];
 const overviewDimensions = [
   ...dimensions,
@@ -17,9 +20,23 @@ const overviewDimensions = [
 ];
 const detailColumns = [
   "clicked_at", "referrer", "referrer_host", "social_referrer", "country", "browser",
-  "os", "method", "is_bot", "ip_address", "utm_source", "utm_medium",
+  "os", "method", "is_bot", "traffic_kind", "ip_address", "utm_source", "utm_medium",
   "utm_campaign", "utm_content", "utm_term"
 ];
+const visitorTypes = [
+  { value: "browser", label: "Browser-like" },
+  { value: "preview", label: "Link preview or prefetch" },
+  { value: "bot", label: "Suspected bot" },
+  { value: "unknown", label: "Unclassified" },
+  { value: "automated", label: "Bots and previews" }
+];
+const trafficLabels = Object.fromEntries(visitorTypes.map(item => [item.value, item.label]));
+
+function kindExpression(table = "c") {
+  return knex.raw("coalesce(??, case when ?? then 'bot' when ?? not in ('other', '') then 'browser' else 'unknown' end)",
+    [table + ".traffic_kind", table + ".is_bot", table + ".browser"]);
+}
+
 const pageSize = 100;
 const retentionDays = env.CLICK_LOG_RETENTION_DAYS;
 if (!Number.isSafeInteger(retentionDays) || retentionDays < 0) {
@@ -40,7 +57,8 @@ function normalize(row) {
     ...row,
     clicked_at: timestamp,
     display_time: timestamp.slice(0, 16).replace("T", " "),
-    is_bot: Boolean(row.is_bot)
+    is_bot: Boolean(row.is_bot),
+    trafficLabel: trafficLabels[row.traffic_kind || (row.is_bot ? "bot" : row.browser && row.browser !== "other" ? "browser" : "unknown")]
   };
 }
 
@@ -72,7 +90,7 @@ function breakdowns(linkId) {
     .where("clicked_at", ">=", cutoff()), dimensions);
 }
 
-function accountEvents(userId, domainId, range) {
+function accountEvents(userId, { domainId, linkId, range, folderId, tag, dimension, value, visitor }) {
   const request = knex("click_events as c")
     .join("links as l", "l.id", "c.link_id")
     .leftJoin("domains as d", "d.id", "l.domain_id")
@@ -80,43 +98,83 @@ function accountEvents(userId, domainId, range) {
   if (range?.start !== undefined) request.where("c.clicked_at", ">=", range.start);
   if (range?.end !== undefined) request.where("c.clicked_at", "<", range.end);
   if (domainId !== undefined) request.where("l.domain_id", domainId);
-  return request;
+  if (linkId !== undefined) request.where("l.id", linkId);
+  if (dimension && overviewDimensions.some(item => item.column === dimension)) {
+    if (dimension === "referrer_host" && value === "(direct)") request.whereNull("c.referrer_host");
+    else request.where("c." + dimension, value);
+  }
+  if (visitor === "automated") request.whereIn(kindExpression(), ["bot", "preview"]);
+  else if (visitor) request.where(kindExpression(), visitor);
+  return catalog.scopeLinks(request, "l", { folderId, tag });
 }
 
-async function overview(userId, domainId, range = { start: cutoff() }) {
-  const request = accountEvents(userId, domainId, range);
-  const browser = request.clone().where("c.is_bot", false);
-  const [counts, reports] = await Promise.all([
-    request.clone().select("c.is_bot").count("* as total").groupBy("c.is_bot"),
-    ranked(browser, dimensions)
+async function overview(userId, scope) {
+  const request = accountEvents(userId, scope);
+  const [counts, reports, folders, tags] = await Promise.all([
+    request.clone().select({ kind: kindExpression() }).count("* as total").groupBy(kindExpression()),
+    ranked(request, overviewDimensions),
+    request.clone().join("link_folders as f", "f.id", "l.folder_id")
+      .select("f.id", "f.name as value").count("* as total").groupBy("f.id", "f.name")
+      .orderBy("total", "desc").orderBy("f.name").limit(10),
+    request.clone().join("link_tags as t", "t.link_id", "l.id")
+      .select("t.name as value").count("* as total").groupBy("t.name")
+      .orderBy("total", "desc").orderBy("t.name").limit(10)
   ]);
-  const browserClicks = Number(counts.find(row => !row.is_bot)?.total || 0);
-  const botClicks = Number(counts.find(row => row.is_bot)?.total || 0);
+  return { ...kindTotals(counts), reports, folders, tags };
+}
+
+function kindTotals(groups) {
+  const counts = Object.fromEntries(groups.map(row => [row.kind, Number(row.total)]));
   return {
-    totalClicks: browserClicks + botClicks,
-    browserClicks,
-    botClicks,
-    reports
+    totalClicks: Object.values(counts).reduce((total, value) => total + value, 0),
+    browserClicks: counts.browser || 0,
+    previewClicks: counts.preview || 0,
+    botClicks: counts.bot || 0,
+    unknownClicks: counts.unknown || 0
   };
 }
 
-async function stream(userId, { linkId, domainId, dimension, value, visitor, page, range }) {
-  const request = accountEvents(userId, domainId, range);
-  if (linkId) request.where("l.id", linkId);
-  if (dimension && overviewDimensions.some(item => item.column === dimension)) request.where("c." + dimension, value);
-  if (visitor) request.where("c.is_bot", visitor === "bot");
+async function totals(userId, scope) {
+  const [{ total }] = await accountEvents(userId, scope).count("* as total");
+  return Number(total);
+}
 
-  const result = await request
+async function linkChanges(userId, scope, previous) {
+  const boundary = scope.range.start;
+  const rows = await accountEvents(userId, { ...scope, range: { start: previous.start, end: scope.range.end } })
+    .select("l.uuid", "l.address", "d.address as domain", {
+      current: knex.raw("sum(case when c.clicked_at >= ? then 1 else 0 end)", [boundary]),
+      previous: knex.raw("sum(case when c.clicked_at < ? then 1 else 0 end)", [boundary])
+    })
+    .groupBy("l.uuid", "l.address", "d.address")
+    .orderByRaw("abs(sum(case when c.clicked_at >= ? then 1 else -1 end)) desc", [boundary])
+    .orderBy("l.uuid").limit(10);
+  return rows.map(row => ({
+    linkUuid: row.uuid,
+    value: getShortURL(row.address, row.domain).link,
+    current: Number(row.current),
+    previous: Number(row.previous),
+    delta: Number(row.current) - Number(row.previous)
+  }));
+}
+
+function streamRows(userId, scope) {
+  return accountEvents(userId, scope)
     .select(...detailColumns.map(column => "c." + column), "l.address", "l.uuid", "d.address as domain")
-    .orderBy([{ column: "c.clicked_at", order: "desc" }, { column: "c.id", order: "desc" }])
-    .offset((page - 1) * pageSize)
-    .limit(pageSize + 1);
-  return {
-    rows: result.slice(0, pageSize).map(({ address, domain, uuid, ...row }) => ({
-      ...normalize(row), shortLink: getShortURL(address, domain).link, linkUuid: uuid
-    })),
-    hasNext: result.length > pageSize
-  };
+    .orderBy([{ column: "c.clicked_at", order: "desc" }, { column: "c.id", order: "desc" }]);
+}
+
+function normalizeStreamRow({ address, domain, uuid, ...row }) {
+  return { ...normalize(row), shortLink: getShortURL(address, domain).link, linkUuid: uuid };
+}
+
+async function stream(userId, scope, page) {
+  const rows = await streamRows(userId, scope).offset((page - 1) * pageSize).limit(pageSize + 1);
+  return { rows: rows.slice(0, pageSize).map(normalizeStreamRow), hasNext: rows.length > pageSize };
+}
+
+async function* exportRows(userId, scope) {
+  for await (const row of streamRows(userId, scope).stream()) yield normalizeStreamRow(row);
 }
 
 async function removeExpired(now = Date.now()) {
@@ -124,4 +182,4 @@ async function removeExpired(now = Date.now()) {
   return knex("click_events").where("clicked_at", "<", now - retentionDays * 86_400_000).delete();
 }
 
-module.exports = { add, recent, breakdowns, overview, stream, dimensions: overviewDimensions, retentionDays, removeExpired };
+module.exports = { add, recent, breakdowns, overview, totals, linkChanges, stream, exportRows, dimensions: overviewDimensions, visitorTypes, retentionDays, removeExpired };

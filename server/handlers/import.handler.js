@@ -1,3 +1,4 @@
+const catalog = require("../queries/catalog.queries");
 const { parse } = require("csv-parse/sync");
 const { validationResult } = require("express-validator");
 const validators = require("./validators.handler");
@@ -80,10 +81,12 @@ function linkInput(row) {
     throw new utils.CustomError("Enter a valid, non-reserved short-link slug.", 400);
   }
   const tags = field(row, "tags");
-  const description = [field(row, "title", "link title", "description"), tags && "Tags: " + tags]
+  const title = field(row, "title", "link title", "description");
+  const description = [title, tags && !row["conversion tracking"] && "Tags: " + tags]
     .filter(Boolean).join("\n");
   if (description.length > 255) throw new utils.CustomError("The title and tags must fit in 255 characters.", 400);
-  return { target, customurl, domain, description };
+  return { target, customurl, domain, description, tags: tags ? catalog.normalizeTags(tags) : [],
+    folderName: field(row, "folder"), track_conversions: field(row, "conversion tracking") === "on" };
 }
 
 async function importLinks(req, res) {
@@ -101,6 +104,8 @@ async function importLinks(req, res) {
       const validation = validationResult(candidate);
       if (!validation.isEmpty()) throw new utils.CustomError(validation.array()[0].msg, 400);
       if (body.fetched_domain?.banned) throw new utils.CustomError("You can't use this domain.", 400);
+      const folder = body.folderName && await catalog.folderByName(req.user.id, body.folderName);
+      if (body.folderName && !folder) throw new utils.CustomError("Create the named folder before importing links into it.", 400);
       const domainId = body.fetched_domain?.id ?? null;
       item.shortUrl = utils.getShortURL(body.customurl, body.fetched_domain?.address).url;
       item.destination = body.target;
@@ -118,7 +123,8 @@ async function importLinks(req, res) {
           if (!preview) {
             await query.link.create({
               address: body.customurl, domain_id: domainId, user_id: req.user.id,
-              description: body.description, target: body.target
+              description: body.description, target: body.target, tags: body.tags,
+              folder_id: folder?.id, track_conversions: body.track_conversions
             });
           }
           item.status = preview ? "ready" : "imported";

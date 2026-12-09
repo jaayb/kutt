@@ -29,7 +29,7 @@
               </td>
               <td>{{#if country}}{{country}}{{else}}—{{/if}}</td>
               <td>{{browser}}</td><td>{{os}}</td><td>{{method}}</td>
-              <td>{{#if is_bot}}Suspected bot{{else}}Likely human{{/if}}</td>
+              <td>{{trafficLabel}}</td>
               <td>{{#if ip_address}}{{ip_address}}{{else}}—{{/if}}</td>
             </tr>
           {{/each}}

@@ -9,6 +9,9 @@ const map = require("../utils/map.json");
 const transporter = require("../mail");
 const query = require("../queries");
 const clicks = require("../queries/click.queries");
+const catalog = require("../queries/catalog.queries");
+const { sendCsv } = require("../utils/csv-export");
+const conversion = require("../queries/conversion.queries");
 const { recordRedirect } = require("../utils/click");
 const utils = require("../utils");
 const env = require("../env");
@@ -25,9 +28,11 @@ async function get(req, res) {
     user_id: userId
   };
 
+  const folder = await catalog.folderFor(userId, req.query.folder);
+  const filters = { folderId: folder?.id, tag: catalog.filterTag(req.query.tag) };
   const [data, total] = await Promise.all([
-    query.link.get(match, { limit, search, skip }),
-    query.link.total(match, { search })
+    query.link.get(match, { limit, search, skip, ...filters }).then(catalog.attachTags),
+    query.link.total(match, { search, ...filters })
   ]);
 
   if (req.isHTML) {
@@ -47,6 +52,33 @@ async function get(req, res) {
     data: data.map(utils.sanitize.link),
   });
 };
+
+async function exportLinks(req, res) {
+  const userId = req.user.id;
+  const folder = await catalog.folderFor(userId, req.query.folder);
+  const tag = catalog.filterTag(req.query.tag);
+  const search = req.query.search;
+  const folders = new Map((await catalog.options(userId)).folders.map(row => [row.id, row.name]));
+  async function* rows() {
+    let beforeId;
+    for (;;) {
+      const batch = await query.link.get({ user_id: userId }, {
+        folderId: folder?.id, tag, search, beforeId, limit: 500, skip: 0
+      }).then(catalog.attachTags);
+      if (!batch.length) break;
+      for (const link of batch) {
+        yield [
+          utils.getShortURL(link.address, link.domain).url, link.target, link.description, link.tags.join(", "),
+          folders.get(link.folder_id), link.track_conversions ? "on" : "off", utils.parseDatetime(link.created_at).toISOString()
+        ];
+      }
+      beforeId = batch.at(-1).id;
+    }
+  }
+  return sendCsv(res, "kutt-links.csv", [
+    "Short URL", "Original URL", "Description", "Tags", "Folder", "Conversion Tracking", "Created At"
+  ], rows());
+}
 
 async function getAdmin(req, res) {
   const { limit, skip } = req.context;
@@ -149,7 +181,9 @@ async function create(req, res) {
 
   // Create new link
   const address = customurl || tasks[2];
+  const organization = req.user ? await catalog.linkFields(req.user.id, req.body) : {};
   const link = await query.link.create({
+    ...organization,
     password,
     address,
     domain_id,
@@ -186,7 +220,9 @@ async function edit(req, res) {
     throw new CustomError("Link was not found.");
   }
 
-  let isChanged = false;
+  const canOrganize = link.user_id === req.user.id;
+  const { tags, ...organization } = canOrganize ? await catalog.linkFields(req.user.id, req.body) : {};
+  let isChanged = tags !== undefined || Object.keys(organization).length > 0;
   [
     [req.body.address, "address"], 
     [req.body.target, "target"], 
@@ -249,24 +285,28 @@ async function edit(req, res) {
       id: link.id
     },
     {
+      ...organization,
       ...(address && { address }),
       ...(description && { description }),
       ...(target && { target }),
       ...(expire_in && { expire_in }),
       ...((password || password === null) && { password })
-    }
+    },
+    tags
   );
+  const [organized] = await catalog.attachTags([updatedLink]);
 
   if (req.isHTML) {
     res.render("partials/links/edit", {
       swap_oob: true,
       success: "Link has been updated.",
-      ...utils.sanitize.link_html({ ...updatedLink }),
+      ...utils.sanitize.link_html(organized),
+      ...(canOrganize && await catalog.editFields(req.user.id, organized)),
     });
     return;
   }
 
-  return res.status(200).send(utils.sanitize.link({ ...updatedLink }));
+  return res.status(200).send(utils.sanitize.link(organized));
 };
 
 async function editAdmin(req, res) {
@@ -533,8 +573,7 @@ async function redirect(req, res, next) {
             const password = decoded.slice(colon + 1);
             const matches = await bcrypt.compare(password, link.password);
             if (matches) {
-              recordRedirect(req, link, false);
-              return res.redirect(link.target);
+              return res.redirect(recordRedirect(req, link, false));
             }
           }
         }
@@ -547,10 +586,7 @@ async function redirect(req, res, next) {
     return;
   }
 
-  recordRedirect(req, link);
-
-  // 8. Redirect to target
-  return res.redirect(link.target);
+  return res.redirect(recordRedirect(req, link));
 };
 
 async function redirectProtected(req, res) {
@@ -570,18 +606,18 @@ async function redirectProtected(req, res) {
     throw new CustomError("Password is not correct.", 401);
   }
 
-  recordRedirect(req, link, true);
+  const target = recordRedirect(req, link, true);
 
   // 5. Send target
   if (req.isHTML) {
-    res.setHeader("HX-Redirect", link.target);
+    res.setHeader("HX-Redirect", target);
     res.render("partials/protected/form", {
       id: link.uuid,
       message: "Redirecting...",
     });
     return;
   }
-  return res.status(200).send({ target: link.target });
+  return res.status(200).send({ target });
 };
 
 async function redirectCustomDomainHomepage(req, res, next) {
@@ -627,10 +663,11 @@ async function stats(req, res) {
 
   const owner = req.user.id === link.user_id;
   if (owner) res.setHeader("Cache-Control", "private, no-store");
-  const [stats, recentClicks, breakdowns] = await Promise.all([
+  const [stats, recentClicks, breakdowns, conversions] = await Promise.all([
     query.visit.find({ link_id: link.id }, link.visit_count),
     owner ? clicks.recent(link.id) : undefined,
-    owner ? clicks.breakdowns(link.id) : undefined
+    owner ? clicks.breakdowns(link.id) : undefined,
+    owner ? conversion.overview(user.id, { linkId: link.id }) : undefined
   ]);
 
   if (!stats) {
@@ -642,6 +679,7 @@ async function stats(req, res) {
       link: utils.sanitize.link_html(link),
       stats,
       recentClicks,
+      conversions,
       breakdowns: breakdowns?.map(group => ({
         ...group,
         rows: group.rows.map(row => ({
@@ -666,6 +704,7 @@ async function stats(req, res) {
 };
 
 module.exports = {
+  exportLinks,
   ban,
   create,
   edit,

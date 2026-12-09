@@ -1,0 +1,25 @@
+<label>Folder
+  <select name="folder" id="organization-folder-{{fieldId}}" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
+    <option value="">No folder</option>
+    {{#each folders}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+  </select>
+</label>
+<label>Tags
+  <input name="tags" id="organization-tags-{{fieldId}}" type="text" value="{{tagInput}}" maxlength="1200"
+    placeholder="Comma-separated tags" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
+</label>
+<label>Conversion tracking
+  <select name="track_conversions" id="organization-conversions-{{fieldId}}" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
+    <option value="off">Off</option>
+    <option value="on" {{#if track_conversions}}selected{{/if}}>On</option>
+  </select>
+</label>
+{{#if presets.length}}
+  <label>UTM preset
+    <select data-utm-preset>
+      <option value="">Choose a preset</option>
+      {{#each presets}}<option value="{{json this}}">{{name}}</option>{{/each}}
+    </select>
+    <span class="utm-preset-status" role="status"></span>
+  </label>
+{{/if}}

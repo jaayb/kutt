@@ -1,5 +1,8 @@
 const query = require("../queries");
 const clicks = require("../queries/click.queries");
+const catalog = require("../queries/catalog.queries");
+const conversion = require("../queries/conversion.queries");
+const { sendCsv } = require("../utils/csv-export");
 const utils = require("../utils");
 const { reportRange, dayMs } = require("../utils/report-range");
 const env = require("../env");
@@ -15,9 +18,19 @@ async function homepage(req, res) {
     res.redirect("/login");
     return;
   }
-  res.render("homepage", {
-    title: "Free modern URL shortener",
-  });
+  let linkCatalog;
+  if (req.user) {
+    const [data, folder] = await Promise.all([
+      catalog.options(req.user.id), catalog.folderFor(req.user.id, req.query.folder)
+    ]);
+    const tag = catalog.filterTag(req.query.tag);
+    linkCatalog = {
+      ...data,
+      folders: data.folders.map(item => ({ ...item, selected: item.id === folder?.id })),
+      tags: data.tags.map(item => ({ ...item, selected: item.name === tag }))
+    };
+  }
+  res.render("homepage", { title: "Free modern URL shortener", catalog: linkCatalog });
 }
 
 async function login(req, res) {
@@ -77,35 +90,118 @@ async function reportingDomain(userId, uuid) {
   return domain;
 }
 
-async function statsOverview(req, res) {
-  const domain = await reportingDomain(req.user.id, req.query.domain);
+async function reportingScope(req) {
+  const userId = req.user.id;
+  const { domain, folder, tag, link, dimension, value, visitor } = req.query;
   const range = reportRange(req.query);
-  const [data, historical, domains] = await Promise.all([
-    clicks.overview(req.user.id, domain?.id, range),
-    query.visit.overview(req.user.id, domain?.id, range),
-    query.domain.get({ user_id: req.user.id }).select("uuid", "address").orderBy("address")
+  if ((dimension && !clicks.dimensions.some(item => item.column === dimension)) ||
+      (dimension && (typeof value !== "string" || !value.trim() || value.length > 255)) ||
+      (visitor && !clicks.visitorTypes.some(item => item.value === visitor))) {
+    throw new utils.CustomError("Choose a valid report filter.", 400);
+  }
+  if (link && (typeof link !== "string" || !/^[a-f0-9-]{36}$/i.test(link))) {
+    throw new utils.CustomError("Link could not be found.", 404);
+  }
+  const [selectedDomain, selectedFolder, selectedLink] = await Promise.all([
+    reportingDomain(userId, domain), catalog.folderFor(userId, folder),
+    link ? query.link.find({ uuid: link, user_id: userId }) : undefined
   ]);
-  const streamFilters = { view: "clicks", ...range.params, ...(domain && { domain: domain.uuid }) };
-  const streamUrl = "/stats?" + new URLSearchParams(streamFilters);
+  if (link && !selectedLink) throw new utils.CustomError("Link could not be found.", 404);
+  const selectedTag = catalog.filterTag(tag);
+  const scope = {
+    domainId: selectedDomain?.id, folderId: selectedFolder?.id, tag: selectedTag,
+    linkId: selectedLink?.id, dimension: dimension || undefined, value: dimension ? value.trim() : undefined,
+    visitor: visitor || undefined, range
+  };
+  const params = {
+    ...range.params,
+    ...(selectedDomain && { domain: selectedDomain.uuid }),
+    ...(selectedFolder && { folder: String(selectedFolder.id) }),
+    ...(selectedTag && { tag: selectedTag }),
+    ...(selectedLink && { link: selectedLink.uuid }),
+    ...(scope.dimension && { dimension: scope.dimension, value: scope.value }),
+    ...(scope.visitor && { visitor: scope.visitor })
+  };
+  return { scope, params, selectedLink, selectedDomain, selectedFolder };
+}
+
+function reportUrl(params, changes = {}) {
+  return "/stats?" + new URLSearchParams({ ...params, ...changes });
+}
+
+async function reportFields(userId, filters) {
+  const { scope, selectedLink, selectedDomain } = filters;
+  const [domains, data] = await Promise.all([
+    query.domain.get({ user_id: userId }).select("uuid", "address").orderBy("address"),
+    catalog.options(userId)
+  ]);
+  return {
+    range: scope.range.fields,
+    retentionDays: clicks.retentionDays,
+    linkUuid: selectedLink?.uuid,
+    linkLabel: selectedLink && utils.getShortURL(selectedLink.address, selectedLink.domain).link,
+    value: scope.value || "",
+    domains: domains.map(item => ({ ...item, selected: item.uuid === selectedDomain?.uuid })),
+    folders: data.folders.map(item => ({ ...item, selected: item.id === scope.folderId })),
+    tags: data.tags.map(item => ({ ...item, selected: item.name === scope.tag })),
+    dimensions: clicks.dimensions.map(item => ({ ...item, selected: item.column === scope.dimension })),
+    visitorTypes: clicks.visitorTypes.map(item => ({ ...item, selected: item.value === scope.visitor }))
+  };
+}
+
+async function statsOverview(req, res) {
+  const userId = req.user.id;
+  const filters = await reportingScope(req);
+  const { scope, params } = filters;
+  const { range } = scope;
+  const structurallyFiltered = { ...scope, dimension: undefined, value: undefined, visitor: undefined };
+  const previous = range.start === undefined ? undefined : {
+    start: range.start - (range.end - range.start), end: range.start
+  };
+  const [data, historical, fields, conversions, previousTotal, changes] = await Promise.all([
+    clicks.overview(userId, scope),
+    query.visit.overview(userId, structurallyFiltered),
+    reportFields(userId, filters),
+    conversion.overview(userId, scope),
+    previous && clicks.totals(userId, { ...scope, range: previous }),
+    previous && clicks.linkChanges(userId, scope, previous)
+  ]);
+  const streamUrl = reportUrl(params, { view: "clicks" });
   const breakdowns = data.reports.map(report => ({
     ...report,
     rows: report.rows.map(row => ({
       ...row,
-      href: "/stats?" + new URLSearchParams({
-        ...streamFilters, dimension: report.column, value: row.value, visitor: "browser"
-      })
+      href: reportUrl(params, { view: "clicks", dimension: report.column, value: row.value })
     }))
   }));
+  breakdowns.unshift(
+    { label: "Top folders", rows: data.folders.map(row => ({
+      ...row, href: reportUrl(params, { view: "clicks", folder: row.id })
+    })) },
+    { label: "Top tags", rows: data.tags.map(row => ({
+      ...row, href: reportUrl(params, { view: "clicks", tag: row.value })
+    })) }
+  );
   const trackedReports = [
-    { label: "Top links", rows: historical.topLinks },
+    { label: "Top links", rows: historical.topLinks.map(row => ({
+      ...row, href: reportUrl(params, { view: "clicks", link: row.linkUuid })
+    })) },
     ...Object.entries({
-      referrer: "Top referrers", country: "Top countries", browser: "Top browsers", os: "Top operating systems"
-    }).map(([key, label]) => ({
+      referrer: ["Top referrers", "referrer_host"], country: ["Top countries", "country"],
+      browser: ["Top browsers", "browser"], os: ["Top operating systems", "os"]
+    }).map(([key, [label, dimension]]) => ({
       label,
-      rows: historical.stats[key].filter(row => row.value > 0).slice(0, 10).map(row => ({
-        value: key === "country" && row.name.length === 2 ? row.name.toUpperCase() : row.name,
-        total: row.value
-      }))
+      rows: historical.stats[key].filter(row => row.value > 0).slice(0, 10).map(row => {
+        const value = key === "country" && row.name.length === 2 ? row.name.toUpperCase() : row.name;
+        return {
+          value,
+          total: row.value,
+          href: value.toLowerCase() === "unknown" ? undefined : reportUrl(params, {
+            view: "clicks", dimension,
+            value: key === "referrer" && value.toLowerCase() === "direct" ? "(direct)" : value
+          })
+        };
+      })
     }))
   ];
   const observed = [...historical.activity.keys()].sort();
@@ -122,70 +218,63 @@ async function statsOverview(req, res) {
   const peak = Math.max(1, ...buckets.map(bucket => bucket.total));
   const activity = buckets.map(bucket => ({ ...bucket, height: bucket.total / peak * 100 }));
   const endDate = new Date(range.end - dayMs).toISOString().slice(0, 10);
+  const comparisons = previous && {
+    total: previousTotal,
+    delta: data.totalClicks - previousTotal,
+    start: new Date(previous.start).toISOString().slice(0, 10),
+    end: new Date(previous.end - dayMs).toISOString().slice(0, 10),
+    links: changes.filter(row => row.delta).map(row => ({
+      ...row, href: reportUrl(params, { view: "clicks", link: row.linkUuid })
+    }))
+  };
+  const trafficTotals = [
+    ["Logged redirects", data.totalClicks, params.visitor || ""],
+    ["Browser-like", data.browserClicks, "browser"],
+    ["Link previews", data.previewClicks, "preview"],
+    ["Suspected bots", data.botClicks, "bot"],
+    ["Unclassified", data.unknownClicks, "unknown"]
+  ].map(([label, total, visitor]) => ({
+    label, total,
+    href: reportUrl(params, { view: "clicks", visitor })
+  }));
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("stats_overview", {
-    title: "Traffic overview", ...data, breakdowns, trackedReports, streamUrl, activity,
+    ...fields, title: "Traffic overview", breakdowns, trackedReports, streamUrl, activity, comparisons,
+    trafficTotals, conversions, showHistorical: !scope.dimension && !scope.visitor,
     lifetimeTotal: historical.lifetimeTotal, recentTotal: historical.recentTotal,
-    range: range.fields, startDate: activity[0].date, endDate, bucketDays: stepDays > 1 && stepDays,
-    retentionDays: clicks.retentionDays,
-    domains: domains.map(item => ({ ...item, selected: item.uuid === domain?.uuid }))
+    startDate: activity[0].date, endDate, bucketDays: stepDays > 1 && stepDays,
   });
 }
 
 async function clickStream(req, res) {
-  const { link, domain, dimension, value, visitor, page } = req.query;
-  const range = reportRange(req.query);
-  const selectedDomain = await reportingDomain(req.user.id, domain);
-  const dimensions = clicks.dimensions.map(item => ({
-    ...item, selected: dimension === item.column
-  }));
-  if ((dimension && !dimensions.some(item => item.selected)) ||
-      (dimension && (typeof value !== "string" || !value.trim() || value.length > 255)) ||
-      (visitor && !["browser", "bot"].includes(visitor))) {
-    throw new utils.CustomError("Choose a valid click stream filter.", 400);
-  }
-  let selectedLink;
-  if (link !== undefined) {
-    if (typeof link !== "string" || !/^[a-f0-9-]{36}$/i.test(link)) {
-      throw new utils.CustomError("Link could not be found.", 404);
+  const userId = req.user.id;
+  const filters = await reportingScope(req);
+  const { scope, params } = filters;
+  if (req.query.export === "csv") {
+    async function* rows() {
+      for await (const row of clicks.exportRows(userId, scope)) {
+        yield [row.shortLink, row.clicked_at, row.referrer, row.country, row.browser, row.os, row.method,
+          row.trafficLabel, row.utm_source, row.utm_medium, row.utm_campaign, row.utm_content, row.utm_term];
+      }
     }
-    selectedLink = await query.link.find({ uuid: link, user_id: req.user.id });
-    if (!selectedLink) throw new utils.CustomError("Link could not be found.", 404);
+    return sendCsv(res, "kutt-clicks.csv", [
+      "Short link", "Time (UTC)", "Referrer", "Country", "Browser", "Operating system", "Method", "Visitor type",
+      "UTM source", "UTM medium", "UTM campaign", "UTM content", "UTM term"
+    ], rows());
   }
-  const number = page === undefined ? 1 : Number(page);
-  if (!Number.isInteger(number) || number < 1 || number > 10_000) {
-    throw new utils.CustomError("Choose a valid page.", 400);
-  }
-  const { rows, hasNext } = await clicks.stream(req.user.id, {
-    linkId: selectedLink?.id, domainId: selectedDomain?.id, dimension,
-    value: dimension ? value.trim() : undefined, visitor, page: number, range
-  });
-  const filters = new URLSearchParams({ view: "clicks", ...range.params });
-  if (link) filters.set("link", link);
-  if (selectedDomain) filters.set("domain", selectedDomain.uuid);
-  if (dimension) {
-    filters.set("dimension", dimension);
-    filters.set("value", value);
-  }
-  if (visitor) filters.set("visitor", visitor);
-  const pageLink = n => "/stats?" + new URLSearchParams({ ...Object.fromEntries(filters), page: n });
+  const page = req.query.page === undefined ? 1 : Number(req.query.page);
+  if (!Number.isInteger(page) || page < 1 || page > 10_000) throw new utils.CustomError("Choose a valid page.", 400);
+  const [{ rows, hasNext }, fields] = await Promise.all([
+    clicks.stream(userId, scope, page), reportFields(userId, filters)
+  ]);
+  const pageLink = n => reportUrl(params, { view: "clicks", page: n });
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("clicks", {
-    title: "Click stream",
-    range: range.fields,
-    retentionDays: clicks.retentionDays,
-    recentClicks: rows,
-    showLink: true,
-    linkUuid: link,
-    domainUuid: selectedDomain?.uuid,
-    domainLabel: selectedDomain?.address,
-    linkLabel: selectedLink && utils.getShortURL(selectedLink.address, selectedLink.domain).link,
-    dimensions,
-    value: dimension ? value : "",
-    browserSelected: visitor === "browser",
-    botSelected: visitor === "bot",
-    previousUrl: number > 1 && pageLink(number - 1),
-    nextUrl: hasNext && number < 10_000 && pageLink(number + 1)
+    ...fields, title: "Click stream", recentClicks: rows, showLink: true,
+    overviewUrl: reportUrl(params),
+    exportUrl: reportUrl(params, { view: "clicks", export: "csv" }),
+    previousUrl: page > 1 && pageLink(page - 1),
+    nextUrl: hasNext && page < 10_000 && pageLink(page + 1)
   });
 }
 
@@ -414,9 +503,11 @@ async function linkEdit(req, res) {
     uuid: req.params.id,
     ...(!req.user.admin && { user_id: req.user.id })
   });
+  const [organized] = link ? await catalog.attachTags([link]) : [];
   res.render("partials/links/edit", {
-    ...(link && utils.sanitize.link_html(link)),
-    domain: link.domain || env.DEFAULT_DOMAIN,
+    ...(organized && utils.sanitize.link_html(organized)),
+    ...(link?.user_id === req.user.id && await catalog.editFields(req.user.id, organized)),
+    domain: link?.domain || env.DEFAULT_DOMAIN,
   });
 }
 

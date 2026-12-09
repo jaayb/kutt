@@ -8,6 +8,9 @@ const health = require("./health.routes");
 const link = require("./link.routes");
 const user = require("./user.routes");
 const auth = require("./auth.routes");
+const authenticate = require("../handlers/auth.handler");
+const conversion = require("../handlers/conversion.handler");
+const asyncHandler = require("../utils/asyncHandler");
 
 const renderRouter = Router();
 renderRouter.use(renders);
@@ -19,6 +22,8 @@ apiRouter.use("/health", health);
 apiRouter.use("/links", link);
 apiRouter.use("/users", user);
 apiRouter.use("/auth", auth);
+apiRouter.post("/conversions", asyncHandler(authenticate.apikey), asyncHandler(authenticate.jwt),
+  asyncHandler(conversion.record));
 
 module.exports = {
   api: apiRouter,
