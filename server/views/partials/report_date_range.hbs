@@ -1,0 +1,18 @@
+<div class="report-date-range">
+  <label>Date range
+    <select name="period">
+      {{#each range.choices}}
+        <option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+      {{/each}}
+    </select>
+  </label>
+  <label class="range-days">Days
+    <input name="days" type="number" min="1" max="9999999" value="{{range.days}}">
+  </label>
+  <label class="range-date">From
+    <input name="from" type="date" value="{{range.from}}">
+  </label>
+  <label class="range-date">Through
+    <input name="to" type="date" value="{{range.to}}">
+  </label>
+</div>

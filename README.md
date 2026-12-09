@@ -272,7 +272,7 @@ their query strings, including UTMs. The import accepts up to 250 links or 64
 KiB per file and does not transfer historical click counts.
 
 A link's stats page shows its owner up to 100 recent successful redirects.
-Click details expire after 30 days. The stream includes suspected bots while
+That view displays the last 30 days. The stream includes suspected bots while
 the existing aggregate counters keep their existing behavior. The stats page
 ranks referring sites, social platforms, UTM sources, UTM mediums, and UTM
 campaigns for that link from the last 30 days of non-bot click records. Select
@@ -284,6 +284,12 @@ at the time of the redirect; they are distinct from the incoming referrer.
 Referrer query
 strings and fragments are discarded. Aggregate history predating this feature
 stays in the charts.
+
+Traffic overview and Click stream open on the last 30 days. Choose a calendar
+range, enter a day count or custom dates, or select All available in either
+view. Dates use UTC. Set `CLICK_LOG_RETENTION_DAYS` to a positive integer to
+expire individual click records after that many days. The default of `0`
+keeps all future click records. Aggregate visit counts are kept separately.
 
 Set `CLICK_LOG_ENABLED=false` to stop collecting new click details. IP storage
 is off by default. If you enable `CLICK_LOG_STORE_IP=true`, configure

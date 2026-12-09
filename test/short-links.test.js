@@ -187,7 +187,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal(overview.status, 200);
   assert.equal(overview.headers.get("cache-control"), "private, no-store");
   const overviewHtml = await overview.text();
-  assert.match(overviewHtml, /Tracked visits · last 30 days<\/dt><dd>8<\/dd>/);
+  assert.match(overviewHtml, /Tracked visits · selected range<\/dt><dd>8<\/dd>/);
   assert.match(overviewHtml, /Tracked visits · all time<\/dt><dd>8<\/dd>/);
   assert.match(overviewHtml, /m\.facebook\.com/);
   assert.match(overviewHtml, /Logged redirects<\/dt><dd><a [^>]+>2<\/a>/);
@@ -203,6 +203,26 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(botHtml, /<td>Suspected bot<\/td>/);
   assert.doesNotMatch(botHtml, /<td>Likely human<\/td>/);
   assert.equal((await request("/stats?domain=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")).status, 404);
+  const olderDate = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
+  execFileSync(process.execPath, ["-e", `
+    const db = require("better-sqlite3")(process.env.DB_FILENAME);
+    const date = process.argv[1];
+    const linkId = db.prepare("select id from links limit 1").pluck().get();
+    db.prepare("insert into visits (link_id, total, created_at) values (?, 5, ?)").run(linkId, date + " 12:00:00");
+    db.prepare("insert into click_events (link_id, clicked_at, is_bot, method, browser, os, utm_source) values (?, ?, 0, 'GET', 'other', 'other', 'older_source')")
+      .run(linkId, Date.parse(date + "T12:00:00Z"));
+    db.close();
+  `, olderDate], { env });
+  const customDates = new URLSearchParams({ period: "custom", from: olderDate, to: olderDate });
+  const olderOverview = await request("/stats?" + customDates, { headers: { Accept: "text/html" } });
+  assert.match(await olderOverview.text(), /Tracked visits · selected range<\/dt><dd>5<\/dd>/);
+  const olderClickStream = await request("/stats?view=clicks&" + customDates, { headers: { Accept: "text/html" } });
+  assert.match(await olderClickStream.text(), /Source: older_source/);
+  const allDates = await request("/stats?view=clicks&period=all", { headers: { Accept: "text/html" } });
+  assert.match(await allDates.text(), /Source: older_source/);
+  const defaultDates = await request("/stats?view=clicks", { headers: { Accept: "text/html" } });
+  assert.doesNotMatch(await defaultDates.text(), /Source: older_source/);
+  assert.equal((await request("/stats?period=custom&from=2026-02-30&to=2026-03-02")).status, 400);
   const settings = await request("/api/v2/users/default-link-domain", {
     body: { default_link_domain: "go.example.com" }
   });

@@ -70,6 +70,7 @@ const spec = {
   OIDC_SCOPE: str({ default: "openid profile email" }),
   OIDC_EMAIL_CLAIM: str({ default: "email" }),
   OIDC_BUTTON_TEXT: str({ default: "Log in with OIDC" }),
+  CLICK_LOG_RETENTION_DAYS: num({ default: 0 }),
   CLICK_LOG_ENABLED: bool({ default: true }),
   CLICK_LOG_STORE_IP: bool({ default: false }),
   ENABLE_RATE_LIMIT: bool({ default: false }),

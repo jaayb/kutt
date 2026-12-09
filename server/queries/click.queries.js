@@ -1,5 +1,6 @@
 const knex = require("../knex");
 const { getShortURL } = require("../utils");
+const env = require("../env");
 
 const dimensions = [
   { column: "referrer_host", label: "Top referrers" },
@@ -20,6 +21,10 @@ const detailColumns = [
   "utm_campaign", "utm_content", "utm_term"
 ];
 const pageSize = 100;
+const retentionDays = env.CLICK_LOG_RETENTION_DAYS;
+if (!Number.isSafeInteger(retentionDays) || retentionDays < 0) {
+  throw new Error("CLICK_LOG_RETENTION_DAYS must be a nonnegative integer.");
+}
 
 function cutoff(now = Date.now()) {
   return now - 30 * 86_400_000;
@@ -67,18 +72,19 @@ function breakdowns(linkId) {
     .where("clicked_at", ">=", cutoff()), dimensions);
 }
 
-function accountEvents(userId, domainId) {
+function accountEvents(userId, domainId, range) {
   const request = knex("click_events as c")
     .join("links as l", "l.id", "c.link_id")
     .leftJoin("domains as d", "d.id", "l.domain_id")
-    .where("l.user_id", userId)
-    .where("c.clicked_at", ">=", cutoff());
+    .where("l.user_id", userId);
+  if (range?.start !== undefined) request.where("c.clicked_at", ">=", range.start);
+  if (range?.end !== undefined) request.where("c.clicked_at", "<", range.end);
   if (domainId !== undefined) request.where("l.domain_id", domainId);
   return request;
 }
 
-async function overview(userId, domainId) {
-  const request = accountEvents(userId, domainId);
+async function overview(userId, domainId, range = { start: cutoff() }) {
+  const request = accountEvents(userId, domainId, range);
   const browser = request.clone().where("c.is_bot", false);
   const [counts, reports] = await Promise.all([
     request.clone().select("c.is_bot").count("* as total").groupBy("c.is_bot"),
@@ -94,8 +100,8 @@ async function overview(userId, domainId) {
   };
 }
 
-async function stream(userId, { linkId, domainId, dimension, value, visitor, page }) {
-  const request = accountEvents(userId, domainId);
+async function stream(userId, { linkId, domainId, dimension, value, visitor, page, range }) {
+  const request = accountEvents(userId, domainId, range);
   if (linkId) request.where("l.id", linkId);
   if (dimension && overviewDimensions.some(item => item.column === dimension)) request.where("c." + dimension, value);
   if (visitor) request.where("c.is_bot", visitor === "bot");
@@ -113,8 +119,9 @@ async function stream(userId, { linkId, domainId, dimension, value, visitor, pag
   };
 }
 
-function removeExpired(now = Date.now()) {
-  return knex("click_events").where("clicked_at", "<", cutoff(now)).delete();
+async function removeExpired(now = Date.now()) {
+  if (!retentionDays) return 0;
+  return knex("click_events").where("clicked_at", "<", now - retentionDays * 86_400_000).delete();
 }
 
-module.exports = { add, recent, breakdowns, overview, stream, dimensions: overviewDimensions, removeExpired };
+module.exports = { add, recent, breakdowns, overview, stream, dimensions: overviewDimensions, retentionDays, removeExpired };

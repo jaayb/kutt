@@ -1,6 +1,7 @@
 const query = require("../queries");
 const clicks = require("../queries/click.queries");
 const utils = require("../utils");
+const { reportRange, dayMs } = require("../utils/report-range");
 const env = require("../env");
 
 /** 
@@ -78,13 +79,13 @@ async function reportingDomain(userId, uuid) {
 
 async function statsOverview(req, res) {
   const domain = await reportingDomain(req.user.id, req.query.domain);
-  const days = 30 * 86400000;
+  const range = reportRange(req.query);
   const [data, historical, domains] = await Promise.all([
-    clicks.overview(req.user.id, domain?.id),
-    query.visit.overview(req.user.id, domain?.id, new Date(Date.now() - days)),
+    clicks.overview(req.user.id, domain?.id, range),
+    query.visit.overview(req.user.id, domain?.id, range),
     query.domain.get({ user_id: req.user.id }).select("uuid", "address").orderBy("address")
   ]);
-  const streamFilters = { view: "clicks", ...(domain && { domain: domain.uuid }) };
+  const streamFilters = { view: "clicks", ...range.params, ...(domain && { domain: domain.uuid }) };
   const streamUrl = "/stats?" + new URLSearchParams(streamFilters);
   const breakdowns = data.reports.map(report => ({
     ...report,
@@ -96,7 +97,7 @@ async function statsOverview(req, res) {
     }))
   }));
   const trackedReports = [
-    { label: "Top links · all time", rows: historical.topLinks },
+    { label: "Top links", rows: historical.topLinks },
     ...Object.entries({
       referrer: "Top referrers", country: "Top countries", browser: "Top browsers", os: "Top operating systems"
     }).map(([key, label]) => ({
@@ -107,24 +108,33 @@ async function statsOverview(req, res) {
       }))
     }))
   ];
-  const byDate = historical.activity;
-  const peak = Math.max(1, ...byDate.values());
-  const today = Math.floor(Date.now() / 86400000) * 86400000;
-  const activity = Array.from({ length: 31 }, (_, index) => {
-    const date = new Date(today - (30 - index) * 86400000).toISOString().slice(0, 10);
-    const total = byDate.get(date) || 0;
-    return { date, total, height: total / peak * 100 };
-  });
+  const observed = [...historical.activity.keys()].sort();
+  const first = range.start ?? (observed.length ? Date.parse(observed[0]) : range.end - dayMs);
+  const estimatedDays = Math.max(1, Math.ceil((range.end - first) / dayMs));
+  const stepDays = estimatedDays > 62 ? Math.ceil(estimatedDays / 45) : 1;
+  const buckets = Array.from({ length: Math.ceil(estimatedDays / stepDays) }, (_, index) => ({
+    date: new Date(first + index * stepDays * dayMs).toISOString().slice(0, 10), total: 0
+  }));
+  for (const [date, total] of historical.activity) {
+    const index = Math.floor((Date.parse(date) - first) / (stepDays * dayMs));
+    if (buckets[index]) buckets[index].total += total;
+  }
+  const peak = Math.max(1, ...buckets.map(bucket => bucket.total));
+  const activity = buckets.map(bucket => ({ ...bucket, height: bucket.total / peak * 100 }));
+  const endDate = new Date(range.end - dayMs).toISOString().slice(0, 10);
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("stats_overview", {
     title: "Traffic overview", ...data, breakdowns, trackedReports, streamUrl, activity,
     lifetimeTotal: historical.lifetimeTotal, recentTotal: historical.recentTotal,
+    range: range.fields, startDate: activity[0].date, endDate, bucketDays: stepDays > 1 && stepDays,
+    retentionDays: clicks.retentionDays,
     domains: domains.map(item => ({ ...item, selected: item.uuid === domain?.uuid }))
   });
 }
 
 async function clickStream(req, res) {
   const { link, domain, dimension, value, visitor, page } = req.query;
+  const range = reportRange(req.query);
   const selectedDomain = await reportingDomain(req.user.id, domain);
   const dimensions = clicks.dimensions.map(item => ({
     ...item, selected: dimension === item.column
@@ -148,9 +158,9 @@ async function clickStream(req, res) {
   }
   const { rows, hasNext } = await clicks.stream(req.user.id, {
     linkId: selectedLink?.id, domainId: selectedDomain?.id, dimension,
-    value: dimension ? value.trim() : undefined, visitor, page: number
+    value: dimension ? value.trim() : undefined, visitor, page: number, range
   });
-  const filters = new URLSearchParams({ view: "clicks" });
+  const filters = new URLSearchParams({ view: "clicks", ...range.params });
   if (link) filters.set("link", link);
   if (selectedDomain) filters.set("domain", selectedDomain.uuid);
   if (dimension) {
@@ -162,6 +172,8 @@ async function clickStream(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("clicks", {
     title: "Click stream",
+    range: range.fields,
+    retentionDays: clicks.retentionDays,
     recentClicks: rows,
     showLink: true,
     linkUuid: link,

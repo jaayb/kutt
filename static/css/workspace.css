@@ -509,3 +509,10 @@
 #link-import-results li { padding: 0.45rem 0.65rem; border-bottom: 1px solid var(--workspace-border); }
 .default-domain-preference form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
 .default-domain-preference label { display: grid; gap: 0.3rem; margin: 0; }
+.report-date-range { display: flex; flex-wrap: wrap; align-items: end; gap: 0.65rem; }
+.report-date-range:not(:has(option[value="last"]:checked)) .range-days,
+.report-date-range:not(:has(option[value="custom"]:checked)) .range-date { display: none; }
+.click-report .range-days input { width: 5rem; }
+@media (max-width: 420px) {
+  .report-date-range { width: 100%; }
+}

@@ -5,7 +5,7 @@
       <h1>Click stream</h1>
       {{#if linkLabel}}<p><a href="/stats?id={{linkUuid}}">{{linkLabel}}</a></p>{{/if}}
       {{#if domainLabel}}<p>{{domainLabel}}</p>{{/if}}
-      <p>Individual redirects from the last 30 days. Times are UTC.</p>
+      <p>Individual redirects in the selected date range. Times are UTC.{{#if retentionDays}} Retention is {{retentionDays}} days.{{/if}}</p>
     </div>
     <a class="report-action" href="/stats{{#if domainUuid}}?domain={{domainUuid}}{{/if}}">Traffic overview</a>
   </div>
@@ -13,6 +13,7 @@
     <input type="hidden" name="view" value="clicks">
     {{#if linkUuid}}<input type="hidden" name="link" value="{{linkUuid}}">{{/if}}
     {{#if domainUuid}}<input type="hidden" name="domain" value="{{domainUuid}}">{{/if}}
+    {{> report_date_range}}
     <label>Attribution filter
       <select name="dimension">
         <option value="">Any</option>

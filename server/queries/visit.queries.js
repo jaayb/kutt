@@ -189,17 +189,18 @@ async function find(match, total) {
 };
 
 
-async function overview(userId, domainId, since) {
+async function overview(userId, domainId, { start, end }) {
   const links = knex("links as l").where("l.user_id", userId);
   if (domainId !== undefined) links.where("l.domain_id", domainId);
 
-  const visits = links.clone().join("visits as v", "v.link_id", "l.id")
-    .where("v.created_at", ">=", utils.dateToUTC(since));
+  const visits = links.clone().join("visits as v", "v.link_id", "l.id");
+  if (start !== undefined) visits.where("v.created_at", ">=", utils.dateToUTC(start));
+  if (end !== undefined) visits.where("v.created_at", "<", utils.dateToUTC(end));
   const [lifetime, top] = await Promise.all([
     links.clone().sum("l.visit_count as total").first(),
-    links.clone().leftJoin("domains as d", "d.id", "l.domain_id")
-      .where("l.visit_count", ">", 0).select("l.uuid", "l.address", "l.visit_count", "d.address as domain")
-      .orderBy("l.visit_count", "desc").orderBy("l.uuid").limit(10)
+    visits.clone().leftJoin("domains as d", "d.id", "l.domain_id")
+      .select("l.uuid", "l.address", "d.address as domain").sum("v.total as count")
+      .groupBy("l.uuid", "l.address", "d.address").orderBy("count", "desc").orderBy("l.uuid").limit(10)
   ]);
   const activity = new Map();
   const stats = utils.getInitStats();
@@ -229,7 +230,7 @@ async function overview(userId, domainId, since) {
     topLinks: top.map(row => ({
       value: utils.getShortURL(row.address, row.domain).link,
       href: "/stats?" + new URLSearchParams({ id: row.uuid }),
-      total: Number(row.visit_count)
+      total: Number(row.count)
     })),
     stats: utils.statsObjectToArray(stats)
   };
