@@ -1724,26 +1724,6 @@ footer button.link .spinner {
 
 footer button.link.htmx-request .spinner { display: inline; }
 
-/* SETTINGS */
-
-#settings {
-  width: 600px;
-  max-width: 100%;
-  padding: 0 16px;
-  overflow: hidden;
-}
-
-h1.settings-welcome {
-  font-size: 28px;
-  font-weight: 300;
-}
-
-h1.settings-welcome span {
-  border-bottom: 2px dotted #999;
-  padding-bottom: 2px;
-  font-weight: normal;
-}
-
 /* SETTINGS - DOMAIN */
 
 #domains-table { margin-top: 1rem; }
@@ -1778,8 +1758,6 @@ form#add-domain .error { font-size: 0.85rem; }
 
 /* SETTINGS - API */
 
-#apikey-wrapper { margin-bottom: 1.5rem; }
-
 #apikey {
   display: flex;
   align-items: center;
@@ -1804,8 +1782,6 @@ form#generate-apikey.htmx-request .spinner { display: block; }
 
 /* SETTINGS - CHANGE PASSWORD */
 
-#change-password-wrapper { margin-bottom: 1.5rem; }
-
 form#change-password { margin-top: 1.5rem; }
 form#change-password button { margin-top: 1rem; }
 form#change-password .spinner { display: none; }
@@ -1813,8 +1789,6 @@ form#change-password.htmx-request svg { display: none; }
 form#change-password.htmx-request .spinner { display: block; }
 
 /* SETTINGS - CHANGE EMAIL */
-
-#change-email-wrapper { margin-bottom: 1.5rem; }
 
 form#change-email { margin-top: 1.5rem; }
 form#change-email button { margin-top: 1rem; }
@@ -1824,8 +1798,6 @@ form#change-email.htmx-request .spinner { display: block; }
 
 
 /* SETTINGS - DELETE ACCOUNT */
-
-#delete-account-wrapper { margin-bottom: 1.5rem; }
 
 form#delete-account { margin-top: 1.5rem; }
 form#delete-account button { margin-top: 1rem; }
@@ -2257,7 +2229,6 @@ svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
   footer { padding: 0.75rem 0; font-size: 12px; }
   footer button.link { font-size: 12px; }
 
-  h1.settings-welcome { font-size: 18px; }
   .add-domain-wrapper { margin: 1rem 0 1rem; }
   .add-domain-wrapper > .spinner { width: 18px; margin: 0.5rem 0 0 0.5rem;  }
   form#add-domain { margin-top: 0.75rem; }

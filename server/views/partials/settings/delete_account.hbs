@@ -1,8 +1,8 @@
-<section id="delete-account-wrapper">
+<section id="delete-account-wrapper" class="settings-card settings-danger">
   <h2>
     Delete account
   </h2>
-  <p>Delete your account from {{default_domain}}.</p>
+  <p>Permanently remove your Kutt account.</p>
   <form 
     id="delete-account"
     hx-post="/api/users/delete"
@@ -16,12 +16,12 @@
     {{else}}
       <div class="inputs">
         <label class="{{#if errors.password}}error{{/if}}">
-          Password:
+          Password
           <input 
             id="password-for-delete-account" 
             name="password" 
             type="password" 
-            placeholder="Password..."
+            autocomplete="current-password"
             hx-preserve="true"
           />
           {{#if errors.password}}<p class="error">{{errors.password}}</p>{{/if}}
@@ -30,7 +30,7 @@
       <button type="submit" class="danger">
         <span>{{> icons/trash}}</span>
         <span>{{> icons/spinner}}</span>
-        Delete
+        Delete account
       </button>
       {{#if error}}
         {{#unless errors}}

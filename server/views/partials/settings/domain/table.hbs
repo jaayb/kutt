@@ -1,9 +1,9 @@
-<table id="domains-table" hx-swap-oob="true">
+<table id="domains-table" aria-label="Custom domains" hx-swap-oob="true">
   <thead>
     <tr>
-      <th class="domain">Domain</th>
-      <th class="homepage">Homepage</th>
-      <th class="actions"></th>
+      <th scope="col" class="domain">Domain</th>
+      <th scope="col" class="homepage">Homepage</th>
+      <th scope="col" class="actions">Actions</th>
     </tr>
   </thead>
   <tbody>
@@ -19,7 +19,9 @@
           <td class="actions">
             <button 
               type="button"
-              class="action delete" 
+              class="action delete"
+              aria-label="Delete {{address}}"
+              title="Delete {{address}}"
               hx-on:click='openDialog("domain-dialog")' 
               hx-get="/confirm-domain-delete" 
               hx-target="#domain-dialog .content-wrapper" 
@@ -33,7 +35,7 @@
       {{/each}}
     {{else}}
       <tr>
-        <td class="no-entry">
+        <td colspan="3" class="no-entry">
           No domains yet.
         </td>
       </tr>

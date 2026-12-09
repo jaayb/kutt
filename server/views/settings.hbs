@@ -1,21 +1,24 @@
 {{> header}}
-<section id="settings" class="section-container">
-  <h1 class="settings-welcome">
-    Welcome, <span>{{user.email}}</span>.
-  </h1>
-  <hr />
-  {{> settings/default_link_domain}}
-  <hr />
-  {{> settings/domain/index}}
-  <hr />
-  {{> settings/apikey}}
-  <hr />
-  {{> settings/change_password}}
-  <hr />
-  {{#if mail_enabled}}
-    {{> settings/change_email}}
-    <hr />
-  {{/if}}
+<main class="management-page settings-page">
+  <div class="report-heading">
+    <div>
+      <h1>Settings</h1>
+      <p class="settings-account">{{user.email}}</p>
+    </div>
+  </div>
+  <div class="settings-columns">
+    <div class="settings-group">
+      {{> settings/default_link_domain}}
+      <section class="settings-card">
+        {{> settings/domain/index}}
+      </section>
+    </div>
+    <div class="settings-group">
+      {{> settings/change_password}}
+      {{#if mail_enabled}}{{> settings/change_email}}{{/if}}
+      {{> settings/apikey}}
+    </div>
+  </div>
   {{> settings/delete_account}}
-</section>
+</main>
 {{> footer}}
