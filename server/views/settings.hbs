@@ -6,19 +6,15 @@
       <p class="settings-account">{{user.email}}</p>
     </div>
   </div>
-  <div class="settings-columns">
-    <div class="settings-group">
-      {{> settings/default_link_domain}}
-      <section class="settings-card">
-        {{> settings/domain/index}}
-      </section>
-    </div>
-    <div class="settings-group">
-      {{> settings/passkeys}}
-      {{#unless disallow_login_form}}{{> settings/change_password}}{{/unless}}
-      {{#if mail_enabled}}{{> settings/change_email}}{{/if}}
-      {{> settings/apikey}}
-    </div>
+  <div class="settings-columns settings-grid">
+    {{> settings/default_link_domain}}
+    {{> settings/passkeys}}
+    <section class="settings-card">
+      {{> settings/domain/index}}
+    </section>
+    {{#unless disallow_login_form}}{{> settings/change_password}}{{/unless}}
+    {{#if mail_enabled}}{{> settings/change_email}}{{/if}}
+    {{> settings/apikey}}
   </div>
   {{> settings/delete_account}}
 </main>

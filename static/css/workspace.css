@@ -583,7 +583,11 @@
   align-items: start;
   gap: 1rem;
 }
-.settings-group { display: grid; min-width: 0; gap: 1rem; }
+.settings-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+.settings-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .settings-page .settings-card {
   min-width: 0;
   margin: 0;
@@ -656,8 +660,13 @@
 .settings-page .settings-danger { margin-top: 1rem; border-color: #e6c9d1; }
 .settings-danger h2 { color: #92243e; }
 .settings-danger .inputs { max-width: 21rem; }
-.settings-page .default-domain-preference form { display: flex; flex-flow: row wrap; align-items: end; gap: 0.65rem; }
-.settings-page .default-domain-preference label { flex: 1 1 13rem; }
+.settings-page :is(.default-domain-preference form, .passkey-form) {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: end;
+  gap: 0.65rem;
+}
+.settings-page :is(.default-domain-preference, .passkey-form) label { flex: 1 1 13rem; }
 .settings-domain-help { margin-top: 0.75rem; color: var(--workspace-muted); font-size: 0.85rem; }
 .settings-domain-help summary { cursor: pointer; }
 .settings-domain-help p { overflow-wrap: anywhere; }
@@ -905,8 +914,8 @@
   font-size: 0.75rem;
 }
 
-.settings-card .passkey-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
-.settings-card .passkey-form label { flex: 1 1 12rem; }
 .passkey-list { padding: 0; margin: 0.55rem 0; list-style: none; }
 .passkey-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.3rem 0; }
+.passkey-list li > span { min-width: 0; overflow-wrap: anywhere; }
+.passkey-list li > button { flex-shrink: 0; }
 [data-passkey-status]:empty { display: none; }
