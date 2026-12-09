@@ -10,9 +10,15 @@ const env = require("../env");
 
 const router = Router();
 
+function loginEmail(req, res, next) {
+  if (req.isHTML && typeof req.body?.email === "string") res.locals.submitted_email = req.body.email;
+  next();
+}
+
 router.post(
   "/login",
   locals.viewTemplate("partials/auth/form"),
+  loginEmail,
   auth.featureAccess([!env.DISALLOW_LOGIN_FORM]),
   validators.login,
   asyncHandler(helpers.verify),
@@ -24,6 +30,7 @@ router.post(
 router.post(
   "/signup",
   locals.viewTemplate("partials/auth/form"),
+  loginEmail,
   auth.featureAccess([!env.DISALLOW_REGISTRATION, env.MAIL_ENABLED]),
   validators.signup,
   asyncHandler(helpers.verify),

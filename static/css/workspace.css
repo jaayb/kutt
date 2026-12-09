@@ -1,11 +1,4 @@
 .workspace {
-  --workspace-paper: #fff;
-  --workspace-canvas: #f3f6fa;
-  --workspace-ink: #162439;
-  --workspace-muted: #53637a;
-  --workspace-border: #dce4ee;
-  --workspace-accent: #2454bb;
-  --workspace-sidebar: #14263d;
   --workspace-gutter: clamp(1rem, 3vw, 3.5rem);
   display: grid;
   grid-template-columns: 13.5rem minmax(0, 1fr);

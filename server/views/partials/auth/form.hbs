@@ -1,28 +1,30 @@
 <form id="login-signup" hx-post="/api/auth/login" hx-swap="outerHTML">
   {{#unless disallow_login_form}}
-    <label class="{{#if errors.email}}error{{/if}}">
-      Email address:
+    <div class="signin-field {{#if errors.email}}error{{/if}}">
+      <label for="email">Email address</label>
       <input
         name="email"
         id="email"
         type="email"
-        autofocus="true"
-        placeholder="Email address..."
-        hx-preserve="true"
+        autocomplete="username"
+        required
+        value="{{submitted_email}}"
+        {{#if errors.email}}aria-invalid="true" aria-describedby="signin-email-error"{{/if}}
       />
-      {{#if errors.email}}<p class="error">{{errors.email}}</p>{{/if}}
-    </label>
-    <label class="{{#if errors.password}}error{{/if}}">
-      Password:
+      {{#if errors.email}}<p id="signin-email-error" class="error" role="alert">{{errors.email}}</p>{{/if}}
+    </div>
+    <div class="signin-field {{#if errors.password}}error{{/if}}">
+      <label for="password">Password</label>
       <input
         name="password"
         id="password"
         type="password"
-        placeholder="Password..."
-        hx-preserve="true"
+        autocomplete="current-password"
+        required
+        {{#if errors.password}}aria-invalid="true" aria-describedby="signin-password-error"{{/if}}
       />
-      {{#if errors.password}}<p class="error">{{errors.password}}</p>{{/if}}
-    </label>
+      {{#if errors.password}}<p id="signin-password-error" class="error" role="alert">{{errors.password}}</p>{{/if}}
+    </div>
     <div class="buttons-wrapper">
       <button 
         type="submit" 
@@ -30,7 +32,7 @@
       >
         <span>{{> icons/login}}</span>
         <span>{{> icons/spinner}}</span>
-        Log in
+        Sign in
       </button>
       {{#unless disallow_registration}}
         {{#if mail_enabled}}
@@ -69,7 +71,7 @@
   {{/unless}}
   {{#unless errors}}
     {{#if error}}
-      <p class="error">{{error}}</p>
+      <p class="error" role="alert">{{error}}</p>
     {{/if}}
   {{/unless}}
 </form>

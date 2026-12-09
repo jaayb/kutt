@@ -6,6 +6,13 @@
 }
 
 :root {
+  --workspace-paper: #fff;
+  --workspace-canvas: #f3f6fa;
+  --workspace-ink: #162439;
+  --workspace-muted: #53637a;
+  --workspace-border: #dce4ee;
+  --workspace-accent: #2454bb;
+  --workspace-sidebar: #14263d;
   --bg-color: hsl(206, 12%, 95%);
   --text-color: hsl(200, 35%, 25%);
   --color-primary: hsl(207, 90%, 54%);
@@ -2301,3 +2308,97 @@ svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
 .link-csv-import summary { cursor: pointer; font-weight: 700; }
 .link-csv-import form > * { margin: 0.5rem 0.5rem 0.5rem 0; }
 .link-csv-import ul { max-height: 16rem; overflow: auto; overflow-wrap: anywhere; }
+
+/* Sign-in uses the same palette as the workspace and is available after logout. */
+body:has(.signin-page) {
+  background: var(--workspace-canvas);
+  color: var(--workspace-ink);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.signin-page {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1rem, 5vw, 3.5rem) 1rem;
+}
+.signin-card {
+  width: min(100%, 26rem);
+  overflow: hidden;
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.75rem;
+  background: var(--workspace-paper);
+}
+.signin-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.95rem clamp(1rem, 4vw, 1.75rem);
+  background: var(--workspace-sidebar);
+  color: #f2f6ff;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.signin-brand img { object-fit: contain; }
+.signin-content { padding: clamp(1rem, 4vw, 1.75rem); }
+.signin-content h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.025em; }
+.signin-page #login-signup {
+  width: 100%;
+  gap: 0.9rem;
+  margin: 1.15rem 0 0;
+  padding: 0;
+}
+.signin-page #login-signup label {
+  margin: 0 0 0.35rem;
+  color: var(--workspace-ink);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.signin-page #login-signup input {
+  height: 2.8rem;
+  margin: 0;
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.5rem;
+  padding: 0 0.8rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font: inherit;
+  transition: none;
+}
+.signin-page #login-signup input:focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 1px;
+}
+.signin-page #login-signup input[aria-invalid="true"] { border-color: #b94658; }
+.signin-page #login-signup .buttons-wrapper {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+.signin-page #login-signup .buttons-wrapper :is(button, a.button) {
+  flex: 1 1 8rem;
+  min-height: 2.75rem;
+  height: auto;
+  margin: 0;
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font-size: 0.875rem;
+  font-weight: 650;
+  transform: none;
+}
+.signin-page #login-signup .buttons-wrapper button.primary {
+  border-color: var(--workspace-accent);
+  background: var(--workspace-accent);
+  color: white;
+}
+.signin-page #login-signup .buttons-wrapper .secondary svg { stroke: currentColor; }
+.signin-page #login-signup .buttons-wrapper :is(button, a.button):hover { filter: brightness(0.94); }
+.signin-page #login-signup .forgot-password { color: var(--workspace-accent); }
+.signin-page #login-signup p.error { margin: 0.3rem 0 0; color: #a9203c; font-size: 0.85rem; }

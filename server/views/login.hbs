@@ -1,7 +1,15 @@
-{{> header}}
-{{#if login_disabled}}
-  {{> auth/login_disabled}}
-{{else}}
-  {{> auth/form}}
-{{/if}}
+<main class="signin-page">
+  <section class="signin-card" aria-labelledby="signin-title">
+    <div class="signin-brand">
+      <img src="/images/logo.png" alt="" width="20" height="26">
+      <span>{{site_name}}</span>
+    </div>
+    <div class="signin-content">
+      <h1 id="signin-title">{{#if login_disabled}}Sign-in unavailable{{else}}Sign in{{/if}}</h1>
+      {{#unless login_disabled}}
+        {{> auth/form}}
+      {{/unless}}
+    </div>
+  </section>
+</main>
 {{> footer}}

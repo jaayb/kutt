@@ -27,7 +27,7 @@ async function login(req, res) {
   }
   
   res.render("login", {
-    title: "Log in or sign up"
+    title: "Sign in"
   });
 }
 
