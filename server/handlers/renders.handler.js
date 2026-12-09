@@ -46,9 +46,8 @@ async function login(req, res) {
 
 function logout(req, res) {
   utils.deleteCurrentToken(res);
-  res.render("logout", {
-    title: "Logging out.."
-  });
+  res.set("Cache-Control", "no-store");
+  return res.redirect(env.DISALLOW_ANONYMOUS_LINKS ? "/login" : "/");
 }
 
 async function createAdmin(req, res) {

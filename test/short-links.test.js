@@ -43,6 +43,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     }),
     DEFAULT_DOMAIN: "short.example.com",
     CLICK_LOG_ENABLED: "true",
+    DISALLOW_ANONYMOUS_LINKS: "true",
     CLICK_LOG_STORE_IP: "false",
     REDIS_ENABLED: "false",
     TRUST_PROXY: "false",
@@ -347,7 +348,14 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const [stillListed] = (await (await request("/api/v2/links")).json()).data;
   assert.equal(stillListed.id, link.id);
   assert.equal(stillListed.folder_id, null);
+  const logout = await request("/logout");
+  assert.equal(logout.status, 302);
+  assert.equal(logout.headers.get("location"), "/login");
+  assert.match(logout.headers.get("set-cookie"), /^token=;/);
+  assert.equal(logout.headers.get("cache-control"), "no-store");
   cookie = undefined;
+  const loginAfterLogout = await request("/login", { headers: { Accept: "text/html" } });
+  assert.match(await loginAfterLogout.text(), /class="signin-card"/);
   assert.equal((await request("/stats?view=clicks")).status, 401);
   assert.equal((await request(`/api/v2/links/${link.id}/stats`)).status, 401);
 });
