@@ -1,4 +1,5 @@
 const query = require("../queries");
+const clicks = require("../queries/click.queries");
 const utils = require("../utils");
 const env = require("../env");
 
@@ -65,7 +66,106 @@ function admin(req, res) {
   });
 }
 
-function stats(req, res) {
+async function reportingDomain(userId, uuid) {
+  if (uuid === undefined || uuid === "") return;
+  if (typeof uuid !== "string" || !/^[a-f0-9-]{36}$/i.test(uuid)) {
+    throw new utils.CustomError("Domain could not be found.", 404);
+  }
+  const domain = await query.domain.find({ uuid, user_id: userId });
+  if (!domain) throw new utils.CustomError("Domain could not be found.", 404);
+  return domain;
+}
+
+async function statsOverview(req, res) {
+  const domain = await reportingDomain(req.user.id, req.query.domain);
+  const [data, domains] = await Promise.all([
+    clicks.overview(req.user.id, domain?.id),
+    query.domain.get({ user_id: req.user.id }).select("uuid", "address").orderBy("address")
+  ]);
+  const streamFilters = { view: "clicks", ...(domain && { domain: domain.uuid }) };
+  const streamUrl = "/stats?" + new URLSearchParams(streamFilters);
+  const breakdowns = data.reports.map(report => ({
+    ...report,
+    rows: report.rows.map(row => ({
+      ...row,
+      href: "/stats?" + new URLSearchParams({
+        ...streamFilters, dimension: report.column, value: row.value, visitor: "browser"
+      })
+    }))
+  }));
+  breakdowns.unshift({ label: "Top links", rows: data.topLinks });
+  const byDate = new Map(data.activity.map(row => [row.date, row.total]));
+  const peak = Math.max(1, ...byDate.values());
+  const today = Math.floor(Date.now() / 86400000) * 86400000;
+  const activity = Array.from({ length: 31 }, (_, index) => {
+    const date = new Date(today - (30 - index) * 86400000).toISOString().slice(0, 10);
+    const total = byDate.get(date) || 0;
+    return { date, total, height: total / peak * 100 };
+  });
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.render("stats_overview", {
+    title: "Statistics", ...data, breakdowns, streamUrl, activity,
+    domains: domains.map(item => ({ ...item, selected: item.uuid === domain?.uuid }))
+  });
+}
+
+async function clickStream(req, res) {
+  const { link, domain, dimension, value, visitor, page } = req.query;
+  const selectedDomain = await reportingDomain(req.user.id, domain);
+  const dimensions = clicks.dimensions.map(item => ({
+    ...item, selected: dimension === item.column
+  }));
+  if ((dimension && !dimensions.some(item => item.selected)) ||
+      (dimension && (typeof value !== "string" || !value.trim() || value.length > 255)) ||
+      (visitor && !["browser", "bot"].includes(visitor))) {
+    throw new utils.CustomError("Choose a valid click stream filter.", 400);
+  }
+  let selectedLink;
+  if (link !== undefined) {
+    if (typeof link !== "string" || !/^[a-f0-9-]{36}$/i.test(link)) {
+      throw new utils.CustomError("Link could not be found.", 404);
+    }
+    selectedLink = await query.link.find({ uuid: link, user_id: req.user.id });
+    if (!selectedLink) throw new utils.CustomError("Link could not be found.", 404);
+  }
+  const number = page === undefined ? 1 : Number(page);
+  if (!Number.isInteger(number) || number < 1 || number > 10_000) {
+    throw new utils.CustomError("Choose a valid page.", 400);
+  }
+  const { rows, hasNext } = await clicks.stream(req.user.id, {
+    linkId: selectedLink?.id, domainId: selectedDomain?.id, dimension,
+    value: dimension ? value.trim() : undefined, visitor, page: number
+  });
+  const filters = new URLSearchParams({ view: "clicks" });
+  if (link) filters.set("link", link);
+  if (selectedDomain) filters.set("domain", selectedDomain.uuid);
+  if (dimension) {
+    filters.set("dimension", dimension);
+    filters.set("value", value);
+  }
+  if (visitor) filters.set("visitor", visitor);
+  const pageLink = n => "/stats?" + new URLSearchParams({ ...Object.fromEntries(filters), page: n });
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.render("clicks", {
+    title: "Click stream",
+    recentClicks: rows,
+    showLink: true,
+    linkUuid: link,
+    domainUuid: selectedDomain?.uuid,
+    domainLabel: selectedDomain?.address,
+    linkLabel: selectedLink && utils.getShortURL(selectedLink.address, selectedLink.domain).link,
+    dimensions,
+    value: dimension ? value : "",
+    browserSelected: visitor === "browser",
+    botSelected: visitor === "bot",
+    previousUrl: number > 1 && pageLink(number - 1),
+    nextUrl: hasNext && number < 10_000 && pageLink(number + 1)
+  });
+}
+
+async function stats(req, res) {
+  if (req.query.view === "clicks") return clickStream(req, res);
+  if (req.query.id === undefined) return statsOverview(req, res);
   res.render("stats", {
     title: "Stats"
   });

@@ -273,7 +273,15 @@ KiB per file and does not transfer historical click counts.
 
 A link's stats page shows its owner up to 100 recent successful redirects.
 Click details expire after 30 days. The stream includes suspected bots while
-the existing aggregate counters keep their existing behavior. Referrer query
+the existing aggregate counters keep their existing behavior. The stats page
+ranks referring sites, social platforms, UTM sources, UTM mediums, and UTM
+campaigns for that link from the last 30 days of non-bot click records. Select
+a value to drill down. **Statistics** in the navigation shows recent click
+volume, likely human and suspected bot counts, top links, and attribution for
+all owned links or a selected custom domain. Open **Click stream** for all owned
+links, including suspected bots. UTM dimensions reflect the destination URL
+at the time of the redirect; they are distinct from the incoming referrer.
+Referrer query
 strings and fragments are discarded. Aggregate history predating this feature
 stays in the charts.
 

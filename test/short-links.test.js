@@ -9,7 +9,7 @@ const { setTimeout: wait } = require("node:timers/promises");
 const { test } = require("node:test");
 
 const userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
-const target = "https://example.com/article?utm_source=facebook&utm_medium=organic_social";
+const target = "https://example.com/article?utm_source=facebook&utm_medium=organic_social&utm_campaign=example_articles";
 
 async function freePort() {
   const listener = net.createServer();
@@ -90,7 +90,9 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const login = await request("/api/v2/auth/login", { body: { email: "owner@example.com", password: "disposable-password" } });
   assert.equal(login.status, 200);
   cookie = "token=" + (await login.json()).token;
-  assert.equal((await request("/api/v2/domains", { body: { address: "go.example.com" } })).status, 200);
+  const domainResponse = await request("/api/v2/domains", { body: { address: "go.example.com" } });
+  assert.equal(domainResponse.status, 200);
+  const domain = await domainResponse.json();
 
   const preview = await (await request("/api/v2/links/import", { body: { csv } })).json();
   assert.deepEqual(preview.results.map(row => row.status), ["ready", "duplicate", "invalid"]);
@@ -142,7 +144,51 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.ok(Date.parse(event.clicked_at));
   assert.equal(stats.recentClicks.filter(row => row.is_bot).length, 1);
   const page = await request(`/api/v2/links/${link.id}/stats`, { headers: { Accept: "text/html" } });
-  assert.match(await page.text(), /Recent clicks/);
+  const statsPage = await page.text();
+  assert.match(statsPage, /Recent clicks/);
+  assert.match(statsPage, /Top social referrers/);
+  assert.match(statsPage, /Top UTM campaigns/);
+  assert.equal(event.utm_source, "facebook");
+  assert.equal(event.utm_medium, "organic_social");
+  assert.equal(event.utm_campaign, "example_articles");
+  assert.equal(event.social_referrer, "Facebook");
+  assert.equal(event.referrer_host, "facebook.com");
+  for (const [column, value] of Object.entries({
+    referrer_host: "facebook.com", social_referrer: "Facebook", utm_source: "facebook",
+    utm_medium: "organic_social", utm_campaign: "example_articles"
+  })) {
+    assert.deepEqual(stats.breakdowns.find(report => report.column === column).rows, [{ value, total: 1 }]);
+  }
+
+  const stream = await request("/stats?view=clicks&dimension=utm_campaign&value=example_articles&visitor=browser", {
+    headers: { Accept: "text/html" }
+  });
+  assert.equal(stream.status, 200);
+  assert.equal(stream.headers.get("cache-control"), "private, no-store");
+  const streamHtml = await stream.text();
+  assert.match(streamHtml, /go\.example\.com\/CaseSlug/);
+  assert.match(streamHtml, /Campaign: example_articles/);
+  assert.doesNotMatch(streamHtml, /<td>Suspected bot<\/td>/);
+  const allClicks = await request("/stats?view=clicks", { headers: { Accept: "text/html" } });
+  assert.match(await allClicks.text(), /<td>Suspected bot<\/td>/);
+  assert.equal((await request("/stats?view=clicks&dimension=ip_address&value=foo")).status, 400);
+  const overview = await request("/stats?domain=" + domain.id, { headers: { Accept: "text/html" } });
+  assert.equal(overview.status, 200);
+  assert.equal(overview.headers.get("cache-control"), "private, no-store");
+  const overviewHtml = await overview.text();
+  assert.match(overviewHtml, /Total clicks<\/dt><dd><a [^>]+>2<\/a>/);
+  assert.match(overviewHtml, /Likely human clicks<\/dt><dd><a [^>]+>1<\/a>/);
+  assert.match(overviewHtml, /Suspected bot clicks<\/dt><dd><a [^>]+>1<\/a>/);
+  assert.match(overviewHtml, /Top countries/);
+  assert.match(overviewHtml, /go\.example\.com\/CaseSlug/);
+  const botStream = await request("/stats?view=clicks&visitor=bot&domain=" + domain.id, {
+    headers: { Accept: "text/html" }
+  });
+  const botHtml = await botStream.text();
+  assert.match(botHtml, /<td>Suspected bot<\/td>/);
+  assert.doesNotMatch(botHtml, /<td>Browser<\/td>/);
+  assert.equal((await request("/stats?domain=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")).status, 404);
   cookie = undefined;
+  assert.equal((await request("/stats?view=clicks")).status, 401);
   assert.equal((await request(`/api/v2/links/${link.id}/stats`)).status, 401);
 });

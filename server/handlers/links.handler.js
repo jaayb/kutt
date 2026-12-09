@@ -610,9 +610,11 @@ async function stats(req, res) {
   }
 
   const owner = req.user.id === link.user_id;
-  const [stats, recentClicks] = await Promise.all([
+  if (owner) res.setHeader("Cache-Control", "private, no-store");
+  const [stats, recentClicks, breakdowns] = await Promise.all([
     query.visit.find({ link_id: link.id }, link.visit_count),
-    owner ? clicks.recent(link.id) : undefined
+    owner ? clicks.recent(link.id) : undefined,
+    owner ? clicks.breakdowns(link.id) : undefined
   ]);
 
   if (!stats) {
@@ -624,6 +626,16 @@ async function stats(req, res) {
       link: utils.sanitize.link_html(link),
       stats,
       recentClicks,
+      breakdowns: breakdowns?.map(group => ({
+        ...group,
+        rows: group.rows.map(row => ({
+          ...row,
+          href: "/stats?" + new URLSearchParams({
+            view: "clicks", link: uuid, dimension: group.column, value: row.value, visitor: "browser"
+          })
+        }))
+      })),
+      clickStreamUrl: "/stats?" + new URLSearchParams({ view: "clicks", link: uuid }),
       showClickStream: owner,
       map,
     });
@@ -632,7 +644,7 @@ async function stats(req, res) {
 
   return res.status(200).send({
     ...stats,
-    ...(owner && { recentClicks }),
+    ...(owner && { recentClicks, breakdowns }),
     ...utils.sanitize.link(link)
   });
 };

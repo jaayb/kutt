@@ -1,0 +1,34 @@
+{{> header}}
+<main class="section-container click-report">
+  <h1>Click stream</h1>
+  {{#if linkLabel}}<p>Link <a href="/stats?id={{linkUuid}}">{{linkLabel}}</a></p>{{/if}}
+  {{#if domainLabel}}<p>Domain {{domainLabel}}</p>{{/if}}
+  <p>Successful redirects from the last 30 days. Timestamps are in UTC.</p>
+  <form action="/stats" method="get" class="click-filters">
+    <input type="hidden" name="view" value="clicks">
+    {{#if linkUuid}}<input type="hidden" name="link" value="{{linkUuid}}">{{/if}}
+    {{#if domainUuid}}<input type="hidden" name="domain" value="{{domainUuid}}">{{/if}}
+    <label>Attribution filter
+      <select name="dimension">
+        <option value="">Any</option>
+        {{#each dimensions}}
+          <option value="{{column}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+        {{/each}}
+      </select>
+    </label>
+    <label>Exact value <input name="value" maxlength="255" value="{{value}}"></label>
+    <label>Visitor
+      <select name="visitor">
+        <option value="">All</option>
+        <option value="browser" {{#if browserSelected}}selected{{/if}}>Browser</option>
+        <option value="bot" {{#if botSelected}}selected{{/if}}>Suspected bot</option>
+      </select>
+    </label>
+    <button type="submit">Apply filters</button>
+    <a href="/stats?view=clicks{{#if linkUuid}}&amp;link={{linkUuid}}{{/if}}{{#if domainUuid}}&amp;domain={{domainUuid}}{{/if}}">Clear</a>
+  </form>
+  {{> click_stream}}
+  {{#if previousUrl}}<a class="nav" href="{{previousUrl}}">Previous page</a>{{/if}}
+  {{#if nextUrl}}<a class="nav" href="{{nextUrl}}">Next page</a>{{/if}}
+</main>
+{{> footer}}

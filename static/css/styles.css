@@ -2336,5 +2336,25 @@ svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
 .click-stream-table table { width: 100%; border-collapse: collapse; }
 .click-stream-table th,
 .click-stream-table td { padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--table-tr-border-color); }
-.click-stream-table td:nth-child(2) { min-width: 12rem; overflow-wrap: anywhere; }
+.click-referrer, .click-utms { min-width: 12rem; overflow-wrap: anywhere; }
 .click-stream-table time { white-space: nowrap; }
+
+.click-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+.click-filters label { display: grid; gap: 0.25rem; }
+.click-attribution { margin-top: 1.5rem; }
+.attribution-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.attribution-grid section { padding: 0.75rem; border: 1px solid var(--table-tr-border-color); }
+.attribution-grid h3 { margin-top: 0; }
+.attribution-grid ul { padding: 0; list-style: none; }
+.attribution-grid li { display: flex; gap: 0.75rem; justify-content: space-between; padding: 0.25rem 0; }
+.attribution-grid a { min-width: 0; overflow-wrap: anywhere; }
+
+.overview-counts { display: flex; flex-wrap: wrap; gap: 1rem; }
+.overview-counts > div { flex: 1 1 11rem; padding: 1rem; border: 1px solid var(--table-tr-border-color); }
+.overview-counts dd { margin: 0.25rem 0 0; font-size: 1.5rem; }
+.overview-activity summary { cursor: pointer; }
+.activity-bars { height: 7rem; display: flex; gap: 0.25rem; margin: 0.5rem 0; border-bottom: 1px solid var(--table-tr-border-color); }
+.activity-bars > div { display: flex; flex: 1; align-items: end; }
+.activity-bars span { display: block; width: 100%; background: currentColor; opacity: 0.55; }
+.activity-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.5rem; }
+.activity-counts dd { margin: 0; }

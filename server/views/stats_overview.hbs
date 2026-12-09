@@ -1,0 +1,38 @@
+{{> header}}
+<main class="section-container click-report">
+  <h1>Statistics</h1>
+  <p>Recorded redirects in the last 30 days. Bot detection is based on request signals.</p>
+  <form action="/stats" method="get" class="click-filters">
+    <label>Domain
+      <select name="domain">
+        <option value="">All domains</option>
+        {{#each domains}}
+          <option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{address}}</option>
+        {{/each}}
+      </select>
+    </label>
+    <button type="submit">Apply</button>
+    <a href="{{streamUrl}}">Open click stream</a>
+  </form>
+  <dl class="overview-counts">
+    <div><dt>Total clicks</dt><dd><a href="{{streamUrl}}">{{totalClicks}}</a></dd></div>
+    <div><dt>Likely human clicks</dt><dd><a href="{{streamUrl}}&amp;visitor=browser">{{browserClicks}}</a></dd></div>
+    <div><dt>Suspected bot clicks</dt><dd><a href="{{streamUrl}}&amp;visitor=bot">{{botClicks}}</a></dd></div>
+  </dl>
+  <details class="overview-activity" open>
+    <summary>Daily clicks (UTC)</summary>
+    <div class="activity-bars" aria-hidden="true">
+      {{#each activity}}
+        <div title="{{date}} · {{total}} clicks"><span style="height: {{height}}%"></span></div>
+      {{/each}}
+    </div>
+    <details>
+      <summary>Daily counts</summary>
+      <dl class="activity-counts">
+        {{#each activity}}<div><dt>{{date}}</dt><dd>{{total}}</dd></div>{{/each}}
+      </dl>
+    </details>
+  </details>
+  {{> attribution}}
+</main>
+{{> footer}}
