@@ -8,8 +8,7 @@ const { reportRange, dayMs } = require("../utils/report-range");
 const env = require("../env");
 const authentication = require("../authentication");
 
-const shortDate = new Intl.DateTimeFormat("en-US", { month: "numeric", day: "numeric", timeZone: "UTC" });
-const tickCount = new Intl.NumberFormat("en-US", { notation: "compact" });
+const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", timeZone: "UTC" });
 
 /** 
 *
@@ -222,15 +221,13 @@ async function statsOverview(req, res) {
   const minimumStep = Math.max(1, Math.ceil(peak / 4));
   const magnitude = 10 ** Math.floor(Math.log10(minimumStep));
   const step = [1, 2, 5, 10].find(value => value * magnitude >= minimumStep) * magnitude;
-  const axisTicks = Array.from({ length: 5 }, (_, index) => tickCount.format((4 - index) * step));
   const activity = buckets.map(bucket => {
     const start = Date.parse(bucket.date);
     const last = Math.min(range.end, start + stepDays * dayMs) - dayMs;
     return {
       ...bucket,
       intervalLabel: last === start ? bucket.date :
-        bucket.date + " to " + new Date(last).toISOString().slice(0, 10),
-      height: bucket.total / (4 * step) * 100
+        bucket.date + " to " + new Date(last).toISOString().slice(0, 10)
     };
   });
   const comparisons = previous && {
@@ -254,10 +251,9 @@ async function statsOverview(req, res) {
   }));
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("stats_overview", {
-    ...fields, title: "Dashboard", breakdowns, trackedReports, streamUrl, activity, axisTicks, comparisons,
+    ...fields, title: "Dashboard", breakdowns, trackedReports, streamUrl, activity, axisMax: 4 * step, axisStep: step, comparisons,
     trafficTotals, conversions, showHistorical: !scope.dimension && !scope.visitor,
     lifetimeTotal: historical.lifetimeTotal, recentTotal: historical.recentTotal,
-    startDate: activity[0].date, endDate: new Date(range.end - dayMs).toISOString().slice(0, 10),
     startLabel: shortDate.format(first), endLabel: shortDate.format(range.end - dayMs),
     bucketDays: stepDays > 1 && stepDays,
   });

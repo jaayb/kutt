@@ -181,9 +181,16 @@
   margin: 0.85rem 0 1rem;
 }
 .dashboard-click-summary .overview-counts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
 }
-.historical-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dashboard-click-summary .overview-counts > div {
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-click-summary .overview-counts dd {
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
 .overview-counts > div,
 .overview-activity,
 .attribution-grid > section,
@@ -203,80 +210,20 @@
 }
 .overview-activity { padding: 1rem; }
 .overview-activity .interval-note { font-size: 0.78rem; }
-.interval-chart-frame {
-  --interval-height: 10rem;
-  --interval-top: 1.35rem;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  margin-top: 0.45rem;
-}
-.interval-axis {
-  display: grid;
-  grid-template-rows: repeat(4, 1fr) 0;
-  height: var(--interval-height);
-  margin-top: var(--interval-top);
-  padding-right: 0.6rem;
-  color: var(--workspace-muted);
-  text-align: right;
-  font-size: 0.74rem;
-  font-variant-numeric: tabular-nums;
-}
-.interval-axis span { align-self: start; transform: translateY(-50%); }
-.interval-chart-scroll { max-width: 100%; overflow-x: auto; }
-.interval-chart-scroll:focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: -2px; }
-.interval-chart {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(max-content, 1fr);
-  margin: 0;
-  padding: var(--interval-top) 0 0.25rem;
-  list-style: none;
-}
-.interval-chart li {
+.dashboard-chart-area {
   position: relative;
-  display: grid;
-  grid-template-rows: var(--interval-height);
-  min-width: 2.15rem;
-  text-align: center;
-  font-size: 0.74rem;
-  font-variant-numeric: tabular-nums;
+  height: clamp(12rem, 24vw, 17rem);
+  margin-top: 0.7rem;
 }
-.interval-track {
-  display: flex;
-  align-items: end;
-  justify-content: center;
-  border-bottom: 1px solid var(--workspace-border);
-  background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #e6edf6 calc(25% - 1px) 25%);
+.dashboard-chart-area canvas:focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 3px;
+  border-radius: 0.25rem;
 }
-.interval-bar {
-  display: grid;
-  justify-items: center;
-  align-items: start;
-  width: calc(100% - clamp(3px, 0.35vw, 7px));
-  border-radius: 3px 3px 0 0;
-  background: #5783db;
-}
-.interval-count {
-  padding-inline: 0.25rem;
-  transform: translateY(calc(-100% - 0.15rem));
-  color: var(--workspace-ink);
-  font-weight: 650;
-  white-space: nowrap;
-}
-.activity-labels {
-  display: flex;
-  grid-column: 2;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: 0.3rem;
-  color: var(--workspace-muted);
-  font-size: 0.72rem;
-}
-.interval-accessible {
+.chart-reading {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

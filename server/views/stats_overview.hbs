@@ -16,38 +16,26 @@
       {{#each trafficTotals}}
         <div><dt>{{label}}</dt><dd><a href="{{href}}">{{total}}</a></dd></div>
       {{/each}}
+      {{#if showHistorical}}
+        <div><dt>Tracked visits · selected range</dt><dd>{{recentTotal}}</dd></div>
+        <div><dt>Tracked visits · all time</dt><dd>{{lifetimeTotal}}</dd></div>
+      {{/if}}
     </dl>
   </section>
   {{#if showHistorical}}
-  <dl class="overview-counts historical-counts">
-    <div><dt>Tracked visits · selected range</dt><dd>{{recentTotal}}</dd></div>
-    <div><dt>Tracked visits · all time</dt><dd>{{lifetimeTotal}}</dd></div>
-  </dl>
   <section class="overview-activity">
     <h2>Tracked visits over time</h2>
     {{#if bucketDays}}<p class="interval-note">Grouped in {{bucketDays}}-day intervals.</p>{{/if}}
-    <div class="interval-chart-frame">
-      <div class="interval-axis" aria-hidden="true">
-        {{#each axisTicks}}<span>{{this}}</span>{{/each}}
-      </div>
-      <div class="interval-chart-scroll" tabindex="0" role="region" aria-label="Tracked visits by interval">
-        <ol class="interval-chart" role="list">
-          {{#each activity}}
-            <li title="{{intervalLabel}} · {{total}} visits">
-              <span class="interval-accessible">{{intervalLabel}} UTC, {{total}} visits</span>
-              <span class="interval-track" aria-hidden="true">
-                <span class="interval-bar" style="height: {{height}}%">
-                  {{#if total}}<span class="interval-count">{{total}}</span>{{/if}}
-                </span>
-              </span>
-            </li>
-          {{/each}}
+    <div class="dashboard-chart-area">
+      <canvas id="dashboard-visit-chart" tabindex="0"
+        aria-label="Tracked visits over time. Use the left and right arrow keys for interval counts."
+        data-series="{{json activity}}" data-max="{{axisMax}}" data-step="{{axisStep}}"
+        data-start-label="{{startLabel}}" data-end-label="{{endLabel}}">
+        <ol>
+          {{#each activity}}<li>{{intervalLabel}} UTC, {{total}} visits</li>{{/each}}
         </ol>
-      </div>
-      <div class="activity-labels" aria-hidden="true">
-        <time datetime="{{startDate}}" title="{{startDate}} UTC">{{startLabel}}</time>
-        <time datetime="{{endDate}}" title="{{endDate}} UTC">{{endLabel}}</time>
-      </div>
+      </canvas>
+      <p class="chart-reading" role="status"></p>
     </div>
   </section>
   {{> attribution breakdowns=trackedReports reportTitle="Tracked visit breakdown" reportDescription="Up to 10 entries per category for the selected date range."}}
@@ -74,3 +62,10 @@
   {{> conversions}}
 </main>
 {{> footer}}
+
+{{#if showHistorical}}
+  {{#extend "scripts"}}
+    <script src="/libs/chart.min.js" defer></script>
+    <script src="/scripts/dashboard-chart.js" defer></script>
+  {{/extend}}
+{{/if}}

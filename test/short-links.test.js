@@ -202,8 +202,10 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal(overview.status, 200);
   assert.equal(overview.headers.get("cache-control"), "private, no-store");
   const overviewHtml = await overview.text();
-  assert.match(overviewHtml, /Tracked visits · selected range<\/dt><dd>8<\/dd>/);
-  assert.match(overviewHtml, /Tracked visits · all time<\/dt><dd>8<\/dd>/);
+  const clickSummary = overviewHtml.match(/<section class="dashboard-click-summary">([\s\S]*?)<\/section>/)[1];
+  assert.match(clickSummary, /Tracked visits · selected range<\/dt><dd>8<\/dd>/);
+  assert.match(clickSummary, /Tracked visits · all time<\/dt><dd>8<\/dd>/);
+  assert.doesNotMatch(overviewHtml, /historical-counts/);
   assert.match(overviewHtml, /m\.facebook\.com/);
   assert.match(overviewHtml, /Logged redirects<\/dt><dd><a [^>]+>2<\/a>/);
   assert.match(overviewHtml, /Browser-like<\/dt><dd><a [^>]+>1<\/a>/);
@@ -236,15 +238,14 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const customDates = new URLSearchParams({ period: "custom", from: olderDate, to: olderDate });
   const olderOverview = await request("/stats?" + customDates, { headers: { Accept: "text/html" } });
   const olderDashboard = await olderOverview.text();
-  assert.match(olderDashboard, /Tracked visits · selected range<\/dt><dd>5<\/dd>/);
-  assert(olderDashboard.includes(`title="${olderDate} · 5 visits"`));
-  const [, olderMonth, olderDay] = olderDate.split("-");
-  const shortDate = `${Number(olderMonth)}/${Number(olderDay)}`;
-  assert(olderDashboard.includes(`datetime="${olderDate}" title="${olderDate} UTC">${shortDate}</time>`));
-  assert.equal((olderDashboard.match(/class="interval-chart"/g) || []).length, 1);
-  assert.match(olderDashboard, /class="interval-bar" style="height: 62.5%">\s*<span class="interval-count">5<\/span>/);
+  assert(olderDashboard.includes(`<li>${olderDate} UTC, 5 visits</li>`));
+  const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", timeZone: "UTC" })
+    .format(new Date(olderDate));
+  assert(olderDashboard.includes(`data-start-label="${shortDate}" data-end-label="${shortDate}"`));
+  assert.equal((olderDashboard.match(/id="dashboard-visit-chart"/g) || []).length, 1);
+  assert.match(olderDashboard, /data-max="8" data-step="2"/);
+  assert.match(olderDashboard, /src="\/scripts\/dashboard-chart\.js" defer/);
   assert.doesNotMatch(olderDashboard, /Counts by interval/);
-  assert.match(olderDashboard, /class="interval-axis"[^>]*>\s*<span>8<\/span><span>6<\/span><span>4<\/span><span>2<\/span><span>0<\/span>/);
   const groupedDashboard = await (await request("/?period=custom&from=2026-01-01&to=2026-03-20", {
     headers: { Accept: "text/html" }
   })).text();
