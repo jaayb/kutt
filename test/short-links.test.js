@@ -234,7 +234,21 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   `, olderDate], { env });
   const customDates = new URLSearchParams({ period: "custom", from: olderDate, to: olderDate });
   const olderOverview = await request("/stats?" + customDates, { headers: { Accept: "text/html" } });
-  assert.match(await olderOverview.text(), /Tracked visits · selected range<\/dt><dd>5<\/dd>/);
+  const olderDashboard = await olderOverview.text();
+  const olderParts = olderDate.split("-");
+  assert.match(olderDashboard, /Tracked visits · selected range<\/dt><dd>5<\/dd>/);
+  assert(olderDashboard.includes(`title="${olderDate} · 5 visits"`));
+  assert(olderDashboard.includes(`datetime="${olderDate}" aria-hidden="true">${Number(olderParts[1])}/${Number(olderParts[2])}</time>`));
+  assert.equal((olderDashboard.match(/class="interval-chart"/g) || []).length, 1);
+  assert.match(olderDashboard, /class="interval-bar" style="height: 62.5%">\s*<span class="interval-count">5<\/span>/);
+  assert.doesNotMatch(olderDashboard, /Counts by interval/);
+  assert.match(olderDashboard, /class="interval-axis"[^>]*>\s*<span>8<\/span><span>6<\/span><span>4<\/span><span>2<\/span><span>0<\/span>/);
+  const groupedDashboard = await (await request("/?period=custom&from=2026-01-01&to=2026-03-20", {
+    headers: { Accept: "text/html" }
+  })).text();
+  assert.match(groupedDashboard, /2-day intervals, labeled by start date/);
+  assert.match(groupedDashboard, /2026-01-01 to 2026-01-02 UTC, 0 visits/);
+  assert.match(groupedDashboard, /2026-03-20 UTC, 0 visits/);
   const olderClickStream = await request("/stats?view=clicks&" + customDates, { headers: { Accept: "text/html" } });
   assert.match(await olderClickStream.text(), /Source: older_source/);
   const allDates = await request("/stats?view=clicks&period=all", { headers: { Accept: "text/html" } });

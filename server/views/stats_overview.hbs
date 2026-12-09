@@ -16,19 +16,27 @@
   </dl>
   <section class="overview-activity">
     <h2>Tracked visits over time</h2>
-    {{#if bucketDays}}<p>Grouped in {{bucketDays}}-day intervals.</p>{{/if}}
-    <div class="activity-bars" aria-hidden="true">
-      {{#each activity}}
-        <div title="{{date}} · {{total}} visits"><span style="height: {{height}}%"></span></div>
-      {{/each}}
+    {{#if bucketDays}}<p class="interval-note">{{bucketDays}}-day intervals, labeled by start date.</p>{{/if}}
+    <div class="interval-chart-frame">
+      <div class="interval-axis" aria-hidden="true">
+        {{#each axisTicks}}<span>{{this}}</span>{{/each}}
+      </div>
+      <div class="interval-chart-scroll" tabindex="0" role="region" aria-label="Tracked visits by interval">
+        <ol class="interval-chart" role="list">
+          {{#each activity}}
+            <li title="{{intervalLabel}} · {{total}} visits">
+              <span class="interval-accessible">{{intervalLabel}} UTC, {{total}} visits</span>
+              <span class="interval-track" aria-hidden="true">
+                <span class="interval-bar" style="height: {{height}}%">
+                  {{#if total}}<span class="interval-count">{{total}}</span>{{/if}}
+                </span>
+              </span>
+              <time datetime="{{date}}" aria-hidden="true"{{#unless showDate}} class="interval-date-muted"{{/unless}}>{{shortDate}}</time>
+            </li>
+          {{/each}}
+        </ol>
+      </div>
     </div>
-    <div class="activity-labels" aria-hidden="true"><span>{{startDate}}</span><span>{{endDate}} · UTC</span></div>
-    <details>
-      <summary>Counts by interval (UTC)</summary>
-      <dl class="activity-counts">
-        {{#each activity}}<div><dt>{{date}}</dt><dd>{{total}}</dd></div>{{/each}}
-      </dl>
-    </details>
   </section>
   {{> attribution breakdowns=trackedReports reportTitle="Tracked visit breakdown" reportDescription="Up to 10 entries per category for the selected date range."}}
   {{/if}}

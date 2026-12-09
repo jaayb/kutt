@@ -8,6 +8,9 @@ const { reportRange, dayMs } = require("../utils/report-range");
 const env = require("../env");
 const authentication = require("../authentication");
 
+const shortDate = new Intl.DateTimeFormat("en-US", { month: "numeric", day: "numeric", timeZone: "UTC" });
+const tickCount = new Intl.NumberFormat("en-US", { notation: "compact" });
+
 /** 
 *
 * PAGES
@@ -216,8 +219,23 @@ async function statsOverview(req, res) {
     if (buckets[index]) buckets[index].total += total;
   }
   const peak = Math.max(1, ...buckets.map(bucket => bucket.total));
-  const activity = buckets.map(bucket => ({ ...bucket, height: bucket.total / peak * 100 }));
-  const endDate = new Date(range.end - dayMs).toISOString().slice(0, 10);
+  const minimumStep = Math.max(1, Math.ceil(peak / 4));
+  const magnitude = 10 ** Math.floor(Math.log10(minimumStep));
+  const step = [1, 2, 5, 10].find(value => value * magnitude >= minimumStep) * magnitude;
+  const axisTicks = Array.from({ length: 5 }, (_, index) => tickCount.format((4 - index) * step));
+  const dateStride = buckets.length > 14 ? Math.ceil(buckets.length / 7) : 1;
+  const activity = buckets.map((bucket, index) => {
+    const start = Date.parse(bucket.date);
+    const last = Math.min(range.end, start + stepDays * dayMs) - dayMs;
+    return {
+      ...bucket,
+      shortDate: shortDate.format(start),
+      showDate: index % dateStride === 0 || index === buckets.length - 1,
+      intervalLabel: last === start ? bucket.date :
+        bucket.date + " to " + new Date(last).toISOString().slice(0, 10),
+      height: bucket.total / (4 * step) * 100
+    };
+  });
   const comparisons = previous && {
     total: previousTotal,
     delta: data.totalClicks - previousTotal,
@@ -239,10 +257,10 @@ async function statsOverview(req, res) {
   }));
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("stats_overview", {
-    ...fields, title: "Dashboard", breakdowns, trackedReports, streamUrl, activity, comparisons,
+    ...fields, title: "Dashboard", breakdowns, trackedReports, streamUrl, activity, axisTicks, comparisons,
     trafficTotals, conversions, showHistorical: !scope.dimension && !scope.visitor,
     lifetimeTotal: historical.lifetimeTotal, recentTotal: historical.recentTotal,
-    startDate: activity[0].date, endDate, bucketDays: stepDays > 1 && stepDays,
+    bucketDays: stepDays > 1 && stepDays,
   });
 }
 
