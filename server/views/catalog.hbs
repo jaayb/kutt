@@ -1,6 +1,6 @@
 {{> header}}
 <main class="management-page settings-page">
-  <div class="report-heading"><div><h1>Folders &amp; presets</h1></div></div>
+  <div class="report-heading"><div><h1>Link organization</h1></div></div>
   <div id="catalog-error" aria-live="polite"></div>
   <div class="settings-columns">
     <section class="settings-card">
@@ -49,6 +49,29 @@
       {{/each}}
     </section>
   </div>
+  <section class="settings-card catalog-entry" id="manage-tags">
+    <h2>Tags</h2>
+    <p>Saved tags can be reused on any link in this account.</p>
+    <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
+      <input type="hidden" name="kind" value="tag">
+      <input type="hidden" name="action" value="save">
+      <label>Tag name<input type="text" name="name" maxlength="48" required></label>
+      <button type="submit" class="primary">Create tag</button>
+    </form>
+    {{#each managedTags}}
+      <details class="catalog-entry">
+        <summary>{{name}} <span class="tag-usage">{{total}} {{#ifEquals total 1}}link{{else}}links{{/ifEquals}}</span></summary>
+        {{#if total}}<a href="{{href}}">View tagged links</a>{{/if}}
+        <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
+          <input type="hidden" name="kind" value="tag">
+          <input type="hidden" name="oldName" value="{{name}}">
+          <label>Tag name<input type="text" name="name" value="{{name}}" maxlength="48" required></label>
+          <button type="submit" class="primary" name="action" value="save">Rename tag</button>
+          <button type="submit" name="action" value="delete" formnovalidate hx-confirm="Remove this tag from the library and every link that uses it?">Remove tag</button>
+        </form>
+      </details>
+    {{/each}}
+  </section>
   <section class="settings-card catalog-entry" id="conversion-setup">
     <h2>Conversion tracking</h2>
     <p>Turn tracking on for a link. Kutt adds <code>kutt_click</code> to browser-like redirects to HTTP or HTTPS destinations. Save that value with the visitor’s session.</p>

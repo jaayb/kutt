@@ -45,8 +45,7 @@ function scopeLinks(query, table, { folderId, tag } = {}) {
 async function options(userId) {
   const [folders, tags, presets] = await Promise.all([
     knex("link_folders").where({ user_id: userId }).orderBy("name"),
-    knex("link_tags as t").join("links as l", "l.id", "t.link_id")
-      .where("l.user_id", userId).distinct("t.name").orderBy("t.name"),
+    tagNames(userId),
     knex("utm_presets").where({ user_id: userId }).orderBy("name")
   ]);
   return { folders, tags, presets };
@@ -69,9 +68,69 @@ async function attachTags(links) {
   });
 }
 
-async function replaceTags(trx, linkId, tags) {
+function tagNames(userId) {
+  const assigned = knex("link_tags as t").join("links as l", "l.id", "t.link_id")
+    .where("l.user_id", userId).select("t.name");
+  return knex("saved_link_tags").where({ user_id: userId }).select("name").union([assigned]).orderBy("name");
+}
+
+async function tagUsage(userId) {
+  const usage = knex("link_tags as t").join("links as l", "l.id", "t.link_id")
+    .where("l.user_id", userId).select("t.name").count("* as total").groupBy("t.name").as("usage");
+  const rows = await knex.from(tagNames(userId).as("s"))
+    .leftJoin(usage, "s.name", "usage.name").select("s.name", "usage.total").orderBy("s.name");
+  return rows.map(row => ({
+    name: row.name, total: Number(row.total || 0), href: "/?" + new URLSearchParams({ tag: row.name })
+  }));
+}
+
+// Lock the owner first so that a rename or removal cannot race tag assignments.
+function lockTagOwner(trx, userId) {
+  return trx("users").where({ id: userId }).select("id").forUpdate().first();
+}
+
+async function replaceTags(trx, userId, linkId, tags) {
+  // Include assignments made by an older pod during a rolling upgrade.
+  const previous = await trx("link_tags").where("link_id", linkId).pluck("name");
+  const names = [...new Set([...previous, ...tags])];
+  if (names.length) {
+    await trx("saved_link_tags").insert(names.map(name => ({ user_id: userId, name })))
+      .onConflict(["user_id", "name"]).ignore();
+  }
   await trx("link_tags").where("link_id", linkId).delete();
   if (tags.length) await trx("link_tags").insert(tags.map(name => ({ link_id: linkId, name })));
+}
+
+function singleTag(value) {
+  const tags = normalizeTags(value);
+  if (tags.length !== 1 || /[,;]/.test(value)) throw new CustomError("Enter a single tag without commas or semicolons.", 400);
+  return tags[0];
+}
+
+async function saveTag(userId, { action, name, oldName }) {
+  const from = oldName === undefined ? undefined : singleTag(oldName);
+  const to = action === "save" ? singleTag(name) : undefined;
+  await knex.transaction(async trx => {
+    await lockTagOwner(trx, userId);
+    const saved = () => trx("saved_link_tags").where({ user_id: userId, name: from });
+    const assignments = () => trx("link_tags").where({ name: from })
+      .whereIn("link_id", trx("links").where({ user_id: userId }).select("id"));
+    if (from && !await saved().first()) {
+      if (!await assignments().first()) throw new CustomError("Tag not found.", 404);
+      await trx("saved_link_tags").insert({ user_id: userId, name: from });
+    }
+    if (action === "delete") {
+      if (!from) throw new CustomError("Tag not found.", 404);
+      await assignments().delete();
+      await saved().delete();
+    } else if (from) {
+      if (from === to) return;
+      await saved().update({ name: to });
+      await assignments().update({ name: to });
+    } else {
+      await trx("saved_link_tags").insert({ user_id: userId, name: to });
+    }
+  });
 }
 
 async function linkFields(userId, body) {
@@ -94,4 +153,4 @@ async function editFields(userId, link) {
   };
 }
 
-module.exports = { normalizeTags, folderFor, folderByName, filterTag, scopeLinks, options, attachTags, replaceTags, linkFields, editFields, utmFields };
+module.exports = { normalizeTags, folderFor, folderByName, filterTag, scopeLinks, options, tagNames, tagUsage, saveTag, attachTags, lockTagOwner, replaceTags, linkFields, editFields, utmFields };

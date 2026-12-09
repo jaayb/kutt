@@ -61,6 +61,13 @@ router.post(
   asyncHandler(importLinks)
 );
 
+router.get(
+  "/tags",
+  asyncHandler(auth.apikey),
+  asyncHandler(auth.jwt),
+  asyncHandler(catalog.tags)
+);
+
 router.post(
   "/catalog",
   locals.viewTemplate("partials/links/catalog_error"),

@@ -4,20 +4,23 @@ const { CustomError } = require("../utils");
 
 async function page(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
-  return res.render("catalog", { title: "Folders and presets", ...await catalog.options(req.user.id) });
+  const [options, managedTags] = await Promise.all([catalog.options(req.user.id), catalog.tagUsage(req.user.id)]);
+  return res.render("catalog", { title: "Link organization", ...options, managedTags });
 }
 
 async function save(req, res) {
   const { kind, action, id, name } = req.body;
   const table = { folder: "link_folders", preset: "utm_presets" }[kind];
-  if (!["link_folders", "utm_presets"].includes(table) || !["save", "delete"].includes(action)) {
+  if ((!["link_folders", "utm_presets"].includes(table) && kind !== "tag") || !["save", "delete"].includes(action)) {
     throw new CustomError("Choose a valid catalog action.", 400);
   }
   if (id && !/^[1-9]\d{0,8}$/.test(String(id))) throw new CustomError("Invalid entry ID.", 400);
   const user_id = req.user.id;
   const owned = () => knex(table).where({ user_id, id: id || 0 });
   try {
-    if (action === "delete") {
+    if (kind === "tag") {
+      await catalog.saveTag(user_id, { action, name, oldName: req.body.oldName });
+    } else if (action === "delete") {
       if (!await owned().delete()) throw new CustomError("Entry not found.", 404);
     } else {
       if (typeof name !== "string" || !name.trim() || name.trim().length > 80) {
@@ -48,4 +51,9 @@ async function save(req, res) {
   return res.json(await catalog.options(user_id));
 }
 
-module.exports = { page, save };
+async function tags(req, res) {
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.json({ tags: (await catalog.tagNames(req.user.id)).map(row => row.name) });
+}
+
+module.exports = { page, save, tags };

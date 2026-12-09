@@ -322,6 +322,27 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   })).text();
   assert.match(clicksReport, /<td>Unclassified<\/td>/);
 
+  const savedTag = { kind: "tag", action: "save", name: " reusable " };
+  assert((await catalogAction(savedTag)).tags.some(tag => tag.name === "reusable"));
+  assert((await (await request("/api/v2/links/tags")).json()).tags.includes("reusable"));
+  assert.equal((await (await request("/api/v2/links?tag=reusable")).json()).total, 0);
+  const assign = await request("/api/v2/links/" + link.id, {
+    method: "PATCH", body: { tags: "post,launch,reusable" }
+  });
+  assert.equal(assign.status, 200);
+  assert.equal((await (await request("/api/v2/links?tag=reusable")).json()).total, 1);
+  await catalogAction({ kind: "tag", action: "save", oldName: "Reusable", name: "renamed" });
+  assert.equal((await (await request("/api/v2/links?tag=reusable")).json()).total, 0);
+  assert.equal((await (await request("/api/v2/links?tag=renamed")).json()).total, 1);
+  const unassign = await request("/api/v2/links/" + link.id, {
+    method: "PATCH", body: { tags: "post,launch" }
+  });
+  assert.equal(unassign.status, 200);
+  assert((await (await request("/api/v2/links/tags")).json()).tags.includes("renamed"));
+  await request("/api/v2/links/" + link.id, { method: "PATCH", body: { tags: "post,launch,renamed" } });
+  await catalogAction({ kind: "tag", action: "delete", oldName: "renamed" });
+  assert.equal((await (await request("/api/v2/links?tag=renamed")).json()).total, 0);
+  assert(!(await (await request("/api/v2/links/tags")).json()).tags.includes("renamed"));
   await catalogAction({ kind: "folder", action: "delete", id: String(folder.id) });
   const [stillListed] = (await (await request("/api/v2/links")).json()).data;
   assert.equal(stillListed.id, link.id);

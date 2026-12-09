@@ -306,10 +306,13 @@ CSV and click-stream integration test, use `node --test test/short-links.test.js
 
 ## Organizing links and comparing traffic
 
-- Use **Folders & presets** to create one folder per app or project. Assign a link
-  to one folder and add multiple comma-separated tags from its create or edit
-  form. Removing a folder leaves its links unfiled. Tags are internal labels
-  and are available as filters on Links, Traffic overview, and Click stream.
+- Use **Link organization** to create one folder per app or project. Assign a link
+  to one folder and add tags as removable pills from its create or edit form.
+  Enter or comma commits a tag, and the saved-tag picker adds a tag you used
+  before. **Link organization → Tags** shows usage counts and lets you create,
+  rename, or remove saved tags across your links. Tags stay available when
+  unused and can filter Links, Traffic overview, and Click stream. Removing a
+  folder leaves its links unfiled.
 - Saved UTM presets fill the selected parameters into the destination URL.
   Unrelated query parameters and UTM fields left blank in the preset are retained.
 - **Export links** respects the active search, folder, and tag. The CSV includes

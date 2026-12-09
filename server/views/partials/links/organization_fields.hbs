@@ -4,10 +4,27 @@
     {{#each folders}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
   </select>
 </label>
-<label>Tags
-  <input name="tags" id="organization-tags-{{fieldId}}" type="text" value="{{tagInput}}" maxlength="1200"
-    placeholder="Comma-separated tags" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
-</label>
+<div class="tag-editor" id="tag-editor-{{fieldId}}" data-tag-editor {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
+  <label data-tag-label for="organization-tags-{{fieldId}}">Tags</label>
+  <input name="tags" id="organization-tags-{{fieldId}}" data-tag-value type="text" value="{{tagInput}}" maxlength="1200"
+    placeholder="Comma-separated tags">
+  <div data-tag-controls hidden>
+    <div class="tag-token-box">
+      <div class="tag-token-list" data-tag-pills role="list" aria-label="Selected tags"></div>
+      <input id="tag-entry-{{fieldId}}" class="tag-entry" data-tag-entry type="text" maxlength="1200"
+        placeholder="Add a tag" aria-describedby="tag-help-{{fieldId}}">
+    </div>
+    <p id="tag-help-{{fieldId}}" class="tag-editor-help">Press Enter or comma to add a tag.</p>
+    <div class="tag-editor-tools">
+      <select data-tag-picker aria-label="Reuse saved tag">
+        <option value="">Reuse saved tag</option>
+        {{#each savedTags}}<option value="{{name}}">{{name}}</option>{{/each}}
+      </select>
+      <a href="/manage/links#manage-tags">Manage tags</a>
+    </div>
+    <p class="tag-editor-error" data-tag-error role="alert" hidden></p>
+  </div>
+</div>
 <label>Conversion tracking
   <select name="track_conversions" id="organization-conversions-{{fieldId}}" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
     <option value="off">Off</option>

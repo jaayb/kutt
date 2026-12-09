@@ -297,6 +297,7 @@ async function edit(req, res) {
   const [organized] = await catalog.attachTags([updatedLink]);
 
   if (req.isHTML) {
+    if (tags !== undefined) res.setHeader("HX-Trigger", "refreshTagCatalog");
     res.render("partials/links/edit", {
       swap_oob: true,
       success: "Link has been updated.",

@@ -214,6 +214,7 @@ async function create(params) {
   }
   
   return knex.transaction(async trx => {
+    if (params.tags?.length && params.user_id) await catalog.lockTagOwner(trx, params.user_id);
     let [link] = await trx("links").insert({
       password: encryptedPassword,
       domain_id: params.domain_id || null,
@@ -228,7 +229,7 @@ async function create(params) {
 
     // MySQL returns the inserted ID.
     if (typeof link === "number") link = await trx("links").where("id", link).first();
-    if (params.tags?.length) await catalog.replaceTags(trx, link.id, params.tags);
+    if (params.tags?.length && params.user_id) await catalog.replaceTags(trx, params.user_id, link.id, params.tags);
     return { ...link, ...(params.tags && { tags: params.tags }) };
   });
 }
@@ -279,10 +280,12 @@ async function update(match, update, tags) {
   }
   
   const updated_links = await knex.transaction(async trx => {
+    const owner = tags === undefined ? undefined : await trx("links").where(match).select("user_id").first();
+    if (owner?.user_id) await catalog.lockTagOwner(trx, owner.user_id);
     await trx("links").where(match).update({ ...update, updated_at: utils.dateToUTC(new Date()) });
     const rows = await trx("links").select(selectable).where(normalizeMatch(match))
       .leftJoin("domains", "links.domain_id", "domains.id");
-    if (tags !== undefined && rows.length === 1) await catalog.replaceTags(trx, rows[0].id, tags);
+    if (owner?.user_id && rows.length === 1) await catalog.replaceTags(trx, owner.user_id, rows[0].id, tags);
     return rows;
   });
     
