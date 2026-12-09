@@ -692,3 +692,101 @@
 @media (max-width: 1050px) {
   .settings-columns { grid-template-columns: minmax(0, 1fr); }
 }
+
+.management-page #main-table-wrapper > table { container-type: inline-size; }
+.management-page #main-table-wrapper table tr.edit .link-edit-content {
+  position: sticky;
+  left: 0.5rem;
+  flex: 0 0 auto;
+  width: min(100%, calc(100cqi - 1rem));
+  min-width: 0;
+  padding: 0.65rem 1rem 1rem;
+}
+.management-page #main-table-wrapper table .link-edit-form {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(0.75rem, 2vw, 1rem);
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.65rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  white-space: normal;
+  text-align: left;
+  gap: 0.85rem;
+}
+.management-page #main-table-wrapper .link-edit-form h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+.management-page #main-table-wrapper table tr.edit .link-edit-form > .link-edit-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+.management-page #main-table-wrapper table tr.edit .link-edit-form > .link-edit-fields-main {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.management-page #main-table-wrapper table .link-edit-form label {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 0.3rem;
+  margin: 0;
+  color: var(--workspace-ink);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.management-page #main-table-wrapper table tr.edit .link-edit-form input {
+  width: 100%;
+  min-width: 0;
+  height: 2.8rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.5rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  transition: none;
+}
+.management-page #main-table-wrapper table tr.edit .link-edit-form input:focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 1px;
+}
+.management-page #main-table-wrapper table tr.edit .link-edit-form .error input { border-color: #b94658; }
+.link-edit-domain { grid-row: 3; color: var(--workspace-muted); font-weight: 400; overflow-wrap: anywhere; }
+.management-page #main-table-wrapper table tr.edit .link-edit-form > .link-edit-actions { gap: 0.5rem; flex-wrap: wrap; }
+.management-page #main-table-wrapper table .link-edit-form .link-edit-actions button {
+  min-height: 2.5rem;
+  height: auto;
+  margin: 0;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.45rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font-size: 0.875rem;
+  font-weight: 650;
+  transform: none;
+}
+.management-page #main-table-wrapper table .link-edit-form .link-edit-actions button.primary {
+  border-color: var(--workspace-accent);
+  background: var(--workspace-accent);
+  color: white;
+}
+.management-page #main-table-wrapper table .link-edit-form .link-edit-actions button:hover { filter: brightness(0.94); }
+.management-page #main-table-wrapper table .link-edit-form p:is(.error, .success) { margin: 0; font-size: 0.85rem; }
+.link-edit-form p.success { color: #146c47; }
+.link-edit-form p.error { color: #a9203c; }
+.management-page #main-table-wrapper table tr.edit .link-edit-form > .link-edit-response:not(:has(p)) { display: none; }
+@container (max-width: 650px) {
+  .management-page #main-table-wrapper table tr.edit .link-edit-form > .link-edit-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
