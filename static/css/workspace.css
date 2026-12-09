@@ -180,6 +180,9 @@
   gap: 0.75rem;
   margin: 0.85rem 0 1rem;
 }
+.dashboard-click-summary .overview-counts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
 .historical-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .overview-counts > div,
 .overview-activity,
@@ -232,7 +235,7 @@
 .interval-chart li {
   position: relative;
   display: grid;
-  grid-template-rows: var(--interval-height) auto;
+  grid-template-rows: var(--interval-height);
   min-width: 2.15rem;
   text-align: center;
   font-size: 0.74rem;
@@ -260,9 +263,15 @@
   font-weight: 650;
   white-space: nowrap;
 }
-.interval-chart time { padding-top: 0.3rem; color: var(--workspace-muted); white-space: nowrap; }
-.interval-date-muted { visibility: hidden; }
-.interval-chart li:hover .interval-date-muted { visibility: visible; }
+.activity-labels {
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.3rem;
+  color: var(--workspace-muted);
+  font-size: 0.72rem;
+}
 .interval-accessible {
   position: absolute;
   width: 1px;

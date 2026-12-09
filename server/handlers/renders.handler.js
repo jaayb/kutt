@@ -223,14 +223,11 @@ async function statsOverview(req, res) {
   const magnitude = 10 ** Math.floor(Math.log10(minimumStep));
   const step = [1, 2, 5, 10].find(value => value * magnitude >= minimumStep) * magnitude;
   const axisTicks = Array.from({ length: 5 }, (_, index) => tickCount.format((4 - index) * step));
-  const dateStride = buckets.length > 14 ? Math.ceil(buckets.length / 7) : 1;
-  const activity = buckets.map((bucket, index) => {
+  const activity = buckets.map(bucket => {
     const start = Date.parse(bucket.date);
     const last = Math.min(range.end, start + stepDays * dayMs) - dayMs;
     return {
       ...bucket,
-      shortDate: shortDate.format(start),
-      showDate: index % dateStride === 0 || index === buckets.length - 1,
       intervalLabel: last === start ? bucket.date :
         bucket.date + " to " + new Date(last).toISOString().slice(0, 10),
       height: bucket.total / (4 * step) * 100
@@ -260,6 +257,8 @@ async function statsOverview(req, res) {
     ...fields, title: "Dashboard", breakdowns, trackedReports, streamUrl, activity, axisTicks, comparisons,
     trafficTotals, conversions, showHistorical: !scope.dimension && !scope.visitor,
     lifetimeTotal: historical.lifetimeTotal, recentTotal: historical.recentTotal,
+    startDate: activity[0].date, endDate: new Date(range.end - dayMs).toISOString().slice(0, 10),
+    startLabel: shortDate.format(first), endLabel: shortDate.format(range.end - dayMs),
     bucketDays: stepDays > 1 && stepDays,
   });
 }
