@@ -1,9 +1,7 @@
 const env = require("./env");
 
 const cookieParser = require("cookie-parser");
-const passport = require("passport");
 const express = require("express");
-const session = require("cookie-session");
 const helmet = require("helmet");
 const path = require("node:path");
 const hbs = require("hbs");
@@ -15,6 +13,7 @@ const locals = require("./handlers/locals.handler");
 const links = require("./handlers/links.handler");
 const routes = require("./routes");
 const utils = require("./utils");
+const authentication = require("./authentication");
 
 
 // run the cron jobs
@@ -23,9 +22,6 @@ const utils = require("./utils");
 if (env.NODE_APP_INSTANCE === 0) {
   require("./cron");
 }
-
-// intialize passport authentication library
-require("./passport");
 
 // create express app
 const app = express();
@@ -37,25 +33,19 @@ if (env.TRUST_PROXY) {
 }
 
 app.use(helmet({ contentSecurityPolicy: false }));
+// Mount auth before Express consumes the request body.
+app.use(asyncHandler((req, res, next) =>
+  req.path.startsWith("/api/session/") ? authentication.mount(req, res, next) : next()
+));
 app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// use cookie sessions only when OIDC is enabled
-// because only OIDC is using it
-if (env.OIDC_ENABLED) {
-  app.use(session({
-    keys: [env.JWT_SECRET],
-    maxAge: 1000 * 60 * 60 * 24 * 7, // expire after seven days
-  }));
-}
 
 // serve static
 app.use("/images", express.static("custom/images"));
 app.use("/css", express.static("custom/css", { extensions: ["css"] }));
 app.use(express.static("static"));
 
-app.use(passport.initialize());
 app.use(locals.isHTML);
 app.use(locals.config);
 
@@ -87,6 +77,12 @@ app.get("*", renders.notFound);
 // handle errors coming from above routes
 app.use(helpers.error);
   
-app.listen(env.PORT, () => {
-  console.log(`> Ready on http://localhost:${env.PORT}`);
+authentication.load().then(async ({ auth }) => {
+  await auth.$context;
+  app.listen(env.PORT, () => {
+    console.log(`> Ready on http://localhost:${env.PORT}`);
+  });
+}).catch(error => {
+  console.error("Failed to start Kutt authentication:", error.message);
+  process.exit(1);
 });

@@ -17,7 +17,7 @@ router.get(
   "/",
   locals.viewTemplate("partials/links/table"),
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   helpers.parseQuery,
   asyncHandler(link.get)
 );
@@ -25,7 +25,7 @@ router.get(
 router.get(
   "/export",
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   helpers.parseQuery,
   asyncHandler(link.exportLinks)
 );
@@ -34,7 +34,7 @@ router.get(
   "/admin",
   locals.viewTemplate("partials/admin/links/table"),
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   asyncHandler(auth.admin),
   helpers.parseQuery,
   locals.adminTable,
@@ -46,7 +46,7 @@ router.post(
   cors(),
   locals.viewTemplate("partials/shortener"),
   asyncHandler(auth.apikey),
-  asyncHandler(env.DISALLOW_ANONYMOUS_LINKS ? auth.jwt : auth.jwtLoose),
+  asyncHandler(env.DISALLOW_ANONYMOUS_LINKS ? auth.session : auth.sessionLoose),
   asyncHandler(locals.createLink),
   validators.createLink,
   asyncHandler(helpers.verify),
@@ -56,7 +56,7 @@ router.post(
 router.post(
   "/import",
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   helpers.rateLimit({ window: 60, limit: 5 }),
   asyncHandler(importLinks)
 );
@@ -64,7 +64,7 @@ router.post(
 router.get(
   "/tags",
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   asyncHandler(catalog.tags)
 );
 
@@ -72,7 +72,7 @@ router.post(
   "/catalog",
   locals.viewTemplate("partials/links/catalog_error"),
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   asyncHandler(catalog.save)
 );
 
@@ -80,7 +80,7 @@ router.patch(
   "/:id",
   locals.viewTemplate("partials/links/edit"),
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   asyncHandler(locals.editLink),
   validators.editLink,
   asyncHandler(helpers.verify),
@@ -91,7 +91,7 @@ router.patch(
   "/admin/:id",
   locals.viewTemplate("partials/links/edit"),
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   asyncHandler(auth.admin),
   asyncHandler(locals.editLink),
   validators.editLink,
@@ -103,7 +103,7 @@ router.delete(
   "/:id",
   locals.viewTemplate("partials/links/dialog/delete"),
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   validators.deleteLink,
   asyncHandler(helpers.verify),
   asyncHandler(link.remove)
@@ -113,7 +113,7 @@ router.post(
   "/admin/ban/:id",
   locals.viewTemplate("partials/links/dialog/ban"),
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   asyncHandler(auth.admin),
   validators.banLink,
   asyncHandler(helpers.verify),
@@ -124,7 +124,7 @@ router.get(
   "/:id/stats",
   locals.viewTemplate("partials/stats"),
   asyncHandler(auth.apikey),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   validators.getStats,
   asyncHandler(helpers.verify),
   asyncHandler(link.stats)

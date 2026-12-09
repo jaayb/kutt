@@ -1,6 +1,5 @@
-const { differenceInDays, addMinutes } = require("date-fns");
+const { addMinutes } = require("date-fns");
 const { nanoid } = require("nanoid");
-const passport = require("passport");
 const { randomUUID } = require("node:crypto");
 const bcrypt = require("bcryptjs");
 
@@ -10,84 +9,55 @@ const utils = require("../utils");
 const redis = require("../redis");
 const mail = require("../mail");
 const env = require("../env");
+const authentication = require("../authentication");
 
 const CustomError = utils.CustomError;
 
-function authenticate(type, error, isStrict, redirect) {
-  return function auth(req, res, next) {
-    if (req.user) return next();
-
-    passport.authenticate(type, (err, user, info) => {
-      if (
-        (err || info instanceof Error) &&
-        type === "oidc"
-      ) {
-        return next(new CustomError("OIDC authentication failed.", 401));
-      };
-
-      if (err) return next(err);
-
-      if (
-        req.isHTML &&
-        redirect &&
-        ((!user && isStrict) ||
-        (user && isStrict && !user.verified) ||
-        (user && user.banned))
-      ) {
-        if (redirect === "page") {
-          res.redirect("/logout");
-          return;
-        }
-        if (redirect === "header") {
-          res.setHeader("HX-Redirect", "/logout");
-          res.send("NOT_AUTHENTICATED");
-          return;
-        }
-      }
-      
-      if (!user && isStrict) {
-        throw new CustomError(error, 401);
-      }
-
-      if (user && user.banned) {
-        throw new CustomError("You're banned from using this website.", 403);
-      }
-
-      if (user && isStrict && !user.verified) {
-        throw new CustomError("Your email address is not verified. " +
-          "Sign up to get the verification link again.", 400);
-      }
-
-      if (user) {
-        res.locals.isAdmin = utils.isAdmin(user);
-        req.user = {
-          ...user,
-          admin: utils.isAdmin(user)
-        };
-
-        // renew token if it's been at least one day since the token has been created
-        // only do it for html page requests not api requests
-        if (info?.exp && req.isHTML && redirect === "page") {
-          const diff = Math.abs(differenceInDays(new Date(info.exp * 1000), new Date()));
-          if (diff < 6) {
-            const token = utils.signToken(user);
-            utils.deleteCurrentToken(res);
-            utils.setToken(res, token);
-          }
-        }
-      }
-      return next();
-    })(req, res, next);
-  }
+function applyUser(req, res, user) {
+  res.locals.isAdmin = utils.isAdmin(user);
+  req.user = { ...user, admin: utils.isAdmin(user) };
 }
 
-const local = authenticate("local", "Login credentials are wrong.", true, null);
-const jwt = authenticate("jwt", "Unauthorized.", true, "header");
-const jwtPage = authenticate("jwt", "Unauthorized.", true, "page");
-const jwtLoose = authenticate("jwt", "Unauthorized.", false, "header");
-const jwtLoosePage = authenticate("jwt", "Unauthorized.", false, "page");
-const apikey = authenticate("localapikey", "API key is not correct.", false, null);
-const oidc = authenticate("oidc", "Unauthorized", true, "page");
+function authenticate(isStrict, redirect) {
+  return async function auth(req, res, next) {
+    if (req.user) return next();
+
+    const user = await authentication.userForSession(req, res);
+    if (req.isHTML && redirect && ((!user && isStrict) || (user && (user.banned || (isStrict && !user.verified))))) {
+      if (redirect === "page") return res.redirect("/logout");
+      res.setHeader("HX-Redirect", "/logout");
+      return res.send("NOT_AUTHENTICATED");
+    }
+    if (!user && isStrict) throw new CustomError("Unauthorized.", 401);
+    if (user?.banned) throw new CustomError("You're banned from using this website.", 403);
+    if (user && isStrict && !user.verified) throw new CustomError("Your email address is not verified.", 400);
+    if (user) applyUser(req, res, user);
+    return next();
+  };
+}
+
+const session = authenticate(true, "header");
+const sessionPage = authenticate(true, "page");
+const sessionLoose = authenticate(false, "header");
+const sessionLoosePage = authenticate(false, "page");
+
+async function apikey(req, res, next) {
+  if (req.user) return next();
+  const key = req.get("X-API-Key");
+  if (!key) return next();
+  const user = await query.user.find({ apikey: key });
+  if (!user) return next();
+  if (user.banned || !user.verified) throw new CustomError("API key access is unavailable.", 403);
+  applyUser(req, res, user);
+  return next();
+}
+
+function sendLogin(req, res, token, status) {
+  res.set("Cache-Control", "no-store");
+  if (!req.isHTML) return res.status(status).json({ token });
+  if (req.get("HX-Request") === "true") return res.setHeader("HX-Redirect", "/stats").end();
+  return res.redirect(303, "/stats");
+}
 
 function admin(req, res, next) {
   if (req.user.admin) return next();
@@ -129,33 +99,14 @@ async function createAdminUser(req, res) {
     verified: true 
   });
 
-  const token = utils.signToken(user);
-
-  if (req.isHTML) {
-    utils.setToken(res, token);
-    if (req.get("HX-Request") === "true") {
-      res.setHeader("HX-Redirect", "/stats");
-      return res.end();
-    }
-    return res.redirect(303, "/stats");
-  }
-  
-  return res.status(201).send({ token });
+  const account = await query.user.find({ email: user.email });
+  const token = await authentication.verifiedSession(req, res, account);
+  return sendLogin(req, res, token, 201);
 }
 
-function login(req, res) {
-  const token = utils.signToken(req.user);
-
-  if (req.isHTML) {
-    utils.setToken(res, token);
-    if (req.get("HX-Request") === "true") {
-      res.setHeader("HX-Redirect", "/stats");
-      return res.end();
-    }
-    return res.redirect(303, "/stats");
-  }
-  
-  return res.status(200).send({ token });
+async function login(req, res) {
+  const token = await authentication.passwordLogin(req, res);
+  return sendLogin(req, res, token, 200);
 }
 
 async function verify(req, res, next) {
@@ -174,11 +125,9 @@ async function verify(req, res, next) {
   );
   
   if (user) {
-    const token = utils.signToken(user);
-    utils.deleteCurrentToken(res);
-    utils.setToken(res, token);
+    await authentication.verifiedSession(req, res, user);
     res.locals.token_verified = true;
-    req.cookies.token = token;
+    applyUser(req, res, user);
   }
   
   return next();
@@ -200,6 +149,9 @@ async function changePassword(req, res) {
   if (!user) {
     throw new CustomError("Couldn't change the password. Try again later.");
   }
+
+  const current = await authentication.session(req, res);
+  await authentication.revokeSessions(user.id, current?.session?.token);
 
   if (req.isHTML) {
     res.setHeader("HX-Trigger-After-Swap", "resetChangePasswordForm");
@@ -286,6 +238,7 @@ async function newPassword(req, res) {
     throw new CustomError("Could not set the password. Please try again later.");
   }
 
+  await authentication.revokeSessions(user.id);
   res.render("partials/reset_password/new_password_success");
 }
 
@@ -356,11 +309,9 @@ async function changeEmail(req, res, next) {
     );
   
     if (user) {
-      const token = utils.signToken(user);
-      utils.deleteCurrentToken(res);
-      utils.setToken(res, token);
+      await authentication.verifiedSession(req, res, user);
       res.locals.token_verified = true;
-      req.cookies.token = token;
+      applyUser(req, res, user);
     }
   }
   return next();
@@ -395,14 +346,12 @@ module.exports = {
   featureAccess,
   featureAccessPage,
   generateApiKey,
-  jwt,
-  jwtLoose,
-  jwtLoosePage,
-  jwtPage,
-  local,
+  session,
+  sessionLoose,
+  sessionLoosePage,
+  sessionPage,
   login,
   newPassword,
-  oidc,
   resetPassword,
   signup,
   verify,

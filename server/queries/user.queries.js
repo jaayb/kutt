@@ -39,6 +39,7 @@ async function find(match) {
 async function add(params, user) {
   const data = {
     email: params.email,
+    auth_name: params.email,
     password: params.password,
     ...(params.role && { role: params.role }),
     ...(params.verified !== undefined && { verified: params.verified }),

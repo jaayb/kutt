@@ -1,7 +1,6 @@
-const { differenceInDays, differenceInHours, differenceInMonths, differenceInMilliseconds, addDays, subHours, subDays, subMonths, subYears, format } = require("date-fns");
+const { differenceInDays, differenceInHours, differenceInMonths, differenceInMilliseconds, subHours, subDays, subMonths, subYears, format } = require("date-fns");
 const { customAlphabet } = require("nanoid");
 const crypto = require("node:crypto");
-const JWT = require("jsonwebtoken");
 const path = require("node:path");
 const fs = require("node:fs");
 const hbs = require("hbs");
@@ -33,27 +32,6 @@ const customAddressRegex = new RegExp("^[a-zA-Z0-9-_]+$");
 
 function isAdmin(user) {
   return user.role === ROLES.ADMIN;
-}
-
-function signToken(user) {
-  return JWT.sign(
-      {
-        iss: "ApiAuth",
-        sub: user.id,
-        iat: parseInt((new Date().getTime() / 1000).toFixed(0)),
-        exp: parseInt((addDays(new Date(), 7).getTime() / 1000).toFixed(0))
-      },
-      env.JWT_SECRET
-    )
-}
-
-function setToken(res, token) {
-  res.cookie("token", token, {
-    maxAge: 1000 * 60 * 60 * 24 * 7, // expire after seven days
-    httpOnly: true,
-    secure: env.isProd,
-    sameSite: "Lax"
-  });
 }
 
 function deleteCurrentToken(res) {
@@ -470,8 +448,6 @@ module.exports = {
   registerHandlebarsHelpers,
   removeWww,
   sanitize,
-  setToken,
-  signToken,
   sleep,
   statsObjectToArray,
   urlRegex,

@@ -29,6 +29,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const env = {
     ...process.env,
     PORT: String(port),
+    BETTER_AUTH_URL: "http://127.0.0.1:" + port,
     JWT_SECRET: "disposable-integration-test",
     DB_CLIENT: "better-sqlite3",
     DB_FILENAME: path.join(directory, "data.sqlite"),
@@ -351,7 +352,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const logout = await request("/logout");
   assert.equal(logout.status, 302);
   assert.equal(logout.headers.get("location"), "/login");
-  assert.match(logout.headers.get("set-cookie"), /^token=;/);
+  assert.match(logout.headers.get("set-cookie"), /(?:^|, )token=;/);
+  assert.equal((await request("/api/v2/links")).status, 401);
   assert.equal(logout.headers.get("cache-control"), "no-store");
   cookie = undefined;
   const loginAfterLogout = await request("/login", { headers: { Accept: "text/html" } });

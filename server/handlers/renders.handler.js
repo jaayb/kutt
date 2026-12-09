@@ -6,6 +6,7 @@ const { sendCsv } = require("../utils/csv-export");
 const utils = require("../utils");
 const { reportRange, dayMs } = require("../utils/report-range");
 const env = require("../env");
+const authentication = require("../authentication");
 
 /** 
 *
@@ -40,12 +41,13 @@ async function login(req, res) {
   }
   
   res.render("login", {
-    title: "Sign in"
+    title: "Sign in",
+    auth_error: req.query.auth_error === "provider"
   });
 }
 
-function logout(req, res) {
-  utils.deleteCurrentToken(res);
+async function logout(req, res) {
+  await authentication.logout(req, res);
   res.set("Cache-Control", "no-store");
   return res.redirect(env.DISALLOW_ANONYMOUS_LINKS ? "/login" : "/");
 }

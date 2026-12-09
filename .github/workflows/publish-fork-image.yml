@@ -22,7 +22,7 @@ jobs:
       - name: Build and test image
         run: |
           docker build --platform linux/amd64 --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$IMAGE" .
-          docker run --rm --user 1000:1000 "$IMAGE" node --test test/short-links.test.js
+          docker run --rm --user 1000:1000 "$IMAGE" node --test
       - name: Publish image
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}

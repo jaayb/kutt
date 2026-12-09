@@ -56,14 +56,6 @@
       {{/unless}}
     </div>
   {{/unless}}
-  {{#if oidc_enabled}}
-    <div class="buttons-wrapper">
-      <a class="button secondary full" href="/login/oidc" title="Login with OIDC">
-        <span>{{> icons/key}}</span>
-        {{oidc_button_text}}
-      </a>
-    </div>
-  {{/if}}
   {{#unless disallow_login_form}}
     {{#if mail_enabled}}
       <a class="forgot-password" href="/reset-password" title="Reset password">Forgot your password?</a>

@@ -889,3 +889,9 @@
   background: var(--workspace-paper); box-shadow: none; appearance: auto;
   font-size: 0.75rem;
 }
+
+.settings-card .passkey-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
+.settings-card .passkey-form label { flex: 1 1 12rem; }
+.passkey-list { padding: 0; margin: 0.55rem 0; list-style: none; }
+.passkey-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.3rem 0; }
+[data-passkey-status]:empty { display: none; }

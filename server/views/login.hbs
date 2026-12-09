@@ -5,11 +5,17 @@
       <span>{{site_name}}</span>
     </div>
     <div class="signin-content">
-      <h1 id="signin-title">{{#if login_disabled}}Sign-in unavailable{{else}}Sign in{{/if}}</h1>
-      {{#unless login_disabled}}
-        {{> auth/form}}
-      {{/unless}}
+      <h1 id="signin-title">Sign in</h1>
+      {{#if auth_error}}<p class="auth-error" role="alert">Could not sign in with that provider. Use the verified email address on your Kutt account.</p>{{/if}}
+      {{> auth/form}}
+      <div class="auth-methods" data-auth-methods>
+        <button type="button" data-passkey-signin>Sign in with a passkey</button>
+        {{#if google_enabled}}<button type="button" data-auth-provider="google">Sign in with Google</button>{{/if}}
+        {{#if oidc_enabled}}<button type="button" data-auth-provider="oidc">{{oidc_button_text}}</button>{{/if}}
+        <p class="auth-error" data-auth-status role="status"></p>
+      </div>
     </div>
   </section>
 </main>
 {{> footer}}
+{{#extend "scripts"}}<script src="/scripts/auth-client.bundle.js" defer></script>{{/extend}}

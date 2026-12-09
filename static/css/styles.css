@@ -2402,3 +2402,26 @@ body:has(.signin-page) {
 .signin-page #login-signup .buttons-wrapper :is(button, a.button):hover { filter: brightness(0.94); }
 .signin-page #login-signup .forgot-password { color: var(--workspace-accent); }
 .signin-page #login-signup p.error { margin: 0.3rem 0 0; color: #a9203c; font-size: 0.85rem; }
+
+.auth-methods {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+.signin-page #login-signup:not(:has(input, button, a)) { display: none; }
+.auth-methods button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.5rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font-size: 0.875rem;
+  font-weight: 650;
+  transform: none;
+}
+.auth-methods button:hover:not(:disabled) { background: var(--workspace-canvas); }
+.auth-methods button:disabled { opacity: 0.6; }
+.auth-error { margin: 0.45rem 0 0; color: #a9203c; font-size: 0.85rem; }
+.auth-error:empty { display: none; }

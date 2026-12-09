@@ -14,7 +14,8 @@
       </section>
     </div>
     <div class="settings-group">
-      {{> settings/change_password}}
+      {{> settings/passkeys}}
+      {{#unless disallow_login_form}}{{> settings/change_password}}{{/unless}}
       {{#if mail_enabled}}{{> settings/change_email}}{{/if}}
       {{> settings/apikey}}
     </div>
@@ -22,3 +23,4 @@
   {{> settings/delete_account}}
 </main>
 {{> footer}}
+{{#extend "scripts"}}<script src="/scripts/auth-client.bundle.js" defer></script>{{/extend}}

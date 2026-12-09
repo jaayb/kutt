@@ -4,6 +4,7 @@ const query = require("../queries");
 const utils = require("../utils");
 const mail = require("../mail");
 const env = require("../env");
+const authentication = require("../authentication");
 
 async function get(req, res) {
   const domains = await query.domain.get({ user_id: req.user.id });
@@ -35,10 +36,10 @@ async function setDefaultLinkDomain(req, res) {
 }
 
 async function remove(req, res) {
+  await authentication.logout(req, res);
   await query.user.remove(req.user);
 
   if (req.isHTML) {
-    utils.deleteCurrentToken(res);
     res.setHeader("HX-Trigger-After-Swap", "redirectToHomepage");
     res.render("partials/settings/delete_account", {
       success: "Account has been deleted. Logging out..."

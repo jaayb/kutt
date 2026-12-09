@@ -22,7 +22,7 @@ apiRouter.use("/health", health);
 apiRouter.use("/links", link);
 apiRouter.use("/users", user);
 apiRouter.use("/auth", auth);
-apiRouter.post("/conversions", asyncHandler(authenticate.apikey), asyncHandler(authenticate.jwt),
+apiRouter.post("/conversions", asyncHandler(authenticate.apikey), asyncHandler(authenticate.session),
   asyncHandler(conversion.record));
 
 module.exports = {

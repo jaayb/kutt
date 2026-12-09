@@ -39,7 +39,7 @@
   - Easy setup with no build step
   - PostgreSQL and SQLite support
   - Ability to disable registration and anonymous links
-  - OpenID Connect (OIDC) login
+  - Better Auth sessions, passkeys, Google sign-in, and configurable OpenID Connect
 - Custom domain support
 - Set custom URLs, password, description, and expiration time for links
 - View, edit, delete and manage your links
@@ -56,7 +56,7 @@ Support the development of Kutt by making a donation or becoming an sponsor.
 
 ## Setup
 
-The only prerequisite is [Node.js](https://nodejs.org/) (version 20 or above). SQLite is the default. PostgreSQL is supported for deployments that use a separate database. Redis is optional for caching.
+The only prerequisite is [Node.js](https://nodejs.org/) (version 22 or above). SQLite is the default. PostgreSQL is supported for deployments that use a separate database. Redis is optional for caching.
 
 **Database support for this fork:** PostgreSQL and SQLite (`better-sqlite3`) are
 verified with the fork's schema migrations, link organization, click reports,
@@ -68,6 +68,7 @@ When you first start the app, you're prompted to create an admin account.
 1. Clone this repository or [download the latest zip](https://github.com/thedevs-network/kutt/releases)
 2. Install dependencies: `npm install`
 3. Initialize database: `npm run migrate`
+4. Build the browser authentication bundle: `npm run build:auth-client`
 5. Start the app for development `npm run dev` or production `npm start`
 
 ## Docker
@@ -98,20 +99,22 @@ Official Kutt Docker image is available on [Docker Hub](https://hub.docker.com/r
 
 The app is configured via environment variables. You can pass environment variables directly or create a `.env` file. View [`.example.env`](./.example.env) file for the list of configurations.
 
-All variables are optional except `JWT_SECRET` which is required on production. 
+In production, supply `BETTER_AUTH_SECRET` or retain the previous `JWT_SECRET`.
 
-You can use files for each of the variables by appending `_FILE` to the name of the variable. Example: `JWT_SECRET_FILE=/path/to/secret_file`.
+You can use files for each of the variables by appending `_FILE` to the name of the variable. Example: `BETTER_AUTH_SECRET_FILE=/path/to/secret_file`.
 
 | Variable | Description | Default | Example |
 | -------- | ----------- | ------- | ------- |
-| `JWT_SECRET` | This is used to sign authentication tokens. Use a **long** **random** string. | - | - |
+| `BETTER_AUTH_SECRET` | Random secret of at least 32 characters for Better Auth. Keep it stable across replicas. | - | - |
+| `BETTER_AUTH_URL` | Canonical sign-in origin. Defaults to the site URL derived from `DEFAULT_DOMAIN`. | Site URL | `https://links.example.com` |
+| `JWT_SECRET` | Previous Kutt secret. Used only as the fallback source for deriving a Better Auth secret. | - | - |
 | `PORT` |  The port to start the app on | `3000` | `8888` |
 | `SITE_NAME` |  Name of the website | `Kutt` | `Your Site` |
 | `DEFAULT_DOMAIN` |  The domain address that this app runs on | `localhost:3000` | `yoursite.com` |
 | `LINK_LENGTH` | The length of of shortened address | `6` | `5` |
 | `LINK_CUSTOM_ALPHABET` | Alphabet used to generate custom addresses. Default value omits o, O, 0, i, I, l, 1, and j to avoid confusion when reading the URL. | (abcd..789) | `abcABC^&*()@` |
 | `DISALLOW_REGISTRATION` | Disable registration. Note that if `MAIL_ENABLED` is set to false, then the registration would still be disabled since it relies on emails to sign up users. | `true` | `false` |
-| `DISALLOW_LOGIN_FORM` | Disable login with email and password. Only makes sense if OIDC is enabled. | `false` | `true` |
+| `DISALLOW_LOGIN_FORM` | Disable email and password login after setting up a passkey or identity provider. | `false` | `true` |
 | `DISALLOW_ANONYMOUS_LINKS` | Disable anonymous link creation | `true` | `false` |
 | `TRUST_PROXY` | If the app is running behind a proxy server like NGINX or Cloudflare and that it should get the IP address from that proxy server. If you're not using a proxy server then set this to false, otherwise users can override their IP address. | `true` | `false` |
 | `DB_CLIENT` |  Which database client to use. This fork verifies `pg` for PostgreSQL and `better-sqlite3` for SQLite. | `better-sqlite3` | `pg` |
@@ -145,6 +148,8 @@ You can use files for each of the variables by appending `_FILE` to the name of 
 | `OIDC_POMPT` | OIDC prompt | - | `login` | 
 | `OIDC_CLIENT_ID` | OIDC client id | - | `example-app` | 
 | `OIDC_CLIENT_SECRET` | OIDC client secret | - | `some-secret` | 
+| `GOOGLE_CLIENT_ID` | Google OAuth web client ID. Enables Google sign-in with the client secret. | - | - |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth web client secret. | - | - |
 | `OIDC_SCOPE` | OIDC Scope | `openid profile email` | `openid email` | 
 | `OIDC_EMAIL_CLAIM` | Name of the field to get user's email from | `email` | `userEmail` | 
 | `OIDC_BUTTON_TEXT` | OIDC login button text | `Log in with OIDC` | `Log in via Example` | 
@@ -344,3 +349,31 @@ curl -X POST https://your-kutt-host.example/api/v2/conversions \
 Use the recorded click ID and a stable event ID unique per link. An identical
 retry returns the original result. Reusing its event ID for a different click
 or event returns a conflict. Reports use the time the event was received.
+
+## Better Auth sign-in
+
+An upgrade preserves existing users, password hashes, roles, link ownership, and
+API keys. Sign in again once after upgrading because browser sessions from the
+previous authentication system expire at cutover.
+
+Add or remove passkeys from **Settings → Passkeys**. Passkeys use the canonical
+sign-in hostname on HTTPS. HTTP on localhost works for development. Keep the
+sign-in hostname stable to keep enrolled passkeys usable.
+
+To enable a provider, register the callback URL with that provider and configure
+its client ID and secret on the Kutt server:
+
+| Provider | Callback on the canonical sign-in origin |
+| --- | --- |
+| Google | `/api/session/callback/google` |
+| Configured OIDC issuer | `/api/session/callback/oidc` |
+
+For generic OIDC, set `OIDC_ENABLED=true`, `OIDC_ISSUER`, `OIDC_CLIENT_ID`, and
+`OIDC_CLIENT_SECRET`. Google uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+Only existing verified Kutt accounts can link a provider identity, using a
+matching email address marked verified by the provider. Create and verify any
+new Kutt account before signing in with its external provider.
+
+Existing API-key requests use `X-API-Key` as before. JSON login returns a new
+session token for programmatic use as `Authorization: Bearer <token>`. The
+existing `token` cookie format also accepts the new session token.
