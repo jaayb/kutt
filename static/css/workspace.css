@@ -813,7 +813,15 @@
   box-shadow: none; appearance: auto; background: var(--workspace-paper);
   color: var(--workspace-ink); font-family: inherit; letter-spacing: normal;
 }
-.link-page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.report-heading > .link-page-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  margin-inline-start: auto;
+  gap: 0.5rem;
+}
 
 .comparison-section { margin-top: 1.25rem; }
 .comparison-table {
