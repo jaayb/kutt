@@ -230,7 +230,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.deepEqual(await settings.json(), { default_link_domain: "go.example.com" });
   const homepage = await (await request("/", { headers: { Accept: "text/html" } })).text();
   assert.match(homepage, /value="go\.example\.com" selected/);
-  assert.match(homepage, /<dialog[^>]*id="duplicate-link-dialog"/);
+  assert.match(homepage, /name="duplicate_link_source"/);
   const table = await (await request("/api/v2/links", { headers: { Accept: "text/html" } })).text();
   assert.match(table, /aria-label="Duplicate link"/);
   assert.equal((await request("/api/v2/users/default-link-domain", {

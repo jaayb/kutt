@@ -1,6 +1,6 @@
 {{> header}}
 {{#if user}}
-  <div class="links-page">
+  <div class="management-page links-page">
     <div class="report-heading">
       <div><h1>Links</h1></div>
       <a class="report-action" href="/#csv-import">Import CSV</a>
@@ -11,7 +11,7 @@
     </div>
     {{> links/import}}
     {{> links/table}}
-    {{> links/duplicate}}
+    <script src="/scripts/duplicate-link.js" defer></script>
   </div>
 {{else}}
   {{> shortener}}

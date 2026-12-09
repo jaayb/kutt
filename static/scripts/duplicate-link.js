@@ -1,61 +1,43 @@
-const duplicateDialog = document.getElementById("duplicate-link-dialog");
-const duplicateForm = document.getElementById("duplicate-link-form");
-const duplicateResult = duplicateDialog.querySelector(".duplicate-result");
-const duplicateError = duplicateDialog.querySelector(".duplicate-error");
-const duplicateSubmit = duplicateForm.querySelector("button[type=submit]");
+const linksPage = document.querySelector(".links-page");
 
-document.getElementById("main-table-wrapper").addEventListener("click", event => {
-  const button = event.target.closest("[data-duplicate-link]");
-  if (!button) return;
+function setCopyPassword(form, needsPassword) {
+  form.elements.password.required = needsPassword;
+  form.querySelector("#duplicate-password-hint").hidden = !needsPassword;
+}
 
-  duplicateForm.reset();
-  duplicateForm.elements.target.value = button.dataset.target;
-  duplicateForm.elements.description.value = JSON.parse(button.dataset.description || "null") ?? "";
-  duplicateForm.elements.domain.value = button.dataset.domain || "";
-  const needsPassword = button.dataset.protected === "true";
-  const password = duplicateForm.elements.password;
-  password.disabled = !needsPassword;
-  password.required = needsPassword;
-  password.closest("label").hidden = !needsPassword;
-  duplicateForm.hidden = false;
-  duplicateError.hidden = true;
-  duplicateResult.hidden = true;
-  duplicateDialog.showModal();
-});
+linksPage.addEventListener("click", event => {
+  const duplicate = event.target.closest("[data-duplicate-link]");
+  const cancel = event.target.closest("[data-cancel-duplicate]");
+  if (!duplicate && !cancel) return;
 
-duplicateDialog.addEventListener("click", event => {
-  if (event.target.closest("[data-close-duplicate]") && !duplicateSubmit.disabled) duplicateDialog.close();
-});
-duplicateDialog.addEventListener("cancel", event => {
-  if (duplicateSubmit.disabled) event.preventDefault();
-});
+  const form = document.getElementById("shortener-form");
+  const source = form.elements.duplicate_link_source;
+  const status = form.querySelector(".duplicate-status");
+  const advanced = form.querySelector("#advanced-options");
+  const fields = form.elements;
 
-duplicateForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  duplicateError.hidden = true;
-  duplicateSubmit.disabled = true;
-  const payload = Object.fromEntries([...new FormData(duplicateForm)].filter(([, value]) => value !== ""));
-  try {
-    const response = await fetch("/api/v2/links", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload)
-    });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Kutt couldn't create the duplicate.");
-
-    duplicateForm.reset();
-    duplicateForm.hidden = true;
-    const link = duplicateResult.querySelector("a");
-    link.href = result.link;
-    link.textContent = result.link;
-    duplicateResult.hidden = false;
-    duplicateResult.querySelector("button").focus();
-    htmx.trigger("body", "reloadMainTable");
-  } catch (error) {
-    duplicateError.textContent = error.message || "Kutt couldn't create the duplicate.";
-    duplicateError.hidden = false;
-  } finally {
-    duplicateSubmit.disabled = false;
+  if (duplicate) {
+    fields.target.value = duplicate.dataset.target;
+    fields.description.value = JSON.parse(duplicate.dataset.description || "null") ?? "";
+    const domain = duplicate.dataset.domain || "";
+    if ([...fields.domain.options].some(option => option.value === domain)) fields.domain.value = domain;
+    fields.customurl.value = "";
+    fields.password.value = "";
+    fields.expire_in.value = "";
+    fields.show_advanced.checked = true;
+    advanced.classList.remove("hidden");
+    setCopyPassword(form, duplicate.dataset.protected === "true");
+    source.value = duplicate.dataset.duplicateLink;
+    status.hidden = false;
+  } else {
+    form.reset();
+    source.value = "";
+    status.hidden = true;
+    setCopyPassword(form, false);
+    advanced.classList.toggle("hidden", !fields.show_advanced.checked);
   }
+
+  fields.domain.dispatchEvent(new Event("change"));
+  form.scrollIntoView({ block: "nearest" });
+  fields.target.focus({ preventScroll: true });
 });

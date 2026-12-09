@@ -98,12 +98,27 @@ async function getAdmin(req, res) {
 
 async function create(req, res) {
   const { reuse, password, customurl, description, target, fetched_domain, expire_in } = req.body;
+  const duplicateId = req.body.duplicate_link_source;
+  if (duplicateId) {
+    if (!req.user || typeof duplicateId !== "string" || !/^[a-f0-9-]{36}$/i.test(duplicateId)) {
+      throw new CustomError("The source link could not be found.", 404);
+    }
+    const source = await query.link.find({ uuid: duplicateId, user_id: req.user.id });
+    if (!source || source.banned) throw new CustomError("The source link could not be found.", 404);
+    res.locals.duplicate_link_source = duplicateId;
+    res.locals.duplicate_password_required = !!source.password;
+    if (source.password && !password) {
+      const error = "Choose a new password for the copy.";
+      res.locals.errors = { password: error };
+      throw new CustomError(error, 400);
+    }
+  }
   const domain_id = fetched_domain ? fetched_domain.id : null;
   
   const targetDomain = utils.removeWww(URL.parse(target).hostname);
   
   const tasks = await Promise.all([
-    reuse &&
+    reuse && !duplicateId &&
       query.link.find({
         target,
         user_id: req.user.id,
@@ -150,8 +165,9 @@ async function create(req, res) {
     res.setHeader("HX-Trigger", "reloadMainTable");
     const shortURL = utils.getShortURL(link.address, link.domain);
     return res.render("partials/shortener", {
-      link: shortURL.link, 
+      link: shortURL.link,
       url: shortURL.url,
+      ...(duplicateId && { duplicate_link_source: "", duplicate_password_required: false, show_advanced: false, duplicate_created: true })
     });
   }
   

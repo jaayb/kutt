@@ -58,7 +58,12 @@ function newPassword(req, res, next) {
 
 async function createLink(req, res, next) {
   res.locals.show_advanced = !!req.body.show_advanced;
-  if (req.isHTML && req.user) return user(req, res, next);
+  if (typeof req.body.duplicate_link_source === "string") {
+    res.locals.duplicate_link_source = req.body.duplicate_link_source;
+  }
+  if (req.isHTML && req.user) {
+    return user(req, res, next);
+  }
   next();
 }
 

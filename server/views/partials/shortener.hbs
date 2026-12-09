@@ -32,6 +32,13 @@
     hx-swap="outerHTML" 
     autocomplete="off"
   >
+    {{#if user}}
+      <input type="hidden" name="duplicate_link_source" value="{{duplicate_link_source}}">
+      <div class="duplicate-status" {{#unless duplicate_link_source}}hidden{{/unless}}>
+        <p role="status">Creating a copy. Enter a new slug or leave it blank to generate one.</p>
+        <button class="link" type="button" data-cancel-duplicate>Cancel copy</button>
+      </div>
+    {{/if}}
     <div class="target-wrapper {{#if errors.target}}error{{/if}}">
       <input
         id="target"
@@ -41,7 +48,7 @@
         aria-label="target"
         autofocus="true"
         data-lpignore="true"
-        hx-preserve="true"
+        {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
       />
       <button type="submit" class="submit" aria-label="Create short link" title="Create short link">
         {{> icons/send}}
@@ -70,7 +77,7 @@
           <select 
             id="domain" 
             name="domain" 
-            hx-preserve="true" 
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
             hx-on:change="
               const elm = document.querySelector('#customurl-label span');
               if (!elm) return;
@@ -85,13 +92,13 @@
           {{#if errors.domain}}<p class="error">{{errors.domain}}</p>{{/if}}
         </label>
         <label id="customurl-label" class="{{#if errors.customurl}}error{{/if}}">
-          <span id="customurl-label-value" hx-preserve="true">{{#if selected_link_domain}}{{selected_link_domain}}{{else}}{{default_domain}}{{/if}}/</span>
+          <span id="customurl-label-value" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>{{#if selected_link_domain}}{{selected_link_domain}}{{else}}{{default_domain}}{{/if}}/</span>
           <input
             type="text" 
             id="customurl" 
             name="customurl" 
             placeholder="Custom address..." 
-            hx-preserve="true"
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
             autocomplete="off" 
           />
           {{#if errors.customurl}}<p class="error">{{errors.customurl}}</p>{{/if}}
@@ -103,9 +110,12 @@
             id="password" 
             name="password" 
             placeholder="Password..." 
-            hx-preserve="true" 
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
             autocomplete="new-password"
+            aria-describedby="duplicate-password-hint"
+            {{#if duplicate_password_required}}required{{/if}}
           />
+          <small id="duplicate-password-hint" {{#unless duplicate_created}}hx-preserve="true"{{/unless}} {{#unless duplicate_password_required}}hidden{{/unless}}>Choose a new password for the copy.</small>
           {{#if errors.password}}<p class="error">{{errors.password}}</p>{{/if}}
         </label>
       </div>
@@ -117,19 +127,20 @@
             id="expire_in" 
             name="expire_in" 
             placeholder="2 minutes/hours/days" 
-            hx-preserve="true" 
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
           />
           {{#if errors.expire_in}}<p class="error">{{errors.expire_in}}</p>{{/if}}
         </label>
         <label class="description {{#if errors.description}}error{{/if}}">
           Description:
-          <input 
-            type="text" 
-            id="description" 
-            name="description" 
-            placeholder="Description..." 
-            hx-preserve="true" 
-          />
+          <textarea
+            id="description"
+            name="description"
+            placeholder="Description..."
+            rows="1"
+            maxlength="2040"
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
+          ></textarea>
           {{#if errors.description}}<p class="error">{{errors.description}}</p>{{/if}}
         </label>
       </div>
