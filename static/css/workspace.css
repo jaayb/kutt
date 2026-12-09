@@ -236,20 +236,28 @@
 .click-attribution, .logged-redirects, .click-stream { margin-top: 1.25rem; }
 .attribution-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
   margin-top: 0.7rem;
 }
-.attribution-grid > section { min-width: 0; padding: 0.85rem; }
+.attribution-grid > section { min-width: 0; padding: 1rem; }
 .attribution-grid ul { margin: 0.45rem 0 0; padding: 0; list-style: none; }
 .attribution-grid li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(3ch, max-content);
+  gap: 1rem;
   padding: 0.25rem 0;
   overflow-wrap: anywhere;
   font-size: 0.855rem;
   font-variant-numeric: tabular-nums;
+}
+.attribution-grid li > :last-child { text-align: right; }
+@media (max-width: 1150px) {
+  .attribution-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .attribution-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .attribution-grid p { font-size: 0.85rem; }
 .click-stream-table { width: 100%; overflow-x: auto; margin-top: 0.65rem; }
