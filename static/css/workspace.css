@@ -960,37 +960,16 @@
 .click-stream-pager a:hover { color: var(--workspace-accent); }
 .click-stream-pager svg { width: 0.9rem; height: 0.9rem; }
 
-.geography-report {
+.geography-report,
+.link-stat-card {
   margin: 1.15rem 0;
   padding: clamp(0.8rem, 2vw, 1.2rem);
   border: 1px solid var(--workspace-border);
   border-radius: 0.65rem;
   background: var(--workspace-paper);
 }
-.geography-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem 1rem;
-  margin-bottom: 0.85rem;
-}
-.geography-heading label {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-}
-.geography-heading select {
-  border: 1px solid var(--workspace-border);
-  border-radius: 0.45rem;
-  padding: 0.45rem 0.6rem;
-  background: var(--workspace-paper);
-  color: var(--workspace-ink);
-  box-shadow: none;
-  font: inherit;
-  appearance: auto;
-}
+.geography-heading { margin-bottom: 0.85rem; }
+.link-os-card canvas { max-width: 100%; max-height: 21rem; margin-top: 0.65rem; }
 .geography-map {
   height: clamp(17rem, 43vw, 30rem);
   border: 1px solid var(--workspace-border);
@@ -1000,4 +979,3 @@
 .geography-report p:empty,
 .geography-map[hidden] { display: none; }
 .geography-map .maplibregl-popup-content { color: var(--workspace-ink); }
-.stats-columns-wrapper .geography-report { margin-top: 0; }

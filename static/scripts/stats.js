@@ -41,19 +41,12 @@ function createViewsChartLabel(ctx) {
 
 // change stats period for showing charts and data
 function changeStatsPeriod(event) {
-  const period = event.target.dataset.period;
-  if (!period) return;
-  const canvases = document.querySelector("#stats").querySelectorAll("[data-period]");
-  const buttons = document.querySelector("#stats").querySelectorAll(".nav");
-  if (!buttons || !canvases) return;
-  buttons.forEach(b => b.disabled = false);
-  event.target.disabled = true;
-  canvases.forEach(canvas => {
-    if (canvas.dataset.period === period) {
-      canvas.classList.remove("hidden");
-    } else {
-      canvas.classList.add("hidden");
-    }
+  const button = event.currentTarget;
+  const period = button.dataset.period;
+  const report = button.closest("#stats-section");
+  report.querySelectorAll(".stats-nav button").forEach(item => { item.disabled = item === button; });
+  report.querySelectorAll(".stats-period [data-period], .link-os-card [data-period]").forEach(item => {
+    item.classList.toggle("hidden", item.dataset.period !== period);
   });
   feedMapData(period);
 }

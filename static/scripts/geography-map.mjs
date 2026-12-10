@@ -7,11 +7,10 @@ function showGeography(report) {
   report.dataset.geographyInitialized = "true";
   const data = JSON.parse(report.dataset.geography);
   const container = report.querySelector("[data-geography-map]");
-  const level = report.querySelector("[data-geography-level]");
   const status = report.querySelector("[data-geography-status]");
-  const flat = report.hasAttribute("data-geography-flat");
-  const initialLevel = data.city.features.length || !data.region.features.length ? "city" : "region";
-  if (level) level.value = initialLevel;
+  const group = data.city.features.length || !data.region.features.length ? "city" : "region";
+  const locations = data[group];
+  const points = locations.features;
 
   let map;
   try {
@@ -21,15 +20,17 @@ function showGeography(report) {
       center: [0, 18],
       maxZoom: 8,
       scrollZoom: false,
-      ...(flat && { dragRotate: false, maxPitch: 0, renderWorldCopies: false }),
+      dragRotate: false,
+      maxPitch: 0,
+      renderWorldCopies: false,
       style: {
         version: 8,
-        projection: { type: flat ? "mercator" : "globe" },
+        projection: { type: "mercator" },
         sources: {
           countries: {
             type: "geojson", data: "/maps/countries.geojson", attribution: "Natural Earth"
           },
-          locations: { type: "geojson", data: data[initialLevel], attribution: "GeoNames" }
+          locations: { type: "geojson", data: locations, attribution: "GeoNames" }
         },
         layers: [
           { id: "ocean", type: "background", paint: { "background-color": "#eef4fc" } },
@@ -50,42 +51,27 @@ function showGeography(report) {
     });
   } catch {
     container.hidden = true;
-    if (level) level.disabled = true;
     status.textContent = "The map is unavailable in this browser. Location counts are listed below.";
     return;
   }
   container.geographyMap = map;
-  if (flat) map.touchZoomRotate.disableRotation();
+  map.touchZoomRotate.disableRotation();
   map.addControl(new NavigationControl({ showCompass: false }), "top-right");
   const popup = new Popup({ closeButton: true, offset: 12 });
   const number = new Intl.NumberFormat();
 
-  function refresh() {
-    const selectedLevel = level?.value || initialLevel;
-    const selection = data[selectedLevel];
-    status.textContent = selection.features.length
-      ? ""
-      : "No " + (selectedLevel === "city" ? "city" : "state or region") + " locations to map for this date range.";
-    map.getSource("locations").setData(selection);
-    popup.remove();
-    if (selection.features.length === 1) {
-      map.jumpTo({ center: selection.features[0].geometry.coordinates, zoom: selectedLevel === "city" ? 4 : 3 });
-    } else if (selection.features.length > 1) {
+  map.once("load", () => {
+    if (!points.length) {
+      status.textContent = "No city or region locations to map for this date range.";
+    } else if (points.length === 1) {
+      map.jumpTo({ center: points[0].geometry.coordinates, zoom: group === "city" ? 4 : 3 });
+    } else {
       const bounds = new LngLatBounds();
-      selection.features.forEach(point => bounds.extend(point.geometry.coordinates));
+      points.forEach(point => bounds.extend(point.geometry.coordinates));
       if (bounds.getEast() - bounds.getWest() < 140) {
         map.fitBounds(bounds, { padding: 44, maxZoom: 5, animate: false });
-      } else {
-        map.jumpTo({ center: [0, 18], zoom: 0.9 });
       }
-    } else {
-      map.jumpTo({ center: [0, 18], zoom: 0.9 });
     }
-  }
-
-  map.once("load", () => {
-    refresh();
-    level?.addEventListener("change", refresh);
     map.on("mouseenter", "click-locations", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "click-locations", () => { map.getCanvas().style.cursor = ""; });
     map.on("click", "click-locations", event => {
