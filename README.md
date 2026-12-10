@@ -383,9 +383,12 @@ CNAME query does not expose the upstream target.
 
 Optional [Domain Connect](https://developers.cloudflare.com/dns/reference/domain-connect/)
 uses the provider's approval page to apply a CNAME for a short-link subdomain.
-Publish a template for a fixed CNAME pointing at `SERVER_CNAME_ADDRESS`,
-get it approved by your DNS provider, and publish the RSA public key under the
-template's `syncPubKeyDomain`. Configure `DOMAIN_CONNECT_SYNC_URL` with the
+Submit the [Kutt CNAME template](docs/domain-connect/example.com.cname.json)
+for provider onboarding. It creates a single CNAME on the chosen subdomain.
+Kutt supplies the target from `SERVER_CNAME_ADDRESS` as a signed parameter.
+The template uses provider ID `example.com` and service ID `cname`.
+Publish the RSA public key under `domainconnect.example.com` as specified
+by the template. Configure `DOMAIN_CONNECT_SYNC_URL` with the
 approved provider's synchronous UI base URL, `DOMAIN_CONNECT_PROVIDER_ID` and
 `DOMAIN_CONNECT_SERVICE_ID` with the template IDs, `DOMAIN_CONNECT_KEY` with
 the public key's DNS label, and `DOMAIN_CONNECT_PRIVATE_KEY_FILE` with the

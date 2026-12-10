@@ -1,0 +1,19 @@
+{
+  "providerId": "example.com",
+  "providerName": "Example provider",
+  "serviceId": "cname",
+  "serviceName": "Kutt short links",
+  "version": 1,
+  "description": "Point a dedicated short-link subdomain to the Kutt deployment.",
+  "variableDescription": "%cname%: the DNS target configured by the Kutt administrator.",
+  "hostRequired": true,
+  "syncPubKeyDomain": "domainconnect.example.com",
+  "records": [
+    {
+      "type": "CNAME",
+      "host": "@",
+      "pointsTo": "%cname%",
+      "ttl": 3600
+    }
+  ]
+}

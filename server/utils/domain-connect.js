@@ -13,16 +13,20 @@ function config() {
   if (key.asymmetricKeyType !== "rsa" || key.asymmetricKeyDetails.modulusLength < 2048) return;
   base.pathname = base.pathname.replace(/\/$/, "") + "/v2/domainTemplates/providers/" +
     encode(env.DOMAIN_CONNECT_PROVIDER_ID) + "/services/" + encode(env.DOMAIN_CONNECT_SERVICE_ID) + "/apply";
-  return { base, key };
+  return { base, key, target: env.SERVER_CNAME_ADDRESS };
 }
 
 function applyUrl(settings, address, zone, returnUrl) {
   if (!hostName.test(address) || !hostName.test(zone) || !address.endsWith("." + zone)) return;
   const host = address.slice(0, -(zone.length + 1));
-  const query = [["domain", zone], ["host", host], ["redirect_uri", returnUrl]]
+  const query = [["cname", settings.target], ["domain", zone], ["host", host], ["redirect_uri", returnUrl]]
     .map(([name, value]) => name + "=" + encode(value)).join("&");
   const signature = sign("RSA-SHA256", Buffer.from(query), settings.key).toString("base64");
-  return settings.base.href + "?" + query + "&sig=" + encode(signature) + "&key=" + encode(env.DOMAIN_CONNECT_KEY);
+  const key = "key=" + encode(env.DOMAIN_CONNECT_KEY);
+  const sig = "sig=" + encode(signature);
+  // Cloudflare requires the signature to be the last query parameter.
+  const cloudflare = settings.base.hostname.endsWith(".cloudflare.com");
+  return settings.base.href + "?" + query + "&" + (cloudflare ? key + "&" + sig : sig + "&" + key);
 }
 
 module.exports = { applyUrl, config, hostName };
