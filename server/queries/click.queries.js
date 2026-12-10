@@ -168,7 +168,7 @@ function normalizeStreamRow({ address, domain, uuid, ...row }) {
   return { ...normalize(row), shortLink: getShortURL(address, domain).link, linkUuid: uuid };
 }
 
-async function stream(userId, scope, page) {
+async function stream(userId, scope, page, pageSize) {
   const rows = await streamRows(userId, scope).offset((page - 1) * pageSize).limit(pageSize + 1);
   return { rows: rows.slice(0, pageSize).map(normalizeStreamRow), hasNext: rows.length > pageSize };
 }

@@ -105,8 +105,12 @@ async function createAdminUser(req, res) {
 }
 
 async function login(req, res) {
-  const token = await authentication.passwordLogin(req, res);
-  return sendLogin(req, res, token, 200);
+  const step = await authentication.passwordLogin(req, res);
+  const destination = "/login?totp=" + step;
+  res.set("Cache-Control", "no-store");
+  if (!req.isHTML) return res.json({ twoFactorRequired: true, setupRequired: step === "setup" });
+  if (req.get("HX-Request") === "true") return res.setHeader("HX-Redirect", destination).end();
+  return res.redirect(303, destination);
 }
 
 async function verify(req, res, next) {

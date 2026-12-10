@@ -1,5 +1,8 @@
 <form action="{{#if dashboardView}}/{{else}}/stats{{/if}}" method="get" class="click-filters">
-  {{#if clickView}}<input type="hidden" name="view" value="clicks">{{/if}}
+  {{#if clickView}}
+    <input type="hidden" name="view" value="clicks">
+    <input type="hidden" name="limit" value="{{pageSize}}">
+  {{/if}}
   {{#if linkUuid}}<input type="hidden" name="link" value="{{linkUuid}}">{{/if}}
   {{> report_date_range}}
   <label>Domain

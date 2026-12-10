@@ -41,8 +41,17 @@ async function login(req, res) {
     return;
   }
   
+  let totpSetup = false;
+  if (!env.DISALLOW_LOGIN_FORM && req.query.totp === "setup") {
+    const result = await authentication.session(req, res);
+    if (result?.session.enrollmentOnly && result.user?.twoFactorEnabled) return res.redirect("/logout");
+    totpSetup = Boolean(result?.session.enrollmentOnly);
+  }
+  res.set("Cache-Control", "no-store");
   res.render("login", {
     title: "Sign in",
+    totpSetup,
+    totpChallenge: !env.DISALLOW_LOGIN_FORM && req.query.totp === "verify",
     auth_error: req.query.auth_error === "provider"
   });
 }
@@ -72,7 +81,8 @@ function notFound(req, res) {
 
 function settings(req, res) {
   res.render("settings", {
-    title: "Settings"
+    title: "Settings",
+    totpEnabled: req.user.twoFactorEnabled
   });
 }
 
@@ -277,15 +287,20 @@ async function clickStream(req, res) {
   }
   const page = req.query.page === undefined ? 1 : Number(req.query.page);
   if (!Number.isInteger(page) || page < 1 || page > 10_000) throw new utils.CustomError("Choose a valid page.", 400);
+  const sizes = [10, 20, 50];
+  const pageSize = req.query.limit === undefined ? sizes[0] : Number(req.query.limit);
+  if (!sizes.includes(pageSize)) throw new utils.CustomError("Choose a valid page size.", 400);
   const [{ rows, hasNext }, fields] = await Promise.all([
-    clicks.stream(userId, scope, page), reportFields(userId, filters)
+    clicks.stream(userId, scope, page, pageSize), reportFields(userId, filters)
   ]);
-  const pageLink = n => reportUrl(params, { view: "clicks", page: n });
+  const pageLink = (n, limit = pageSize) => reportUrl(params, { view: "clicks", page: n, limit });
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("clicks", {
     ...fields, title: "Click stream", recentClicks: rows, showLink: true,
     overviewUrl: "/?" + new URLSearchParams(params),
     exportUrl: reportUrl(params, { view: "clicks", export: "csv" }),
+    pageSize,
+    pageSizes: sizes.map(size => ({ size, selected: size === pageSize, href: pageLink(1, size) })),
     previousUrl: page > 1 && pageLink(page - 1),
     nextUrl: hasNext && page < 10_000 && pageLink(page + 1)
   });

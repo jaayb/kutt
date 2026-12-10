@@ -919,3 +919,42 @@
 .passkey-list li > span { min-width: 0; overflow-wrap: anywhere; }
 .passkey-list li > button { flex-shrink: 0; }
 [data-passkey-status]:empty { display: none; }
+
+.click-stream-paged {
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.65rem;
+  background: var(--workspace-paper);
+}
+.click-stream-paged .click-stream-table { margin: 0; border: 0; border-radius: 0; }
+.click-stream-paged > p { margin: 0; padding: 0.8rem 1rem; }
+.click-stream-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1rem;
+  border-block-end: 1px solid var(--workspace-border);
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: #eaf0f8;
+}
+.click-stream-pager:last-child {
+  border-block: 1px solid var(--workspace-border) 0;
+  border-radius: 0 0 0.6rem 0.6rem;
+}
+.click-stream-pager > div { display: flex; gap: 0.5rem; align-items: center; }
+.click-stream-page-arrows { border-inline-start: 1px solid var(--workspace-border); padding-inline-start: 1rem; }
+.click-stream-pager :is(a, span) {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  border-radius: 0.3rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+.click-stream-pager span { background: #f4f5f6; color: var(--workspace-muted); }
+.click-stream-pager a:hover { color: var(--workspace-accent); }
+.click-stream-pager svg { width: 0.9rem; height: 0.9rem; }

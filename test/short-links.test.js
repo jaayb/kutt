@@ -100,7 +100,10 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal(setup.status, 201);
   const login = await request("/api/v2/auth/login", { body: { email: "owner@example.com", password: "disposable-password" } });
   assert.equal(login.status, 200);
-  cookie = "token=" + (await login.json()).token;
+  assert.deepEqual(await login.json(), { twoFactorRequired: true, setupRequired: true });
+  const enrollment = login.headers.getSetCookie().find(value => value.startsWith("kutt-auth.session_token=")).split(";")[0];
+  assert.equal((await request("/api/v2/links", { headers: { Cookie: enrollment } })).status, 401);
+  cookie = "token=" + (await setup.json()).token;
   const domainResponse = await request("/api/v2/domains", { body: { address: "go.example.com" } });
   assert.equal(domainResponse.status, 200);
   const domain = await domainResponse.json();
@@ -283,7 +286,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     body: { email: "owner@example.com", password: "disposable-password" },
     headers: { Accept: "text/html", "HX-Request": "true" }
   });
-  assert.equal(loginPage.headers.get("HX-Redirect"), "/");
+  assert.equal(loginPage.headers.get("HX-Redirect"), "/login?totp=setup");
   const catalogPath = "/api/v2/links/catalog";
   async function catalogAction(body) {
     const response = await request(catalogPath, { body });
@@ -373,6 +376,41 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const [stillListed] = (await (await request("/api/v2/links")).json()).data;
   assert.equal(stillListed.id, link.id);
   assert.equal(stillListed.folder_id, null);
+  execFileSync(process.execPath, ["-e", `
+    const db = require("./server/knex");
+    db("links").where({ address: "CaseSlug" }).first().then(link =>
+      db("click_events").insert(Array.from({ length: 22 }, (_, index) => ({
+        link_id: link.id, clicked_at: Date.now() - 60000 + index, is_bot: false, method: "GET",
+        browser: "other", os: "other", utm_source: "pager-only", utm_content: "click-" + index
+      })))
+    ).catch(error => { console.error(error.message); process.exitCode = 1; }).finally(() => db.destroy());
+  `], { env });
+  const filteredClicks = "/stats?view=clicks&period=all&dimension=utm_source&value=pager-only";
+  const htmlHeaders = { headers: { Accept: "text/html" } };
+  const pageOne = await (await request(filteredClicks, htmlHeaders)).text();
+  assert.equal((pageOne.match(/class="click-stream-pager"/g) || []).length, 2);
+  assert.equal((pageOne.match(/<time datetime=/g) || []).length, 10);
+  assert.match(pageOne, /Content: click-21/);
+  assert.doesNotMatch(pageOne, /Content: click-11/);
+  const nextHref = pageOne.match(/<a href="([^"]+)" rel="next"/)[1]
+    .replaceAll("&amp;", "&").replaceAll("&#x3D;", "=");
+  const next = new URL(nextHref, "https://example.test");
+  assert.equal(next.searchParams.get("limit"), "10");
+  assert.equal(next.searchParams.get("page"), "2");
+  assert.equal(next.searchParams.get("value"), "pager-only");
+  const pageTwo = await (await request(nextHref, htmlHeaders)).text();
+  assert.match(pageTwo, /Content: click-11/);
+  assert.doesNotMatch(pageTwo, /Content: click-21/);
+  assert.match(pageTwo, /rel="prev"/);
+  const biggerPage = await (await request(filteredClicks + "&limit=20", htmlHeaders)).text();
+  assert.equal((biggerPage.match(/<time datetime=/g) || []).length, 20);
+  assert.match(biggerPage, /aria-current="true" aria-label="20 rows per page"/);
+  const lastPage = await (await request(filteredClicks + "&limit=20&page=2", htmlHeaders)).text();
+  assert.equal((lastPage.match(/<time datetime=/g) || []).length, 2);
+  assert.match(lastPage, /aria-disabled="true" aria-label="Next page"/);
+  assert.equal((await request(filteredClicks + "&limit=200")).status, 400);
+  const allPagedRows = await (await request(filteredClicks + "&limit=10&export=csv")).text();
+  assert.equal(allPagedRows.trim().split("\n").length, 23);
   const logout = await request("/logout");
   assert.equal(logout.status, 302);
   assert.equal(logout.headers.get("location"), "/login");

@@ -5,15 +5,24 @@
       <span>{{site_name}}</span>
     </div>
     <div class="signin-content">
-      <h1 id="signin-title">Sign in</h1>
-      {{#if auth_error}}<p class="auth-error" role="alert">Could not sign in with that provider. Use the verified email address on your Kutt account.</p>{{/if}}
-      {{> auth/form}}
-      <div class="auth-methods" data-auth-methods>
-        <button type="button" data-passkey-signin>Sign in with a passkey</button>
-        {{#if google_enabled}}<button type="button" data-auth-provider="google">Sign in with Google</button>{{/if}}
-        {{#if oidc_enabled}}<button type="button" data-auth-provider="oidc">{{oidc_button_text}}</button>{{/if}}
-        <p class="auth-error" data-auth-status role="status"></p>
-      </div>
+      {{#if totpSetup}}
+        <h1 id="signin-title">Set up two-factor authentication</h1>
+        <div id="login-signup">{{> auth/totp_setup}}</div>
+        <a href="/logout">Back to sign in</a>
+      {{else if totpChallenge}}
+        <h1 id="signin-title">Verify your sign-in</h1>
+        {{> auth/totp_challenge}}
+      {{else}}
+        <h1 id="signin-title">Sign in</h1>
+        {{#if auth_error}}<p class="auth-error" role="alert">Could not sign in with that provider. Use the verified email address on your Kutt account.</p>{{/if}}
+        {{> auth/form}}
+        <div class="auth-methods" data-auth-methods>
+          <button type="button" data-passkey-signin>Sign in with a passkey</button>
+          {{#if google_enabled}}<button type="button" data-auth-provider="google">Sign in with Google</button>{{/if}}
+          {{#if oidc_enabled}}<button type="button" data-auth-provider="oidc">{{oidc_button_text}}</button>{{/if}}
+          <p class="auth-error" data-auth-status role="status"></p>
+        </div>
+      {{/if}}
     </div>
   </section>
 </main>

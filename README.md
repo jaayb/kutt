@@ -39,7 +39,7 @@
   - Easy setup with no build step
   - PostgreSQL and SQLite support
   - Ability to disable registration and anonymous links
-  - Better Auth sessions, passkeys, Google sign-in, and configurable OpenID Connect
+  - Better Auth sessions, authenticator codes for password sign-in, passkeys, Google sign-in, and OpenID Connect
 - Custom domain support
 - Set custom URLs, password, description, and expiration time for links
 - View, edit, delete and manage your links
@@ -356,6 +356,12 @@ An upgrade preserves existing users, password hashes, roles, link ownership, and
 API keys. Sign in again once after upgrading because browser sessions from the
 previous authentication system expire at cutover.
 
+Password sign-in requires a time-based code from an authenticator app.
+Set it up under **Settings → Two-factor authentication**, or follow the setup
+prompt the next time you sign in with your password. Save the single-use
+recovery codes after verification. Passkeys and provider sign-in use their own
+verification flows.
+
 Add or remove passkeys from **Settings → Passkeys**. Passkeys use the canonical
 sign-in hostname on HTTPS. HTTP on localhost works for development. Keep the
 sign-in hostname stable to keep enrolled passkeys usable.
@@ -374,6 +380,9 @@ Only existing verified Kutt accounts can link a provider identity, using a
 matching email address marked verified by the provider. Create and verify any
 new Kutt account before signing in with its external provider.
 
-Existing API-key requests use `X-API-Key` as before. JSON login returns a new
-session token for programmatic use as `Authorization: Bearer <token>`. The
-existing `token` cookie format also accepts the new session token.
+Use `X-API-Key` for automated requests. JSON password login returns
+`twoFactorRequired` and `setupRequired`. After enrolling an authenticator in
+the browser, preserve the challenge cookie from password login and POST the
+authenticator code as `{"code":"123456"}` to
+`/api/session/two-factor/verify-totp`. Successful verification returns a session
+token for `Authorization: Bearer <token>` or the existing `token` cookie format.

@@ -1,0 +1,32 @@
+<div class="totp-flow" data-totp-setup>
+  <p>Use an authenticator app to get a verification code each time you sign in with your password.</p>
+  <form method="post" data-totp-start>
+    <div class="signin-field">
+      <label for="totp-password">Current password</label>
+      <input id="totp-password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <div class="buttons-wrapper"><button type="submit" class="primary">Set up authenticator</button></div>
+  </form>
+  <div data-totp-enroll hidden>
+    <p>Scan this QR code with your authenticator app, then enter its six-digit code.</p>
+    <div data-totp-qr role="img" aria-label="Authenticator setup QR code"></div>
+    <details>
+      <summary>Enter a setup key manually</summary>
+      <code data-totp-secret></code>
+    </details>
+    <form method="post" data-totp-confirm>
+      <div class="signin-field">
+        <label for="totp-enrollment-code">Authenticator code</label>
+        <input id="totp-enrollment-code" name="code" type="text" inputmode="numeric"
+          autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+      </div>
+      <div class="buttons-wrapper"><button type="submit" class="primary">Verify and enable</button></div>
+    </form>
+  </div>
+  <div data-totp-recovery hidden>
+    <p>Two-factor authentication is enabled. Save these one-time recovery codes somewhere private.</p>
+    <pre data-totp-codes></pre>
+    {{#if totpSetup}}<a href="/logout">Continue to sign in</a>{{else}}<a href="/settings">Done</a>{{/if}}
+  </div>
+  <p class="auth-error" data-totp-status role="status"></p>
+</div>

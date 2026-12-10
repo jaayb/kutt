@@ -102,3 +102,63 @@ if (settings) {
   });
   showPasskeys().catch(error => { status.textContent = error.message; });
 }
+
+const totpSetup = document.querySelector("[data-totp-setup]");
+if (totpSetup) {
+  const start = totpSetup.querySelector("[data-totp-start]");
+  const enroll = totpSetup.querySelector("[data-totp-enroll]");
+  const confirm = totpSetup.querySelector("[data-totp-confirm]");
+  const recovery = totpSetup.querySelector("[data-totp-recovery]");
+  const status = totpSetup.querySelector("[data-totp-status]");
+  let backupCodes;
+
+  start.addEventListener("submit", event => {
+    event.preventDefault();
+    run(start.querySelector("button"), status, async () => {
+      const { totpURI, backupCodes: codes } = requireSuccess(await auth.$fetch("/two-factor/enable", {
+        method: "POST", body: { password: start.elements.password.value, method: "totp" }
+      }), "Could not start authenticator setup.");
+      backupCodes = codes;
+      totpSetup.querySelector("[data-totp-secret]").textContent = new URL(totpURI).searchParams.get("secret");
+      const qr = totpSetup.querySelector("[data-totp-qr]");
+      qr.replaceChildren();
+      if (window.QRCode) new window.QRCode(qr, { text: totpURI, width: 160, height: 160 });
+      start.reset();
+      start.hidden = true;
+      enroll.hidden = false;
+      confirm.elements.code.focus();
+    });
+  });
+
+  confirm.addEventListener("submit", event => {
+    event.preventDefault();
+    run(confirm.querySelector("button"), status, async () => {
+      requireSuccess(await auth.$fetch("/two-factor/verify-totp", {
+        method: "POST", body: { code: confirm.elements.code.value.trim() }
+      }), "Could not verify the authenticator code.");
+      enroll.replaceChildren();
+      enroll.hidden = true;
+      recovery.querySelector("[data-totp-codes]").textContent = backupCodes.join("\n");
+      backupCodes = undefined;
+      recovery.hidden = false;
+      recovery.querySelector("a").focus();
+    });
+  });
+}
+
+const totpChallenge = document.querySelector("[data-totp-challenge]");
+if (totpChallenge) {
+  const status = totpChallenge.querySelector("[data-totp-status]");
+  for (const form of totpChallenge.querySelectorAll("form")) {
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      run(form.querySelector("button"), status, async () => {
+        const method = form.hasAttribute("data-totp-backup") ? "backup-code" : "totp";
+        requireSuccess(await auth.$fetch("/two-factor/verify-" + method, {
+          method: "POST", body: { code: form.elements.code.value.trim() }
+        }), "Could not verify the sign-in code.");
+        location.assign("/");
+      });
+    });
+  }
+}

@@ -1,4 +1,5 @@
-<section class="click-stream">
+<section class="click-stream{{#if pageSizes}} click-stream-paged{{/if}}">
+  {{#if pageSizes}}{{> click_stream_pager position="top"}}{{/if}}
   {{#unless showLink}}
     <h2>Recent clicks</h2>
     <p>Up to 100 successful redirects from the last 30 days. Times are UTC. <a href="{{clickStreamUrl}}">Open click stream</a></p>
@@ -39,4 +40,5 @@
   {{else}}
     <p>No recorded redirects match this view.</p>
   {{/if}}
+  {{#if pageSizes}}{{> click_stream_pager position="bottom"}}{{/if}}
 </section>

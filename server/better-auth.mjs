@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { betterAuth } from "better-auth";
-import { APIError, createAuthEndpoint } from "better-auth/api";
+import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { bearer } from "better-auth/plugins/bearer";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { passkey } from "@better-auth/passkey";
@@ -70,18 +71,28 @@ const oidc = env.OIDC_ENABLED ? genericOAuth({
   }]
 }) : null;
 
+const passwordSignInPaths = new Set(["/sign-in/email", "/sign-in/username"]);
+const enrollmentLifetime = 10 * 60 * 1000;
+
+async function startVerifiedSession(ctx) {
+  const id = ctx.headers.get("x-kutt-verified-user");
+  if (!active(await kuttUser(id))) throw new APIError("UNAUTHORIZED");
+  const user = await ctx.context.internalAdapter.findUserById(id);
+  const session = await ctx.context.internalAdapter.createSession(id);
+  if (!user || !session) throw new APIError("UNAUTHORIZED");
+  await setSessionCookie(ctx, { session, user });
+  return ctx.json({ token: session.token });
+}
+
 const internal = {
   id: "kutt-verified-session",
   endpoints: {
-    kuttVerifiedSession: createAuthEndpoint.serverOnly({ method: "POST", requireHeaders: true }, async ctx => {
-      const id = ctx.headers.get("x-kutt-verified-user");
-      if (!active(await kuttUser(id))) throw new APIError("UNAUTHORIZED");
-      const user = await ctx.context.internalAdapter.findUserById(id);
-      const session = await ctx.context.internalAdapter.createSession(id);
-      if (!user || !session) throw new APIError("UNAUTHORIZED");
-      await setSessionCookie(ctx, { session, user });
-      return ctx.json({ token: session.token });
-    })
+    kuttVerifiedSession: createAuthEndpoint.serverOnly({ method: "POST", requireHeaders: true }, startVerifiedSession),
+    // Better Auth lowercases email sign-ins. This server-only credential path
+    // applies the same factor policy to legacy users with mixed-case emails.
+    kuttLegacyPasswordSignIn: createAuthEndpoint("/sign-in/username", {
+      method: "POST", requireHeaders: true, metadata: { SERVER_ONLY: true }
+    }, startVerifiedSession)
   }
 };
 
@@ -101,7 +112,10 @@ export const auth = betterAuth({
       legacyPassword: { type: "string", fieldName: "password", input: false, returned: false, defaultValue: "!" }
     }
   },
-  session: { modelName: "auth_sessions", expiresIn: 7 * 86400, updateAge: 86400, cookieCache: { enabled: false } },
+  session: {
+    modelName: "auth_sessions", expiresIn: 7 * 86400, updateAge: 86400, cookieCache: { enabled: false },
+    additionalFields: { enrollmentOnly: { type: "boolean", required: false, input: false } }
+  },
   account: {
     modelName: "auth_accounts",
     encryptOAuthTokens: true,
@@ -137,11 +151,29 @@ export const auth = betterAuth({
       }
     }
   } : {},
+  hooks: {
+    before: createAuthMiddleware(async ctx => {
+      if (ctx.path === "/two-factor/verify-totp" || ctx.path === "/two-factor/verify-backup-code") {
+        return { context: { body: { ...ctx.body, trustDevice: false } } };
+      }
+    })
+  },
   databaseHooks: {
-    session: { create: { before: async session => active(await kuttUser(session.userId)) } }
+    session: { create: { before: async (session, ctx) => {
+      if (!active(await kuttUser(session.userId))) return false;
+      // The 2FA plugin discards this session on enrolled password logins.
+      // Unenrolled users can only use it to set up an authenticator.
+      if (session.enrollmentOnly || passwordSignInPaths.has(ctx?.path)) {
+        return { data: { ...session, enrollmentOnly: true, expiresAt: new Date(
+          new Date(session.createdAt).getTime() + enrollmentLifetime
+        ) } };
+      }
+      return true;
+    } } }
   },
   plugins: [
     bearer(),
+    twoFactor({ twoFactorTable: "auth_two_factors" }),
     passkey({
       rpID: site.hostname, rpName: env.SITE_NAME, origin,
       schema: { passkey: { modelName: "auth_passkeys" } }

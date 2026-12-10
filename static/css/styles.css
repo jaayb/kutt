@@ -2425,3 +2425,10 @@ body:has(.signin-page) {
 .auth-methods button:disabled { opacity: 0.6; }
 .auth-error { margin: 0.45rem 0 0; color: #a9203c; font-size: 0.85rem; }
 .auth-error:empty { display: none; }
+
+.totp-flow > :is(p, form, div, details),
+.totp-flow form > .buttons-wrapper { margin-block: 0.7rem; }
+.totp-flow [hidden], .totp-flow [role="status"]:empty { display: none; }
+.totp-flow [data-totp-qr] { width: fit-content; margin: 0.65rem 0; padding: 0.5rem; background: white; }
+.totp-flow :is(code, pre) { overflow-wrap: anywhere; }
+.totp-flow pre { white-space: pre-wrap; }

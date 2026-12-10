@@ -1,0 +1,22 @@
+<div id="login-signup" class="totp-flow" data-totp-challenge>
+  <form method="post" data-totp-verification>
+    <div class="signin-field">
+      <label for="totp-login-code">Authenticator code</label>
+      <input id="totp-login-code" name="code" type="text" inputmode="numeric"
+        pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus>
+    </div>
+    <div class="buttons-wrapper"><button type="submit" class="primary">Verify and sign in</button></div>
+  </form>
+  <details>
+    <summary>Use a recovery code</summary>
+    <form method="post" data-totp-backup>
+      <div class="signin-field">
+        <label for="totp-backup-code">Recovery code</label>
+        <input id="totp-backup-code" name="code" type="text" autocomplete="off" required>
+      </div>
+      <div class="buttons-wrapper"><button type="submit" class="primary">Sign in with recovery code</button></div>
+    </form>
+  </details>
+  <p class="auth-error" data-totp-status role="status"></p>
+  <a href="/login">Back to sign in</a>
+</div>

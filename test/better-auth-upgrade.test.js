@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { test } = require("node:test");
 
-test("the auth upgrade keeps the existing password, API key, and link owner", { timeout: 30_000 }, async t => {
+test("the auth upgrade requires TOTP and preserves existing passwords, API keys and link owners", { timeout: 30_000 }, async t => {
   const directory = mkdtempSync(path.join(os.tmpdir(), "kutt-auth-upgrade-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const listener = net.createServer();
@@ -82,22 +82,83 @@ test("the auth upgrade keeps the existing password, API key, and link owner", { 
   assert.equal(slug.address, "legacy");
   assert.equal(slug.visit_count, 11);
 
-  for (const [password, expected] of [["incorrect-password", 401], ["existing-password", 200]]) {
-    const login = await fetch(origin + "/api/v2/auth/login", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "Legacy@example.com", password })
+  const { createOTP } = await import("@better-auth/utils/otp");
+  const { base32 } = await import("@better-auth/utils/base32");
+  const password = "existing-password";
+  const email = "Legacy@example.com";
+  const signIn = "/api/v2/auth/login";
+  function request(route, { body, cookie, html } = {}) {
+    return fetch(origin + route, {
+      redirect: "manual", method: body ? "POST" : "GET",
+      headers: {
+        Accept: html ? "text/html" : "application/json",
+        ...(cookie && { Cookie: cookie }),
+        ...(body && { "Content-Type": "application/json", Origin: origin })
+      },
+      ...(body && { body: JSON.stringify(body) })
     });
-    assert.equal(login.status, expected, logs);
-    if (expected === 200) {
-      const browserCookie = login.headers.getSetCookie().find(cookie => cookie.includes("kutt-auth.session_token")).split(";")[0];
-      const result = await fetch(origin + "/api/v2/links", { headers: { Cookie: browserCookie } });
-      assert.equal(result.status, 200);
-      assert.equal((await result.json()).data[0].id, slug.id);
-      const session = await fetch(origin + "/api/session/get-session", { headers: { Cookie: browserCookie } });
-      const data = await session.json();
-      assert.equal(data.user.email, "Legacy@example.com");
-      assert(!("legacyPassword" in data.user));
-      assert(!("password" in data.user));
-    }
   }
+  function signedCookie(response, name) {
+    return response.headers.getSetCookie().map(cookie => cookie.split(";")[0])
+      .find(cookie => cookie.startsWith("kutt-auth." + name + "=") && !cookie.endsWith("="));
+  }
+
+  assert.equal((await request(signIn, { body: { email, password: "incorrect-password" } })).status, 401);
+  const initial = await request(signIn, { body: { email, password } });
+  assert.deepEqual(await initial.json(), { twoFactorRequired: true, setupRequired: true }, logs);
+  const enrollment = signedCookie(initial, "session_token");
+  assert(enrollment);
+  assert.equal((await request("/api/v2/links", { cookie: enrollment })).status, 401);
+  assert.equal((await request("/api/session/passkey/generate-register-options", { cookie: enrollment })).status, 401);
+  assert.match(await (await request("/login?totp=setup", { cookie: enrollment, html: true })).text(), /Set up two-factor authentication/);
+
+  const enable = "/api/session/two-factor/enable";
+  const verify = "/api/session/two-factor/verify-totp";
+  const recover = "/api/session/two-factor/verify-backup-code";
+  const setup = await request(enable, { cookie: enrollment, body: { password } });
+  assert.equal(setup.status, 200, await setup.clone().text());
+  const { totpURI, backupCodes } = await setup.json();
+  const secret = new URL(totpURI).searchParams.get("secret");
+  const currentCode = () => createOTP(base32.decode(secret)).totp();
+  assert(backupCodes.length > 0);
+  assert.equal((await request(recover, { cookie: enrollment, body: { code: backupCodes[0] } })).status, 401);
+  const confirmation = await request(verify, { cookie: enrollment, body: { code: await currentCode() } });
+  assert.equal(confirmation.status, 200, await confirmation.clone().text());
+  const replacement = signedCookie(confirmation, "session_token");
+  assert(replacement);
+  assert.equal((await request("/api/v2/links", { cookie: replacement })).status, 401);
+  assert.equal((await request("/api/session/two-factor/disable", { cookie: replacement, body: { password } })).status, 404);
+
+  async function challenge() {
+    const response = await request(signIn, { body: { email, password } });
+    assert.deepEqual(await response.json(), { twoFactorRequired: true, setupRequired: false });
+    assert.equal(signedCookie(response, "session_token"), undefined);
+    const cookie = signedCookie(response, "two_factor");
+    assert(cookie);
+    return cookie;
+  }
+  const pending = await challenge();
+  assert.equal((await request("/api/v2/links", { cookie: pending })).status, 401);
+  const code = await currentCode();
+  const incorrect = code.replace(/^./, digit => digit === "0" ? "1" : "0");
+  assert.equal((await request(verify, { cookie: pending, body: { code: incorrect } })).status, 401);
+  const completed = await request(verify, { cookie: pending, body: { code, trustDevice: true } });
+  assert.equal(completed.status, 200, await completed.clone().text());
+  assert.equal(signedCookie(completed, "trust_device"), undefined);
+  const browserCookie = signedCookie(completed, "session_token");
+  const result = await request("/api/v2/links", { cookie: browserCookie });
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).data[0].id, slug.id);
+  const session = await request("/api/session/get-session", { cookie: browserCookie });
+  const data = await session.json();
+  assert.equal(data.user.email, "Legacy@example.com");
+  assert.equal(data.user.twoFactorEnabled, true);
+  assert(!("legacyPassword" in data.user));
+  assert(!("password" in data.user));
+  assert.match(await (await request("/settings", { cookie: browserCookie, html: true })).text(), /Your authenticator is enabled/);
+
+  const recovery = await request(recover, { cookie: await challenge(), body: { code: backupCodes[0] } });
+  assert.equal(recovery.status, 200, await recovery.clone().text());
+  assert(signedCookie(recovery, "session_token"));
+  assert.equal((await request(recover, { cookie: await challenge(), body: { code: backupCodes[0] } })).status, 401);
 });

@@ -9,6 +9,7 @@
   <div class="settings-columns settings-grid">
     {{> settings/default_link_domain}}
     {{> settings/passkeys}}
+    {{#unless disallow_login_form}}{{> settings/totp}}{{/unless}}
     <section class="settings-card">
       {{> settings/domain/index}}
     </section>
