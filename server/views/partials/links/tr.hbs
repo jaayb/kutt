@@ -3,9 +3,7 @@
     {{#if targetHref}}<a href="{{targetHref}}" target="_blank" rel="noopener noreferrer">
       {{target}}
     </a>{{else}}{{target}}{{/if}}
-    {{#if tagLinks.length}}
-      <div class="link-tags" aria-label="Link tags">{{#each tagLinks}}<a href="{{href}}">{{name}}</a>{{/each}}</div>
-    {{/if}}
+    {{> links/tag_pills}}
     {{#if description}}
       <p class="description">
         {{description}}

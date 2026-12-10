@@ -172,6 +172,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const page = await request(`/api/v2/links/${link.id}/stats`, { headers: { Accept: "text/html" } });
   const statsPage = await page.text();
   assert.match(statsPage, /Recent clicks/);
+  const statsHeading = statsPage.match(/<div class="report-heading stats-info">([\s\S]*?)<main id="stats">/)[1];
+  assert.match(statsHeading, /class="link-tags" aria-label="Link tags">\s*<a href="\/dashboard\/links\?tag&#x3D;post">post<\/a>/);
   assert.match(statsPage, /Top social referrers/);
   assert.match(statsPage, /Top UTM campaigns/);
   assert.match(statsPage, /San Francisco, CA, US/);

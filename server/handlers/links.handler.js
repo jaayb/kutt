@@ -694,7 +694,7 @@ async function stats(req, res) {
     return res.render("partials/click_stream", await recentClickPage(user.id, link, req.query, start));
   }
 
-  const [stats, recentData, breakdowns, conversions, geographicRows] = await Promise.all([
+  const [stats, recentData, breakdowns, conversions, geographicRows, tagLinks] = await Promise.all([
     query.visit.find({ link_id: link.id }, link.visit_count),
     owner ? (req.isHTML
       ? recentClickPage(user.id, link, req.query, start)
@@ -703,7 +703,8 @@ async function stats(req, res) {
     owner ? conversion.overview(user.id, { linkId: link.id }) : undefined,
     owner && req.isHTML ? clicks.locations(user.id, {
       linkId: link.id, visitor: "browser", range: { start }
-    }) : undefined
+    }) : undefined,
+    owner && req.isHTML ? catalog.attachTags([link]).then(([tagged]) => tagged.tagLinks) : undefined
   ]);
 
   if (!stats) {
@@ -713,6 +714,7 @@ async function stats(req, res) {
   if (req.isHTML) {
     res.render("partials/stats", {
       link: utils.sanitize.link_html(link),
+      tagLinks,
       stats,
       ...recentData,
       conversions,
