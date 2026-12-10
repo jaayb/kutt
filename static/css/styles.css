@@ -2393,6 +2393,7 @@ body:has(.signin-page) {
 
 .totp-flow > :is(p, form, div, details),
 .totp-flow form > .buttons-wrapper { margin-block: 0.7rem; }
+.signin-page #login-signup.totp-flow .buttons-wrapper { margin-top: 0.75rem; }
 .totp-flow [hidden], .totp-flow [role="status"]:empty { display: none; }
 .totp-flow [data-totp-qr] { width: fit-content; margin: 0.65rem 0; padding: 0.5rem; background: white; }
 .totp-flow :is(code, pre) { overflow-wrap: anywhere; }
