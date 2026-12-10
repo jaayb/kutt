@@ -1,0 +1,61 @@
+{{> header}}
+<main class="management-page settings-page">
+  <div class="report-heading">
+    <div><h1>Domain settings</h1><p class="settings-account">{{domain.address}}</p></div>
+    <div class="link-page-actions">
+      <a class="report-action" href="/admin/domains">All domains</a>
+      <a class="report-action" href="/admin/domains/help">Help</a>
+    </div>
+  </div>
+  {{#if domain.banned}}<p role="status">This domain is banned. Its short links are blocked.</p>{{/if}}
+  <div class="settings-columns settings-grid">
+    <section class="settings-card">
+      <h2>Redirects</h2>
+      <form class="domain-settings-form" method="post" action="{{path}}">
+        <label>Homepage redirect
+          <input name="homepage" type="url" value="{{domain.homepage}}" placeholder="https://example.com/">
+        </label>
+        <p>Applies when visitors open the short domain itself.</p>
+        <label>Missing-link redirect
+          <input name="missing_redirect" type="url" value="{{domain.missing_redirect}}" placeholder="https://example.com/link-not-found">
+        </label>
+        <p>Leave blank for Kutt’s 404 page, or use the homepage below.</p>
+        <label class="domain-settings-check">
+          <input type="checkbox" name="inherit_homepage" {{#if inheritHomepage}}checked{{/if}}>
+          Use the homepage for missing links
+        </label>
+        <button type="submit" class="primary" {{#if domain.banned}}disabled{{/if}}>Save redirects</button>
+        {{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
+        {{#if saved}}<p class="success" role="status">Redirects saved.</p>{{/if}}
+      </form>
+    </section>
+    <section class="settings-card">
+      <h2>DNS and HTTPS</h2>
+      {{#if record}}
+        <p>Point <strong>{{domain.address}}</strong> to <code>{{record.target}}</code> with a {{record.type}} record.</p>
+      {{else}}
+        <p>Ask your hosting administrator for the DNS target and ingress configuration for this domain.</p>
+      {{/if}}
+      <p>HTTPS and certificates are managed by your hosting ingress.</p>
+      <p><a class="report-action" href="{{path}}?check=1">Check DNS</a></p>
+      {{#if dns}}
+        <p role="status">{{dns.message}}</p>
+        {{#if dns.records}}
+          <ul class="domain-dns-records">{{#each dns.records}}<li>{{type}} <code>{{value}}</code></li>{{/each}}</ul>
+        {{/if}}
+      {{/if}}
+      {{#if connect}}
+        <form class="domain-settings-form" method="post" action="{{path}}/connect">
+          <label>DNS zone
+            <input name="zone" value="{{zone}}" placeholder="example.com" required>
+          </label>
+          <p>Your DNS provider will show the record and ask you to authorize it.</p>
+          <button type="submit" class="primary">Connect DNS automatically</button>
+        </form>
+      {{else}}
+        <p>Automatic DNS setup requires a configured Domain Connect template.</p>
+      {{/if}}
+    </section>
+  </div>
+</main>
+{{> footer}}

@@ -465,6 +465,32 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal(editExpiry.status, 200);
   const expiringStats = await (await request(linkStatsPath, htmlHeaders)).text();
   assert.match(expiringStats, /class="stats-header-actions">\s*<a class="report-action"[^>]+>All links<\/a>\s*<p class="stats-expiration">Expiration <time datetime="[\dTZ:.-]+">[\d: -]+ UTC<\/time>/);
+  const domainParams = { headers: { Accept: "text/html", Origin: "http://127.0.0.1:" + port } };
+  const addPage = await (await request("/admin/domains/new", domainParams)).text();
+  assert.match(addPage, /<h1>Add domain<\/h1>/);
+  assert.doesNotMatch(addPage, /name="banned"/);
+  const added = await request("/admin/domains/new", {
+    ...domainParams, body: { address: "go.fallback.example.org", homepage: "https://example.org/home" }
+  });
+  assert.equal(added.status, 303);
+  assert.match(added.headers.get("location"), /^\/admin\/domains\/[a-f0-9-]+$/);
+  assert.equal((await (await request("/api/v2/domains/admin", {
+    headers: { Accept: "text/html" }
+  })).text()).includes("Settings for go.example.com"), true);
+  const configPath = "/admin/domains/" + domain.id;
+  const domainSettings = await (await request(configPath, domainParams)).text();
+  assert.match(domainSettings, /name="inherit_homepage" checked/);
+  assert.match(domainSettings, /Missing-link redirect/);
+  assert.equal((await request(configPath, { ...domainParams,
+    headers: { ...domainParams.headers, Origin: "https://example.com" },
+    body: { homepage: "https://example.org/home" }
+  })).status, 403);
+  const saved = await request(configPath, { ...domainParams,
+    body: { homepage: "https://example.org/home", missing_redirect: "https://example.org/missing" } });
+  assert.equal(saved.status, 303);
+  assert.equal((await redirect({}, "/unknown-route")).location, "https://example.org/missing");
+  assert.equal((await redirect({}, "/unknown/route")).location, "https://example.org/missing");
+  assert.equal((await redirect({}, "/")).location, "https://example.org/home");
   const logout = await request("/logout");
   assert.equal(logout.status, 302);
   assert.equal(logout.headers.get("location"), "/login");

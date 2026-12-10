@@ -73,7 +73,7 @@ app.get("/:id", (req, res, next) => {
 }, asyncHandler(links.redirect));
 
 // 404 pages that don't exist
-app.get("*", renders.notFound);
+app.get("*", asyncHandler(links.redirectMissingPath), renders.notFound);
 
 // handle errors coming from above routes
 app.use(helpers.error);

@@ -1,0 +1,27 @@
+{{> header}}
+<main class="management-page settings-page">
+  <div class="report-heading">
+    <div><h1>Add domain</h1></div>
+    <div class="link-page-actions">
+      <a class="report-action" href="/admin/domains">All domains</a>
+      <a class="report-action" href="/admin/domains/help">Help</a>
+    </div>
+  </div>
+  <section class="settings-card domain-add-card">
+    <h2>Custom short domain</h2>
+    <p>Use a subdomain dedicated to short links, such as go.example.com.</p>
+    <form class="domain-settings-form" method="post" action="/admin/domains/new">
+      <label>Hostname
+        <input name="address" type="text" value="{{address}}" placeholder="go.example.com" required>
+      </label>
+      {{#if errors.address}}<p class="error">{{errors.address}}</p>{{/if}}
+      <label>Homepage redirect (optional)
+        <input name="homepage" type="url" value="{{homepage}}" placeholder="https://example.com/">
+      </label>
+      {{#if errors.homepage}}<p class="error">{{errors.homepage}}</p>{{/if}}
+      {{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
+      <button type="submit" class="primary">Add domain</button>
+    </form>
+  </section>
+</main>
+{{> footer}}

@@ -538,7 +538,7 @@ async function redirect(req, res, next) {
   // 3. When no link, if has domain redirect to domain's homepage
   // otherwise redirect to 404
   if (!link) {
-    return res.redirect(utils.isWebURL(domain?.homepage) && !domain.banned ? domain.homepage : "/404");
+    return redirectMissingLink(res, domain);
   }
 
   // 4. If link is banned, redirect to banned page.
@@ -546,7 +546,7 @@ async function redirect(req, res, next) {
     return res.redirect("/banned");
   }
 
-  if (!usableDestination(link)) return res.redirect("/404");
+  if (!usableDestination(link)) return redirectMissingLink(res, domain);
 
   // 5. If wants to see link info, then redirect
   const isRequestingInfo = /.*\+$/gi.test(req.params.id);
@@ -631,6 +631,22 @@ async function redirectProtected(req, res) {
   return res.status(200).send({ target });
 };
 
+function redirectMissingLink(res, domain) {
+  const target = domain?.missing_redirect ?? domain?.homepage;
+  return res.redirect(!domain?.banned && utils.isWebURL(target) ? target : "/404");
+}
+
+async function redirectMissingPath(req, res, next) {
+  if (req.path === "/api" || req.path.startsWith("/api/")) return next();
+  const host = utils.removeWww(req.headers.host);
+  if (host !== env.DEFAULT_DOMAIN) {
+    const domain = await query.domain.find({ address: host });
+    const target = domain?.missing_redirect ?? domain?.homepage;
+    if (!domain?.banned && utils.isWebURL(target)) return res.redirect(target);
+  }
+  return next();
+}
+
 async function redirectCustomDomainHomepage(req, res, next) {
   const host = utils.removeWww(req.headers.host);
   if (host === env.DEFAULT_DOMAIN) {
@@ -645,8 +661,9 @@ async function redirectCustomDomainHomepage(req, res, next) {
     utils.preservedURLs.includes(pathName)
   ) {
     const domain = await query.domain.find({ address: host });
-    if (utils.isWebURL(domain?.homepage) && !domain.banned) {
-      res.redirect(302, domain.homepage);
+    const target = pathName === "404" ? domain?.missing_redirect ?? domain?.homepage : domain?.homepage;
+    if (utils.isWebURL(target) && !domain.banned) {
+      res.redirect(302, target);
       return;
     }
   }
@@ -761,4 +778,5 @@ module.exports = {
   redirect,
   redirectProtected,
   redirectCustomDomainHomepage,
+  redirectMissingPath,
 }

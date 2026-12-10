@@ -1,4 +1,5 @@
 <td class="actions domains-actions">
+  <a class="domain-settings-link" href="/admin/domains/{{uuid}}" aria-label="Settings for {{address}}">Settings</a>
   {{#if banned}}
     <button class="action banned" disabled="true" data-tooltip="Banned">
       {{> icons/stop}}
@@ -6,6 +7,7 @@
   {{/if}}
   {{#unless banned}}
     <button 
+      aria-label="Ban {{address}}" title="Ban domain"
       class="action ban" 
       hx-on:click='openDialog("admin-table-dialog")' 
       hx-get="/confirm-domain-ban" 
@@ -17,6 +19,7 @@
     </button>
   {{/unless}}
   <button 
+    aria-label="Delete {{address}}" title="Delete domain"
     class="action delete" 
     hx-on:click='openDialog("admin-table-dialog")' 
     hx-get="/confirm-domain-delete-admin" 

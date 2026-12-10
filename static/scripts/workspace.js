@@ -45,6 +45,7 @@ function updateNavigation() {
     selected = current.searchParams.get("view") === "clicks" ? "/stats?view=clicks"
       : current.searchParams.has("id") ? linksPath : "/";
   }
+  if (selected.startsWith("/admin/domains/") && selected !== "/admin/domains/new") selected = "/admin/domains";
   if (selected === linksPath && current.hash === "#csv-import") selected += current.hash;
   for (const link of workspace.querySelectorAll("#workspace-nav a")) {
     if (link.getAttribute("href") === selected) link.setAttribute("aria-current", "page");

@@ -1,4 +1,6 @@
-const { Handler } = require("express");
+const { Resolver } = require("node:dns/promises");
+const { isIP } = require("node:net");
+const domainConnect = require("../utils/domain-connect");
 
 const { CustomError, sanitize } = require("../utils");
 const query = require("../queries");
@@ -203,7 +205,124 @@ async function ban(req, res) {
   return res.status(200).send({ message: "Banned domain successfully." });
 }
 
+async function addAdminPage(req, res) {
+  const address = req.body.address.toLowerCase();
+  const homepage = redirectUrl(req.body.homepage || "", address);
+  const domain = await query.domain.add({ address, homepage, user_id: req.user.id });
+  return res.redirect(303, detailsPath(domain));
+}
+
+function detailsPath(domain) {
+  return "/admin/domains/" + domain.uuid;
+}
+
+async function findDomain(req) {
+  if (!/^[a-f0-9-]{36}$/i.test(req.params.id)) return;
+  return query.domain.find({ uuid: req.params.id });
+}
+
+async function checkDns(address) {
+  if (!domainConnect.hostName.test(address)) return { message: "DNS checks require a hostname." };
+  const resolver = new Resolver({ timeout: 1500, tries: 1 });
+  const queries = [
+    ["CNAME", resolver.resolveCname(address)],
+    ["A", resolver.resolve4(address)],
+    ["AAAA", resolver.resolve6(address)]
+  ];
+  const results = await Promise.allSettled(queries.map(([, answer]) => answer));
+  const records = results.flatMap((result, index) => result.status === "fulfilled"
+    ? result.value.map(value => ({ type: queries[index][0], value })) : []);
+  const normalize = name => name.toLowerCase().replace(/\.$/, "");
+  const matches = records.some(({ type, value }) => type === "CNAME"
+    ? normalize(value) === normalize(env.SERVER_CNAME_ADDRESS)
+    : value === env.SERVER_IP_ADDRESS);
+  return {
+    records,
+    message: matches ? "DNS points to the configured target."
+      : records.length ? "DNS resolves. The configured target could not be confirmed."
+      : "No DNS records were returned by this resolver."
+  };
+}
+
+async function details(req, res) {
+  const domain = await findDomain(req);
+  if (!domain) return res.status(404).render("404", { title: "Domain not found" });
+  return renderDetails(req, res, domain);
+}
+
+async function renderDetails(req, res, domain, error) {
+  res.set({ "Cache-Control": "private, no-store", "Referrer-Policy": "same-origin" });
+  let connect;
+  try { connect = !domain.banned && domainConnect.config(); } catch { /* Manual setup remains available. */ }
+  const record = domainConnect.hostName.test(env.SERVER_CNAME_ADDRESS)
+    ? { type: "CNAME", target: env.SERVER_CNAME_ADDRESS }
+    : isIP(env.SERVER_IP_ADDRESS) ? { type: isIP(env.SERVER_IP_ADDRESS) === 6 ? "AAAA" : "A", target: env.SERVER_IP_ADDRESS } : null;
+  return res.render("domain_settings", {
+    title: "Domain settings", domain, path: detailsPath(domain), record, error,
+    inheritHomepage: domain.missing_redirect === null,
+    saved: req.query.saved === "1",
+    connect: Boolean(connect),
+    zone: domain.address.split(".").slice(1).join("."),
+    dns: req.query.check === "1" ? await checkDns(domain.address) : null
+  });
+}
+
+function redirectUrl(value, address) {
+  if (typeof value !== "string") throw new CustomError("Enter a valid redirect URL.", 400);
+  const input = value.trim();
+  if (!input) return "";
+  if (input.length > 2040 || !utils.isWebURL(input)) throw new CustomError("Use a full HTTP or HTTPS URL.", 400);
+  const url = new URL(input);
+  if (url.href.length > 2040 || url.username || url.password || utils.removeWww(url.hostname) === utils.removeWww(address)) {
+    throw new CustomError("Choose a redirect destination on a different hostname without credentials.", 400);
+  }
+  return url.href;
+}
+
+function domainForm(req, res, next) {
+  res.set("Referrer-Policy", "same-origin");
+  const origin = new URL(env.BETTER_AUTH_URL || utils.getSiteURL()).origin;
+  if (req.get("origin") !== origin) return res.sendStatus(403);
+  next();
+}
+
+async function saveSettings(req, res) {
+  const domain = await findDomain(req);
+  if (!domain || domain.banned) return res.sendStatus(404);
+  let homepage;
+  let missing_redirect;
+  try {
+    homepage = redirectUrl(req.body.homepage ?? "", domain.address);
+    missing_redirect = req.body.inherit_homepage === "on" ? null :
+      redirectUrl(req.body.missing_redirect ?? "", domain.address);
+  } catch (error) {
+    return renderDetails(req, res.status(400), {
+      ...domain,
+      homepage: typeof req.body.homepage === "string" ? req.body.homepage : "",
+      missing_redirect: req.body.inherit_homepage === "on" ? null :
+        typeof req.body.missing_redirect === "string" ? req.body.missing_redirect : ""
+    }, error.message);
+  }
+  const [saved] = await query.domain.update({ id: domain.id, banned: false }, { homepage, missing_redirect });
+  if (!saved) return res.sendStatus(404);
+  return res.redirect(303, detailsPath(domain) + "?saved=1");
+}
+
+async function connectDomain(req, res) {
+  const domain = await findDomain(req);
+  if (!domain || domain.banned) return res.sendStatus(404);
+  let settings;
+  try { settings = domainConnect.config(); } catch { return res.sendStatus(503); }
+  if (!settings) return res.sendStatus(503);
+  const zone = typeof req.body.zone === "string" ? req.body.zone.trim().toLowerCase() : "";
+  const origin = new URL(env.BETTER_AUTH_URL || utils.getSiteURL()).origin;
+  const url = domainConnect.applyUrl(settings, domain.address, zone, origin + detailsPath(domain) + "?check=1");
+  if (!url) throw new CustomError("Enter the DNS zone that contains this subdomain.", 400);
+  return res.redirect(303, url);
+}
+
 module.exports = {
+  details, domainForm, saveSettings, connectDomain, addAdminPage,
   add,
   addAdmin,
   ban,

@@ -90,6 +90,8 @@ function protected(req, res, next) {
 function adminTable(req, res, next) {
   res.locals.query = {
     anonymous: req.query.anonymous,
+    banned: req.query.banned,
+    owner: req.query.owner,
     domain: req.query.domain,
     domains: req.query.domains,
     links: req.query.links,

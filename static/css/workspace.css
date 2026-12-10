@@ -585,7 +585,9 @@
   letter-spacing: normal;
 }
 .admin-page #main-table-wrapper select.table-input { appearance: auto; }
-.admin-page #main-table-wrapper :is(.users-actions, .domains-actions) { min-width: 5.75rem; }
+.admin-page #main-table-wrapper .users-actions { min-width: 5.75rem; }
+.admin-page #main-table-wrapper .domains-actions { min-width: 9.25rem; }
+.admin-page .domain-settings-link { margin-inline-end: 0.35rem; font-weight: 650; }
 
 .workspace .settings-page { display: block; }
 .settings-account { color: var(--workspace-muted); margin: 0.35rem 0 0; overflow-wrap: anywhere; }
@@ -992,3 +994,28 @@
 .geography-map .maplibregl-popup-content { color: var(--workspace-ink); }
 .link-recent-heading { margin-top: 1.25rem; }
 #recent-link-clicks { margin-top: 0.65rem; }
+
+.domain-add-card { max-width: 42rem; }
+.settings-card .domain-settings-form {
+  display: grid;
+  gap: 0.7rem;
+  justify-items: start;
+}
+.domain-settings-form label { width: 100%; }
+.domain-settings-form p { margin: 0; color: var(--workspace-muted); font-size: 0.85rem; }
+.settings-card .domain-settings-form .domain-settings-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+}
+.settings-card .domain-settings-check input { width: 1rem; height: 1rem; }
+.domain-dns-records, .settings-card code { overflow-wrap: anywhere; }
+
+.admin-page #main-table-wrapper .domains-controls .filters > div { flex-wrap: wrap; }
+.admin-page #main-table-wrapper .domains-controls .table-input:not([type="hidden"]) { min-height: 2.4rem; }
+.admin-page #main-table-wrapper .domains-controls .domain-add-action {
+  background: var(--workspace-accent);
+  color: white;
+  white-space: nowrap;
+}

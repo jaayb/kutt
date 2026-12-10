@@ -7,6 +7,8 @@ const asyncHandler = require("../utils/asyncHandler");
 const locals = require("../handlers/locals.handler");
 const auth = require("../handlers/auth.handler");
 const env = require("../env");
+const domains = require("../handlers/domains.handler");
+const validators = require("../handlers/validators.handler");
 
 const router = Router();
 
@@ -69,6 +71,41 @@ router.get(
   asyncHandler(auth.admin),
   asyncHandler(locals.user),
   asyncHandler(renders.admin)
+);
+
+router.get("/admin/domains",
+  asyncHandler(auth.sessionPage), asyncHandler(auth.admin), asyncHandler(locals.user),
+  (req, res) => res.render("admin", { title: "Domains", showDomains: true })
+);
+router.get("/admin/domains/help",
+  asyncHandler(auth.sessionPage), asyncHandler(auth.admin), asyncHandler(locals.user),
+  (req, res) => res.render("domain_help", { title: "Domains help" })
+);
+router.get("/admin/domains/new",
+  asyncHandler(auth.sessionPage), asyncHandler(auth.admin), asyncHandler(locals.user),
+  (req, res) => res.set("Referrer-Policy", "same-origin").render("domain_add", { title: "Add domain" })
+);
+router.post("/admin/domains/new",
+  asyncHandler(auth.sessionPage), asyncHandler(auth.admin), asyncHandler(locals.user),
+  domains.domainForm, locals.viewTemplate("domain_add"), validators.addDomainAdmin,
+  (req, res, next) => {
+    res.locals.address = req.body.address;
+    res.locals.homepage = req.body.homepage;
+    next();
+  },
+  asyncHandler(helpers.verify), asyncHandler(domains.addAdminPage)
+);
+router.get("/admin/domains/:id",
+  asyncHandler(auth.sessionPage), asyncHandler(auth.admin), asyncHandler(locals.user),
+  helpers.rateLimit({ window: 60, limit: 30 }), asyncHandler(domains.details)
+);
+router.post("/admin/domains/:id",
+  asyncHandler(auth.sessionPage), asyncHandler(auth.admin), domains.domainForm,
+  asyncHandler(domains.saveSettings)
+);
+router.post("/admin/domains/:id/connect",
+  asyncHandler(auth.sessionPage), asyncHandler(auth.admin), domains.domainForm,
+  helpers.rateLimit({ window: 60, limit: 10 }), asyncHandler(domains.connectDomain)
 );
 
 router.get(

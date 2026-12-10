@@ -370,6 +370,29 @@ Use the recorded click ID and a stable event ID unique per link. An identical
 retry returns the original result. Reusing its event ID for a different click
 or event returns a conflict. Reports use the time the event was received.
 
+## Custom domain setup
+
+Open **Admin → Domains** to add a host or select an existing host for its
+redirect and DNS settings. Existing domains inherit the homepage redirect
+for missing links until you save a separate setting.
+
+Manual DNS setup uses the configured `SERVER_CNAME_ADDRESS` or
+`SERVER_IP_ADDRESS`. Configure the hostname and HTTPS certificate at your
+ingress separately. A proxied or flattened record may resolve even when a
+CNAME query does not expose the upstream target.
+
+Optional [Domain Connect](https://developers.cloudflare.com/dns/reference/domain-connect/)
+uses the provider's approval page to apply a CNAME for a short-link subdomain.
+Publish a template for a fixed CNAME pointing at `SERVER_CNAME_ADDRESS`,
+get it approved by your DNS provider, and publish the RSA public key under the
+template's `syncPubKeyDomain`. Configure `DOMAIN_CONNECT_SYNC_URL` with the
+approved provider's synchronous UI base URL, `DOMAIN_CONNECT_PROVIDER_ID` and
+`DOMAIN_CONNECT_SERVICE_ID` with the template IDs, `DOMAIN_CONNECT_KEY` with
+the public key's DNS label, and `DOMAIN_CONNECT_PRIVATE_KEY_FILE` with the
+private PEM file path. The button appears only with a complete configuration.
+Use the DNS check after authorization. Returning from a provider is not used
+as proof of DNS ownership or HTTPS readiness.
+
 ## Better Auth sign-in
 
 An upgrade preserves existing users, password hashes, roles, link ownership, and

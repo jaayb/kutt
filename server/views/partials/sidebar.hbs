@@ -15,6 +15,10 @@
       <a href="/dashboard/links#csv-import" title="Import CSV" aria-label="Import CSV"><span aria-hidden="true">{{> icons/plus}}</span><span class="workspace-label">Import CSV</span></a>
       <a href="/manage/links" title="Link organization" aria-label="Link organization"><span aria-hidden="true">{{> icons/cog}}</span><span class="workspace-label">Link organization</span></a>
       <a href="/stats?view=clicks" title="Click stream" aria-label="Click stream"><span aria-hidden="true">{{> icons/eye}}</span><span class="workspace-label">Click stream</span></a>
+      {{#if isAdmin}}
+        <a href="/admin/domains" title="Domains" aria-label="Domains"><span aria-hidden="true">{{> icons/cog}}</span><span class="workspace-label">Domains</span></a>
+        <a href="/admin/domains/new" title="Add domain" aria-label="Add domain"><span aria-hidden="true">{{> icons/plus}}</span><span class="workspace-label">Add domain</span></a>
+      {{/if}}
     </div>
     <div class="workspace-nav-group workspace-account">
       <a href="/settings" title="Settings" aria-label="Settings"><span aria-hidden="true">{{> icons/cog}}</span><span class="workspace-label">Settings</span></a>
