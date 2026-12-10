@@ -179,7 +179,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(statsPage, /San Francisco, CA, US/);
   assert.match(statsPage, /data-geography="[^"]*-122\.41942,37\.77493/);
   assert.match(statsPage, /data-geography="[^"]*-119\.591,36\.75/);
-  assert.doesNotMatch(statsPage, /data-geography-level/);
+  assert.doesNotMatch(statsPage, /data-geography-level|Country map|map-tooltip/);
   assert.match(statsPage, /<\/main>\s*<section class="geography-report"[\s\S]*?<\/section>\s*<section class="link-stat-card link-os-card"/);
   assert.equal(event.utm_source, "facebook");
   assert.equal(event.utm_medium, "organic_social");

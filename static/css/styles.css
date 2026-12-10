@@ -1911,41 +1911,6 @@ p.last-update {
   flex: 1 1 50%;
 }
 
-svg.map { width: 100%; }
-
-svg.map path {
-  fill: hsl(200, 15%, 92%);
-  stroke: #fff;
-  transition: all 0.1s ease-in-out;
-}
-
-svg.map path.color-1 { fill: hsl(261, 46%, 90%); }
-svg.map path.color-2 { fill: hsl(261, 46%, 86%); }
-svg.map path.color-3 { fill: hsl(261, 46%, 82%); }
-svg.map path.color-4 { fill: hsl(261, 46%, 76%); }
-svg.map path.color-5 { fill: hsl(261, 46%, 72%); }
-svg.map path.color-6 { fill: hsl(261, 46%, 68%); }
-svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
-
-#map-tooltip {
-  position: fixed;
-}
-
-#map-tooltip.visible::before,
-#map-tooltip.visible::after {
-  display: block !important;
-}
-
-#map-tooltip:before {
-  border-top-color: rgba(255, 255, 255, 0.95);
-}
-
-#map-tooltip:after {
-  box-shadow: 0 1em 2em -0.5em rgba(0, 0, 0, 0.15);
-  background: rgba(255, 255, 255, 0.95);
-  color: #333;
-}
-
 .stats-back-to-home {
   width: 100%;
   display: flex;

@@ -71,28 +71,6 @@
     <canvas class="os hidden" height="350" data-period="month" data-data="{{json stats.lastMonth.stats.os}}"></canvas>
     <canvas class="os hidden" height="350" data-period="year" data-data="{{json stats.lastYear.stats.os}}"></canvas>
   </section>
-  <details class="link-stat-card"{{#unless showClickStream}} open{{/unless}}>
-    <summary>Country map</summary>
-    <div id="map-tooltip"></div>
-    <svg
-      class="map"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-label="world map"
-      viewBox="{{map.viewBox}}"
-      data-day="{{json stats.lastDay.stats.country}}"
-      data-week="{{json stats.lastWeek.stats.country}}"
-      data-month="{{json stats.lastMonth.stats.country}}"
-      data-year="{{json stats.lastYear.stats.country}}"
-      onmouseout="mapTooltipHoverOut()"
-      onmousemove="mapTooltipHoverOver(event)"
-      onpointerdown="mapTooltipHoverOver(event)"
-      onpointerup="mapTooltipHoverOut()"
-    >
-      {{#each map.layers}}
-        <path data-id="{{id}}" aria-label="{{name}}" d="{{d}}"></path>
-      {{/each}}
-    </svg>
-  </details>
   {{#if showClickStream}}
     {{> attribution}}
     <div class="link-recent-heading">

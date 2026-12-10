@@ -5,7 +5,6 @@ const URL = require("node:url");
 const dns = require("node:dns");
 
 const validators = require("./validators.handler");
-const map = require("../utils/map.json");
 const mapLocations = require("../utils/map-locations");
 const { readClickPage, clickPager } = require("../utils/click-pagination");
 const transporter = require("../mail");
@@ -733,7 +732,6 @@ async function stats(req, res) {
         "/stats?" + new URLSearchParams({
           view: "clicks", link: uuid, dimension, value, visitor: "browser"
         })),
-      map,
     });
     return;
   }

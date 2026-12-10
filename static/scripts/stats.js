@@ -48,7 +48,6 @@ function changeStatsPeriod(event) {
   report.querySelectorAll(".stats-period [data-period], .link-os-card [data-period]").forEach(item => {
     item.classList.toggle("hidden", item.dataset.period !== period);
   });
-  feedMapData(period);
 }
 
 // beautify browser lables
@@ -375,60 +374,6 @@ function createOsChart() {
   });
 }
 
-// add data to the map
-function feedMapData(period) {
-  const map = document.querySelector("svg.map");
-  const paths = map.querySelectorAll("path");
-  if (!map || !paths || !paths.length) return;
-
-  let data = JSON.parse(map.dataset[period || "day"]);
-  if (!data) return;
-
-  let max = data.sort((a, b) => a.value > b.value ? -1 : 1)[0];
-
-  if (!max) max = { value: 1 }
-  
-  data = data.reduce((a, c) => ({ ...a, [c.name]: c.value }), {});
-  
-  for (let i = 0; i < paths.length; ++i) {
-    const id = paths[i].dataset.id;
-    const views = data[id] || 0;
-    paths[i].dataset.views = views;
-    const colorLevel = Math.ceil((views / max.value) * 6);  
-    const classList = paths[i].classList;
-    for (let j = 1; j < 7; j++) {
-      paths[i].classList.remove(`color-${j}`);
-    }
-    paths[i].classList.add(`color-${colorLevel}`)
-    paths[i].dataset.views = views;
-  }
-}
-
-// handle map tooltip hover
-function mapTooltipHoverOver() {
-  const tooltip = document.querySelector("#map-tooltip");
-  if (!tooltip) return;
-  if (!event.target.dataset.id) return mapTooltipHoverOut();
-  if (!tooltip.classList.contains("active")) {
-    tooltip.classList.add("visible");
-  }
-  tooltip.dataset.tooltip = `${event.target.ariaLabel}: ${event.target.dataset.views || 0}`;
-  const rect = event.target.getBoundingClientRect();
-  tooltip.style.top = rect.top + (rect.height / 2) + "px";
-  tooltip.style.left = rect.left + (rect.width / 2) + "px";
-  event.target.classList.add("active");
-}
-function mapTooltipHoverOut() {
-  const tooltip = document.querySelector("#map-tooltip");
-  const map = document.querySelector("svg.map");
-  const paths = map.querySelectorAll("path");
-  if (!tooltip || !map) return;
-  tooltip.classList.remove("visible");
-  for (let i = 0; i < paths.length; ++i) {
-    paths[i].classList.remove("active");
-  }
-}
-
 // create stats charts
 function createCharts() {
   if (!document.querySelector("#stats")) return;
@@ -440,5 +385,4 @@ function createCharts() {
   createBrowsersChart();
   createReferrersChart();
   createOsChart();
-  feedMapData();
 }
