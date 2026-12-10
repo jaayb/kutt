@@ -215,6 +215,11 @@ async function create(params) {
   
   return knex.transaction(async trx => {
     if (params.tags?.length && params.user_id) await catalog.lockTagOwner(trx, params.user_id);
+    if (params.domain_id) {
+      const domain = trx("domains").where({ id: params.domain_id, banned: false, user_id: params.user_id ?? null });
+      if (knex.isPostgres) domain.forShare();
+      if (!params.user_id || !await domain.first("id")) throw new CustomError("You can't use this domain.", 403);
+    }
     let [link] = await trx("links").insert({
       password: encryptedPassword,
       domain_id: params.domain_id || null,

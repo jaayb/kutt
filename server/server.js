@@ -3,8 +3,7 @@ const env = require("./env");
 const cookieParser = require("cookie-parser");
 const express = require("express");
 const helmet = require("helmet");
-const path = require("node:path");
-const hbs = require("hbs");
+const views = require("./views-engine");
 
 const helpers = require("./handlers/helpers.handler");
 const renders = require("./handlers/renders.handler");
@@ -51,11 +50,9 @@ app.use(locals.config);
 
 // template engine / serve html
 
+app.engine("hbs", views.render);
 app.set("view engine", "hbs");
-app.set("views", [
-  path.join(__dirname, "../custom/views"),
-  path.join(__dirname, "views"),
-]);
+app.set("views", views.viewDirs);
 utils.registerHandlebarsHelpers();
 
 // if is custom domain, redirect to the set homepage
@@ -69,7 +66,11 @@ app.use("/api/v2", routes.api);
 app.use("/api", routes.api);
 
 // finally, redirect the short link to the target
-app.get("/:id", asyncHandler(links.redirect));
+const protectedLinkLimit = helpers.rateLimit({ window: 60, limit: 10 });
+app.get("/:id", (req, res, next) => {
+  if (/^basic\s/i.test(req.get("Authorization") || "")) return protectedLinkLimit(req, res, next);
+  return next();
+}, asyncHandler(links.redirect));
 
 // 404 pages that don't exist
 app.get("*", renders.notFound);

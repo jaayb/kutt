@@ -103,11 +103,10 @@ async function importLinks(req, res) {
       for (const check of validators.createLink) await check.run(candidate);
       const validation = validationResult(candidate);
       if (!validation.isEmpty()) throw new utils.CustomError(validation.array()[0].msg, 400);
-      if (body.fetched_domain?.banned) throw new utils.CustomError("You can't use this domain.", 400);
       const folder = body.folderName && await catalog.folderByName(req.user.id, body.folderName);
       if (body.folderName && !folder) throw new utils.CustomError("Create the named folder before importing links into it.", 400);
-      const domainId = body.fetched_domain?.id ?? null;
-      item.shortUrl = utils.getShortURL(body.customurl, body.fetched_domain?.address).url;
+      const domainId = candidate.linkDomain?.id ?? null;
+      item.shortUrl = utils.getShortURL(body.customurl, candidate.linkDomain?.address).url;
       item.destination = body.target;
       if (seen.has(item.shortUrl)) {
         item.status = "duplicate";

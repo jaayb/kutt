@@ -4,7 +4,7 @@ const knex = require("../knex");
 const env = require("../env");
 
 async function find(match) {
-  if (match.address && env.REDIS_ENABLED) {
+  if (match.address && Object.keys(match).length === 1 && env.REDIS_ENABLED) {
     const cachedDomain = await redis.client.get(redis.key.domain(match.address));
     if (cachedDomain) return JSON.parse(cachedDomain);
   }
@@ -26,31 +26,33 @@ function get(match) {
 async function add(params) {
   params.address = params.address.toLowerCase();
 
-  const existingDomain = await knex("domains").where("address", params.address).first();
+  const { existingDomain, domain } = await knex.transaction(async trx => {
+    if (knex.isPostgres) await trx.raw("LOCK TABLE domains IN SHARE ROW EXCLUSIVE MODE");
+    else await trx("domains").whereNull("id").update({ banned: false });
 
-  let id = existingDomain?.id;
+    const existingDomain = await trx("domains").where("address", params.address).first();
+    if (params.user_id && (existingDomain?.user_id || existingDomain?.banned)) {
+      throw new utils.CustomError("You can't add this domain.", 409);
+    }
 
-  const newDomain = {
-    address: params.address,
-    homepage: params.homepage,
-    user_id: params.user_id,
-    banned: !!params.banned,
-    banned_by_id: params.banned_by_id
-  };
+    const data = {
+      address: params.address,
+      homepage: params.homepage,
+      user_id: params.user_id,
+      banned: !!params.banned,
+      banned_by_id: params.banned_by_id
+    };
 
-  if (id) {
-    await knex("domains").where("id", id).update({
-      ...newDomain,
-      updated_at: params.updated_at || utils.dateToUTC(new Date())
-    });
-  } else {
-    // Mysql and sqlite don't support returning but return the inserted id by default
-    const [createdDomain] = await knex("domains").insert(newDomain, "*");
-    id = typeof createdDomain === "number" ? createdDomain : createdDomain.id;
-  }
-
-  // Query domain instead of using returning as sqlite and mysql don't support it
-  const domain = await knex("domains").where("id", id).first();
+    if (existingDomain) {
+      await trx("domains").where("id", existingDomain.id).update({
+        ...data, updated_at: params.updated_at || utils.dateToUTC(new Date())
+      });
+    } else {
+      await trx("domains").insert(data);
+    }
+    const domain = await trx("domains").where("address", params.address).first();
+    return { existingDomain, domain };
+  });
 
   if (env.REDIS_ENABLED) {
     redis.remove.domain(existingDomain);

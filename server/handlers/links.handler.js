@@ -129,7 +129,7 @@ async function getAdmin(req, res) {
 };
 
 async function create(req, res) {
-  const { reuse, password, customurl, description, target, fetched_domain, expire_in } = req.body;
+  const { reuse, password, customurl, description, target, expire_in } = req.body;
   const duplicateId = req.body.duplicate_link_source;
   if (duplicateId) {
     if (!req.user || typeof duplicateId !== "string" || !/^[a-f0-9-]{36}$/i.test(duplicateId)) {
@@ -145,12 +145,12 @@ async function create(req, res) {
       throw new CustomError(error, 400);
     }
   }
-  const domain_id = fetched_domain ? fetched_domain.id : null;
+  const domain_id = req.linkDomain?.id ?? null;
   
   const targetDomain = utils.removeWww(URL.parse(target).hostname);
   
   const tasks = await Promise.all([
-    reuse && !duplicateId &&
+    reuse && req.user && !duplicateId &&
       query.link.find({
         target,
         user_id: req.user.id,
@@ -193,7 +193,7 @@ async function create(req, res) {
     user_id: req.user && req.user.id
   });
 
-  link.domain = fetched_domain?.address;
+  link.domain = req.linkDomain?.address;
   
   if (req.isHTML) {
     res.setHeader("HX-Trigger", "reloadMainTable");
@@ -537,13 +537,15 @@ async function redirect(req, res, next) {
   // 3. When no link, if has domain redirect to domain's homepage
   // otherwise redirect to 404
   if (!link) {
-    return res.redirect(domain?.homepage || "/404");
+    return res.redirect(utils.isWebURL(domain?.homepage) && !domain.banned ? domain.homepage : "/404");
   }
 
   // 4. If link is banned, redirect to banned page.
-  if (link.banned) {
+  if (link.banned || domain?.banned) {
     return res.redirect("/banned");
   }
+
+  if (!usableDestination(link)) return res.redirect("/404");
 
   // 5. If wants to see link info, then redirect
   const isRequestingInfo = /.*\+$/gi.test(req.params.id);
@@ -590,13 +592,20 @@ async function redirect(req, res, next) {
   return res.redirect(recordRedirect(req, link));
 };
 
+function usableDestination(link) {
+  return utils.isWebURL(link.target) && (!link.expire_in || utils.parseDatetime(link.expire_in) > new Date());
+}
+
 async function redirectProtected(req, res) {
   // 1. Get link
   const uuid = req.params.id;
   const link = await query.link.find({ uuid });
 
   // 2. Throw error if no link
-  if (!link || !link.password) {
+  const domain = link?.domain_id && await query.domain.find({ id: link.domain_id });
+  const host = utils.removeWww(req.hostname);
+  if (!link?.password || link.banned || !usableDestination(link) ||
+      (link.domain_id && (!domain || domain.banned || domain.address !== host))) {
     throw new CustomError("Couldn't find the link.", 400);
   }
 
@@ -635,7 +644,7 @@ async function redirectCustomDomainHomepage(req, res, next) {
     utils.preservedURLs.includes(pathName)
   ) {
     const domain = await query.domain.find({ address: host });
-    if (domain?.homepage) {
+    if (utils.isWebURL(domain?.homepage) && !domain.banned) {
       res.redirect(302, domain.homepage);
       return;
     }

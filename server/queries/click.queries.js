@@ -3,7 +3,12 @@ const { getShortURL } = require("../utils");
 const env = require("../env");
 const catalog = require("./catalog.queries");
 
+const locationDimensions = [
+  { column: "region", label: "Top states and regions" },
+  { column: "city", label: "Top cities" }
+];
 const dimensions = [
+  ...locationDimensions,
   { column: "referrer_host", label: "Top referrers" },
   { column: "social_referrer", label: "Top social referrers" },
   { column: "utm_source", label: "Top UTM sources" },
@@ -19,7 +24,7 @@ const overviewDimensions = [
   { column: "os", label: "Top operating systems" }
 ];
 const detailColumns = [
-  "clicked_at", "referrer", "referrer_host", "social_referrer", "country", "browser",
+  "clicked_at", "referrer", "referrer_host", "social_referrer", "country", "region", "city", "browser",
   "os", "method", "is_bot", "traffic_kind", "ip_address", "utm_source", "utm_medium",
   "utm_campaign", "utm_content", "utm_term"
 ];
@@ -57,6 +62,7 @@ function normalize(row) {
     ...row,
     clicked_at: timestamp,
     display_time: timestamp.slice(0, 16).replace("T", " "),
+    location: [row.city, row.region, row.country].filter(Boolean).join(", "),
     is_bot: Boolean(row.is_bot),
     trafficLabel: trafficLabels[row.traffic_kind || (row.is_bot ? "bot" : row.browser && row.browser !== "other" ? "browser" : "unknown")]
   };
@@ -72,14 +78,21 @@ async function recent(linkId) {
   return rows.map(normalize);
 }
 
+function locationLabel(column, table = "") {
+  if (column === "region") return knex.raw("concat_ws(', ', ??, ??)", [table + "region", table + "country"]);
+  if (column === "city") return knex.raw("concat_ws(', ', ??, ??, ??)", [table + "city", table + "region", table + "country"]);
+  return column;
+}
+
 async function ranked(request, reports) {
   return Promise.all(reports.map(async ({ column, label }) => {
+    const field = locationLabel(column);
     const rows = await request.clone()
       .whereNotNull(column)
-      .select(column + " as value")
+      .select({ value: field })
       .count("* as total")
-      .groupBy(column)
-      .orderBy([{ column: "total", order: "desc" }, { column, order: "asc" }])
+      .groupBy(field)
+      .orderBy([{ column: "total", order: "desc" }, { column: "value", order: "asc" }])
       .limit(10);
     return { column, label, rows: rows.map(row => ({ value: row.value, total: Number(row.total) })) };
   }));
@@ -101,7 +114,9 @@ function accountEvents(userId, { domainId, linkId, range, folderId, tag, dimensi
   if (linkId !== undefined) request.where("l.id", linkId);
   if (dimension && overviewDimensions.some(item => item.column === dimension)) {
     if (dimension === "referrer_host" && value === "(direct)") request.whereNull("c.referrer_host");
-    else request.where("c." + dimension, value);
+    else if (dimension === "city" || dimension === "region") {
+      request.whereNotNull("c." + dimension).whereRaw("? = ?", [locationLabel(dimension, "c."), value]);
+    } else request.where("c." + dimension, value);
   }
   if (visitor === "automated") request.whereIn(kindExpression(), ["bot", "preview"]);
   else if (visitor) request.where(kindExpression(), visitor);

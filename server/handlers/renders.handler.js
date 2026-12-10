@@ -277,12 +277,12 @@ async function clickStream(req, res) {
     async function* rows() {
       for await (const row of clicks.exportRows(userId, scope)) {
         yield [row.shortLink, row.clicked_at, row.referrer, row.country, row.browser, row.os, row.method,
-          row.trafficLabel, row.utm_source, row.utm_medium, row.utm_campaign, row.utm_content, row.utm_term];
+          row.trafficLabel, row.utm_source, row.utm_medium, row.utm_campaign, row.utm_content, row.utm_term, row.region, row.city];
       }
     }
     return sendCsv(res, "kutt-clicks.csv", [
       "Short link", "Time (UTC)", "Referrer", "Country", "Browser", "Operating system", "Method", "Visitor type",
-      "UTM source", "UTM medium", "UTM campaign", "UTM content", "UTM term"
+      "UTM source", "UTM medium", "UTM campaign", "UTM content", "UTM term", "State / region", "City"
     ], rows());
   }
   const page = req.query.page === undefined ? 1 : Number(req.query.page);

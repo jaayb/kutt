@@ -46,6 +46,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     CLICK_LOG_ENABLED: "true",
     DISALLOW_ANONYMOUS_LINKS: "true",
     CLICK_LOG_STORE_IP: "false",
+    CLICK_LOG_TRUST_CLOUDFLARE_LOCATION: "true",
     REDIS_ENABLED: "false",
     TRUST_PROXY: "false",
     ENABLE_RATE_LIMIT: "false",
@@ -136,7 +137,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     });
   }
   const click = await redirect({
-    "User-Agent": userAgent, Referer: "https://facebook.com/example?secret=abc#token", "CF-IPCountry": "US"
+    "User-Agent": userAgent, Referer: "https://facebook.com/example?secret=abc#token", "CF-IPCountry": "US",
+    "CF-Region-Code": "CA", "CF-IPCity": "San Francisco"
   });
   assert.deepEqual(click, { status: 302, location: target });
   const bot = await redirect({ "User-Agent": "facebookexternalhit/1.1" });
@@ -154,6 +156,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const event = stats.recentClicks.find(row => !row.is_bot);
   assert.equal(event.referrer, "https://facebook.com/example");
   assert.equal(event.country, "US");
+  assert.equal(event.region, "CA");
+  assert.equal(event.city, "San Francisco");
   assert.equal(event.browser, "chrome");
   assert.equal(event.ip_address, null);
   assert.ok(Date.parse(event.clicked_at));
@@ -163,6 +167,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(statsPage, /Recent clicks/);
   assert.match(statsPage, /Top social referrers/);
   assert.match(statsPage, /Top UTM campaigns/);
+  assert.match(statsPage, /San Francisco, CA, US/);
   assert.equal(event.utm_source, "facebook");
   assert.equal(event.utm_medium, "organic_social");
   assert.equal(event.utm_campaign, "example_articles");
@@ -214,6 +219,15 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(overviewHtml, /Browser-like<\/dt><dd><a [^>]+>1<\/a>/);
   assert.match(overviewHtml, /Link previews<\/dt><dd><a [^>]+>1<\/a>/);
   assert.match(overviewHtml, /Top countries/);
+  assert.match(overviewHtml, /Top states and regions/);
+  assert.match(overviewHtml, /San Francisco, CA, US/);
+  const cityStream = await request("/stats?view=clicks&dimension=city&value=San+Francisco%2C+CA%2C+US", {
+    headers: { Accept: "text/html" }
+  });
+  assert.equal(cityStream.status, 200, logs);
+  const cityHtml = await cityStream.text();
+  assert.equal((cityHtml.match(/<time datetime=/g) || []).length, 1);
+  assert.match(cityHtml, /San Francisco, CA, US/);
   assert(overviewHtml.indexOf("<h2>Click summary</h2>") < overviewHtml.indexOf("<h2>Tracked visits over time</h2>"));
   assert.match(overviewHtml, /id="workspace-nav"/);
   assert.match(overviewHtml, /go\.example\.com\/CaseSlug/);

@@ -19,10 +19,12 @@ module.exports = function({ data }) {
   const browser = getUseragentBrowser(agent);
   const os = getUseragentOS(agent);
   const referrer = data.referrer && removeWww(URL.parse(data.referrer).hostname);
-  const country = (data.country || geoip.lookup(data.ip)?.country)?.slice(0, 2).toUpperCase() || "Unknown";
+  const geo = geoip.lookup(data.ip);
+  const country = (data.country || geo?.country)?.slice(0, 2).toUpperCase() || "Unknown";
 
   if (env.CLICK_LOG_ENABLED && data.clickedAt) {
-    tasks.push(clicks.add(eventFor(data, browser, os, country, env.CLICK_LOG_STORE_IP)).catch(() => {
+    const matchingGeo = geo?.country === country ? geo : undefined;
+    tasks.push(clicks.add(eventFor(data, browser, os, country, env.CLICK_LOG_STORE_IP, matchingGeo)).catch(() => {
       console.error("Could not record click details.");
     }));
   }

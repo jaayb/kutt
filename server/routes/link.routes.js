@@ -134,6 +134,7 @@ router.post(
   "/:id/protected",
   locals.viewTemplate("partials/protected/form"),
   locals.protected,
+  helpers.rateLimit({ window: 60, limit: 10 }),
   validators.redirectProtected,
   asyncHandler(helpers.verify),
   asyncHandler(link.redirectProtected)

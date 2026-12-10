@@ -92,14 +92,12 @@ async function createAdminUser(req, res) {
   const salt = await bcrypt.genSalt(12);
   const password = await bcrypt.hash(req.body.password, salt);
 
-  const user = await query.user.add({
-    email: req.body.email, 
-    password, 
-    role: ROLES.ADMIN, 
-    verified: true 
+  const created = await query.user.bootstrapAdmin({
+    email: req.body.email, password, role: ROLES.ADMIN, verified: true
   });
+  if (!created) throw new CustomError("Can not create the admin user because a user already exists.", 400);
 
-  const account = await query.user.find({ email: user.email });
+  const account = await query.user.find({ email: req.body.email });
   const token = await authentication.verifiedSession(req, res, account);
   return sendLogin(req, res, token, 201);
 }
@@ -119,6 +117,7 @@ async function verify(req, res, next) {
   const user = await query.user.update(
     {
       verification_token: req.params.verificationToken,
+      verified: false,
       verification_expires: [">", utils.dateToUTC(new Date())]
     },
     {
@@ -303,19 +302,21 @@ async function changeEmail(req, res, next) {
     if (!foundUser) return next();
   
     const user = await query.user.update(
-      { id: foundUser.id },
+      { id: foundUser.id, change_email_token: changeEmailToken,
+        change_email_expires: [">", utils.dateToUTC(new Date())] },
       {
         change_email_token: null,
         change_email_expires: null,
         change_email_address: null,
         email: foundUser.change_email_address
-      }
+      },
+      { revokeIdentity: true }
     );
   
     if (user) {
-      await authentication.verifiedSession(req, res, user);
+      await authentication.logout(req, res);
+      req.user = undefined;
       res.locals.token_verified = true;
-      applyUser(req, res, user);
     }
   }
   return next();

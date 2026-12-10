@@ -295,6 +295,14 @@ Referrer query
 strings and fragments are discarded. Aggregate history predating this feature
 stays in the charts.
 
+The Dashboard and individual link reports show the top states or regions and
+cities when available. Click stream and its CSV export include those fields.
+Kutt derives this approximate location from the visitor IP without enabling IP
+storage. Historical clicks retain their original country-level detail.
+For an origin that only accepts traffic from a trusted Cloudflare path, enable
+Cloudflare's **Add visitor location headers** managed transform and set
+`CLICK_LOG_TRUST_CLOUDFLARE_LOCATION=true` to prefer its location fields.
+
 Dashboard and Click stream open on the last 30 days. Choose a calendar
 range, enter a day count or custom dates, or select All available in either
 view. Dates use UTC. Set `CLICK_LOG_RETENTION_DAYS` to a positive integer to

@@ -37,6 +37,10 @@ function recordRedirect(req, link, counted) {
     userAgent,
     ip: req.ip,
     country: req.get("CF-IPCountry"),
+    ...(env.CLICK_LOG_TRUST_CLOUDFLARE_LOCATION && {
+      region: cloudflareLocation(req.get("CF-Region-Code") || req.get("CF-Region")),
+      city: cloudflareLocation(req.get("CF-IPCity"))
+    }),
     referrer: req.get("Referer"),
     method: req.method,
     clickedAt: Date.now(),
@@ -91,14 +95,28 @@ function attribution(referrer, target) {
   return { referrer_host: hostname?.slice(0, 255) || null, social_referrer: social || null, ...utms };
 }
 
-function eventFor(data, browser, os, country, storeIp) {
+function cloudflareLocation(value) {
+  if (!value) return null;
+  const decoded = Buffer.from(value, "latin1").toString("utf8");
+  return decoded.includes("\uFFFD") ? value : decoded;
+}
+
+function locationValue(value) {
+  if (!value || typeof value !== "string") return null;
+  const name = value.trim().normalize("NFC").replace(/\s+/g, " ");
+  return /^[\p{L}\p{M}\p{N} .’'()\-]{1,100}$/u.test(name) ? name : null;
+}
+
+function eventFor(data, browser, os, country, storeIp, geo) {
   const referrer = referrerPath(data.referrer);
   return {
     link_id: data.link.id,
     clicked_at: data.clickedAt,
     referrer,
     ...attribution(referrer, data.link.target),
-    country: /^[A-Z]{2}$/.test(country) ? country : null,
+    country: /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null,
+    region: locationValue(data.region) || locationValue(geo?.region),
+    city: locationValue(data.city) || locationValue(geo?.city),
     browser,
     os,
     method: data.method,

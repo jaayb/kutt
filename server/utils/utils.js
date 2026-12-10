@@ -3,7 +3,7 @@ const { customAlphabet } = require("nanoid");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const fs = require("node:fs");
-const hbs = require("hbs");
+const { handlebars: hbs, registerPartials } = require("../views-engine");
 const ms = require("ms");
 
 const { ROLES } = require("../consts");
@@ -56,6 +56,11 @@ async function generateId(query, domain_id) {
 function addProtocol(url) {
   const hasProtocol = /^(\w+:|\/\/)/.test(url);
   return hasProtocol ? url : "http://" + url;
+}
+
+function isWebURL(value) {
+  if (typeof value !== "string" || !/^https?:\/\//i.test(value)) return false;
+  return URL.canParse(value);
 }
 
 function getSiteURL() {
@@ -280,6 +285,7 @@ const sanitize = {
       uuid: undefined,
       banned: !!link.banned,
       id: link.uuid,
+      targetHref: isWebURL(link.target) ? link.target : null,
       relative_created_at: getTimeAgo(timestamps.created_at),
       relative_expire_in: link.expire_in && ms(differenceInMilliseconds(parseDatetime(link.expire_in), new Date()), { long: true }),
       password: !!link.password,
@@ -294,6 +300,7 @@ const sanitize = {
       ...timestamps,
       domain: link.domain || env.DEFAULT_DOMAIN,
       id: link.uuid,
+      targetHref: isWebURL(link.target) ? link.target : null,
       relative_created_at: getTimeAgo(timestamps.created_at),
       relative_expire_in: link.expire_in && ms(differenceInMilliseconds(parseDatetime(link.expire_in), new Date()), { long: true }),
       password: !!link.password,
@@ -307,6 +314,7 @@ const sanitize = {
       ...user,
       ...timestamps,
       links_count: (user.links_count ?? 0).toLocaleString("en-US"),
+      targetHref: isWebURL(link.target) ? link.target : null,
       relative_created_at: getTimeAgo(timestamps.created_at),
       relative_updated_at: getTimeAgo(timestamps.updated_at),
     }
@@ -317,6 +325,7 @@ const sanitize = {
       ...domain,
       ...timestamps,
       links_count: (domain.links_count ?? 0).toLocaleString("en-US"),
+      targetHref: isWebURL(link.target) ? link.target : null,
       relative_created_at: getTimeAgo(timestamps.created_at),
       relative_updated_at: getTimeAgo(timestamps.updated_at),
     }
@@ -380,27 +389,22 @@ function registerHandlebarsHelpers() {
     return JSON.stringify(context);
   });
   
-  const blocks = {};
-
-  hbs.registerHelper("extend", function(name, context) {
-      let block = blocks[name];
-      if (!block) {
-          block = blocks[name] = [];
-      }
-      block.push(context.fn(this));
+  const blocksByRender = new WeakMap();
+  hbs.registerHelper("extend", function(name, options) {
+    const root = options.data.root;
+    let blocks = blocksByRender.get(root);
+    if (!blocks) {
+      blocks = new Map();
+      blocksByRender.set(root, blocks);
+    }
+    const contents = blocks.get(name) || [];
+    contents.push(options.fn(this));
+    blocks.set(name, contents);
   });
-
-  hbs.registerHelper("block", function(name) {
-      const val = (blocks[name] || []).join("\n");
-      blocks[name] = [];
-      return val;
+  hbs.registerHelper("block", function(name, options) {
+    return (blocksByRender.get(options.data.root)?.get(name) || []).join("\n");
   });
-  hbs.registerPartials(path.join(__dirname, "../views/partials"), function (err) {});
-  const customPartialsPath = path.join(__dirname, "../../custom/views/partials");
-  const customPartialsExist = fs.existsSync(customPartialsPath);
-  if (customPartialsExist) {
-    hbs.registerPartials(customPartialsPath, function (err) {});
-  }
+  registerPartials();
 }
 
 // grab custom styles file name from the custom/css folder
@@ -425,6 +429,7 @@ function getCustomCSSFileNames() {
 
 module.exports = {
   addProtocol,
+  isWebURL,
   customAddressRegex,
   customAlphabetRegex,
   CustomError,
