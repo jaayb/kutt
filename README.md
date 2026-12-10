@@ -297,11 +297,17 @@ stays in the charts.
 
 The Dashboard and individual link reports show the top states or regions and
 cities when available. Click stream and its CSV export include those fields.
-Kutt derives this approximate location from the visitor IP without enabling IP
-storage. Historical clicks retain their original country-level detail.
+The interactive map shows the top 200 mappable cities or regions for the report.
+A marker uses a city or region reference point from GeoNames or Natural Earth.
+Clicks that have country data alone remain in the country breakdown. Kutt
+derives location without enabling IP storage.
 For an origin that only accepts traffic from a trusted Cloudflare path, enable
 Cloudflare's **Add visitor location headers** managed transform and set
 `CLICK_LOG_TRUST_CLOUDFLARE_LOCATION=true` to prefer its location fields.
+If local traffic can reach the origin directly, set
+`CLICK_LOG_CLOUDFLARE_PROXY_IP` to the trusted upstream address that the ingress
+appends to the forwarded chain. Kutt checks the upstream and visitor IP before
+using Cloudflare's headers.
 
 Dashboard and Click stream open on the last 30 days. Choose a calendar
 range, enter a day count or custom dates, or select All available in either
@@ -314,7 +320,11 @@ is off by default. If you enable `CLICK_LOG_STORE_IP=true`, configure
 `TRUST_PROXY` for your network and ensure the app is reachable only through a
 trusted proxy before relying on recorded client addresses.
 
-Run the normal `npm run migrate` before starting the updated app. To run the
+Run the normal `npm run migrate` before starting the updated app. Build the local
+map assets with `npm run build:geography` when running outside Docker. The map
+uses self-hosted MapLibre and Natural Earth country outlines. City coordinates
+are provided by GeoNames via `cities.json` (CC BY 4.0). Region reference points
+are derived from Natural Earth Admin 1 v5.1.2 (public domain). To run the
 CSV and click-stream integration test, use `node --test test/short-links.test.js`.
 
 ## Organizing links and comparing traffic

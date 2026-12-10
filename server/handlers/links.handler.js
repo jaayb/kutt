@@ -6,6 +6,7 @@ const dns = require("node:dns");
 
 const validators = require("./validators.handler");
 const map = require("../utils/map.json");
+const mapLocations = require("../utils/map-locations");
 const transporter = require("../mail");
 const query = require("../queries");
 const clicks = require("../queries/click.queries");
@@ -673,11 +674,14 @@ async function stats(req, res) {
 
   const owner = req.user.id === link.user_id;
   if (owner) res.setHeader("Cache-Control", "private, no-store");
-  const [stats, recentClicks, breakdowns, conversions] = await Promise.all([
+  const [stats, recentClicks, breakdowns, conversions, geographicRows] = await Promise.all([
     query.visit.find({ link_id: link.id }, link.visit_count),
     owner ? clicks.recent(link.id) : undefined,
     owner ? clicks.breakdowns(link.id) : undefined,
-    owner ? conversion.overview(user.id, { linkId: link.id }) : undefined
+    owner ? conversion.overview(user.id, { linkId: link.id }) : undefined,
+    owner && req.isHTML ? clicks.locations(user.id, {
+      linkId: link.id, visitor: "browser", range: { start: Date.now() - 30 * 86400000 }
+    }) : undefined
   ]);
 
   if (!stats) {
@@ -701,6 +705,10 @@ async function stats(req, res) {
       })),
       clickStreamUrl: "/stats?" + new URLSearchParams({ view: "clicks", link: uuid }),
       showClickStream: owner,
+      geographicPoints: geographicRows && mapLocations(geographicRows, (dimension, value) =>
+        "/stats?" + new URLSearchParams({
+          view: "clicks", link: uuid, dimension, value, visitor: "browser"
+        })),
       map,
     });
     return;

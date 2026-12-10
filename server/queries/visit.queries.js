@@ -133,7 +133,7 @@ async function find(match, total) {
         },
         country: {
           ...period.country,
-          ...Object.entries(countries).reduce(
+          ...Object.entries(countries || {}).reduce(
             (obj, [country, count]) => ({
               ...obj,
               [country]: (period.country[country] || 0) + count
@@ -143,7 +143,7 @@ async function find(match, total) {
         },
         referrer: {
           ...period.referrer,
-          ...Object.entries(referrers).reduce(
+          ...Object.entries(referrers || {}).reduce(
             (obj, [referrer, count]) => ({
               ...obj,
               [referrer]: (period.referrer[referrer] || 0) + count

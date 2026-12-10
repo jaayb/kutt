@@ -1,0 +1,16 @@
+<section class="geography-report" aria-labelledby="geography-heading" data-geography="{{json geographicPoints}}">
+  <div class="geography-heading">
+    <div>
+      <h2 id="geography-heading">Click locations</h2>
+      <p>{{geographyPeriod}} Dots show approximate locations and scale by click count.</p>
+    </div>
+    <label>Group by
+      <select data-geography-level>
+        <option value="city">City</option>
+        <option value="region">State / region</option>
+      </select>
+    </label>
+  </div>
+  <div class="geography-map" aria-label="Interactive map of click locations" data-geography-map></div>
+  <p role="status" data-geography-status></p>
+</section>

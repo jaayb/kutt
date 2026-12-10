@@ -8,6 +8,7 @@
   "main": "./server/server.js",
   "scripts": {
     "dev": "node --watch-path=./server --watch-path=./custom server/server.js",
+    "build:geography": "node scripts/build-geography.cjs",
     "build:auth-client": "esbuild browser/auth.js --bundle --minify --outfile=static/scripts/auth-client.bundle.js",
     "start": "node server/server.js --production",
     "migrate": "knex migrate:latest",
@@ -33,6 +34,7 @@
     "better-auth": "1.7.30",
     "better-sqlite3": "11.8.1",
     "bull": "4.16.5",
+    "cities.json": "1.1.67",
     "cookie-parser": "1.4.7",
     "cors": "2.8.5",
     "csv-parse": "7.0.3",
@@ -67,7 +69,10 @@
     "@types/nodemailer": "6.4.6",
     "@types/pg": "8.11.10",
     "esbuild": "0.28.2",
-    "redoc": "^2.5.2"
+    "maplibre-gl": "6.21.0",
+    "redoc": "^2.5.2",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
   },
   "overrides": {
     "body-parser": "1.20.9",

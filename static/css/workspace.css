@@ -289,6 +289,7 @@
 .click-short-link { min-width: 9.5rem; }
 .click-referrer { min-width: 9rem; }
 .click-utms { min-width: 10rem; }
+.click-report .stats-info > div { max-width: 100%; }
 .click-report .stats-info p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .click-report .stats-info h1 + a { display: inline-block; margin-top: 0.35rem; overflow-wrap: anywhere; }
 .click-report #stats { margin: 0; box-shadow: none; }
@@ -297,7 +298,7 @@
 .click-report .stats-columns-wrapper > div { min-width: 0; }
 .click-report .stats-period { min-width: 0; }
 .click-report .stats-period h2 { font-size: 1.125rem; }
-.click-report #stats canvas { margin: 0.8rem 0; }
+.click-report #stats canvas:not(.maplibregl-canvas) { margin: 0.8rem 0; max-width: 100%; }
 .click-report #stats canvas.visits:not(.hidden) { max-height: 19rem; }
 
 @media (max-width: 720px) {
@@ -958,3 +959,45 @@
 .click-stream-pager span { background: #f4f5f6; color: var(--workspace-muted); }
 .click-stream-pager a:hover { color: var(--workspace-accent); }
 .click-stream-pager svg { width: 0.9rem; height: 0.9rem; }
+
+.geography-report {
+  margin: 1.15rem 0;
+  padding: clamp(0.8rem, 2vw, 1.2rem);
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.65rem;
+  background: var(--workspace-paper);
+}
+.geography-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.85rem;
+}
+.geography-heading label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.geography-heading select {
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font: inherit;
+  appearance: auto;
+}
+.geography-map {
+  height: clamp(17rem, 43vw, 30rem);
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.5rem;
+  background: #eef4fc;
+}
+.geography-report p:empty,
+.geography-map[hidden] { display: none; }
+.geography-map .maplibregl-popup-content { color: var(--workspace-ink); }
+.stats-columns-wrapper .geography-report { margin-top: 0; }

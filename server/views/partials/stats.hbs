@@ -61,26 +61,31 @@
       <hr />
       <div class="stats-columns-wrapper">
         <div>
-          <h2>Countries.</h2>
-          <div id="map-tooltip"></div>
-          <svg 
-            class="map" 
-            xmlns="http://www.w3.org/2000/svg" 
-            aria-label="world map" 
-            viewBox="{{map.viewBox}}"
-            data-day="{{json stats.lastDay.stats.country}}"
-            data-week="{{json stats.lastWeek.stats.country}}"
-            data-month="{{json stats.lastMonth.stats.country}}"
-            data-year="{{json stats.lastYear.stats.country}}"
-            onmouseout="mapTooltipHoverOut()"
-            onmousemove="mapTooltipHoverOver(event)"
-            onpointerdown="mapTooltipHoverOver(event)"
-            onpointerup="mapTooltipHoverOut()"
-          >
-            {{#each map.layers}}
-              <path data-id="{{id}}" aria-label="{{name}}" d="{{d}}"></path>
-            {{/each}}
-          </svg>
+          {{#if showClickStream}}
+            {{> geography geographyPeriod="Browser-like redirects in the last 30 days."}}
+          {{/if}}
+          <details{{#unless showClickStream}} open{{/unless}}>
+            <summary>Country map</summary>
+            <div id="map-tooltip"></div>
+            <svg
+              class="map"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-label="world map"
+              viewBox="{{map.viewBox}}"
+              data-day="{{json stats.lastDay.stats.country}}"
+              data-week="{{json stats.lastWeek.stats.country}}"
+              data-month="{{json stats.lastMonth.stats.country}}"
+              data-year="{{json stats.lastYear.stats.country}}"
+              onmouseout="mapTooltipHoverOut()"
+              onmousemove="mapTooltipHoverOver(event)"
+              onpointerdown="mapTooltipHoverOver(event)"
+              onpointerup="mapTooltipHoverOut()"
+            >
+              {{#each map.layers}}
+                <path data-id="{{id}}" aria-label="{{name}}" d="{{d}}"></path>
+              {{/each}}
+            </svg>
+          </details>
         </div>
         <div>
           <h2>Operating systems.</h2>
@@ -92,5 +97,7 @@
       </div>
     </div>
   </main>
-  {{#if showClickStream}}{{> attribution}}{{> click_stream}}{{> conversions}}{{/if}}
+  {{#if showClickStream}}
+    {{> attribution}}{{> click_stream}}{{> conversions}}
+  {{/if}}
 {{/if}}

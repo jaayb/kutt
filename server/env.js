@@ -78,6 +78,7 @@ const spec = {
   CLICK_LOG_ENABLED: bool({ default: true }),
   CLICK_LOG_STORE_IP: bool({ default: false }),
   CLICK_LOG_TRUST_CLOUDFLARE_LOCATION: bool({ default: false }),
+  CLICK_LOG_CLOUDFLARE_PROXY_IP: str({ default: "" }),
   ENABLE_RATE_LIMIT: bool({ default: false }),
   REPORT_EMAIL: str({ default: "" }),
   CONTACT_EMAIL: str({ default: "" }),

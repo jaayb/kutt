@@ -175,6 +175,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(statsPage, /Top social referrers/);
   assert.match(statsPage, /Top UTM campaigns/);
   assert.match(statsPage, /San Francisco, CA, US/);
+  assert.match(statsPage, /data-geography="[^"]*-122\.41942,37\.77493/);
+  assert.match(statsPage, /data-geography="[^"]*-119\.591,36\.75/);
   assert.equal(event.utm_source, "facebook");
   assert.equal(event.utm_medium, "organic_social");
   assert.equal(event.utm_campaign, "example_articles");
@@ -228,6 +230,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(overviewHtml, /Top countries/);
   assert.match(overviewHtml, /Top states and regions/);
   assert.match(overviewHtml, /San Francisco, CA, US/);
+  assert.match(overviewHtml, /data-geography="[^"]*San Francisco, CA, US/);
+  assert.match(overviewHtml, /src="\/scripts\/geography-map\.mjs"/);
   const cityStream = await request("/stats?view=clicks&dimension=city&value=San+Francisco%2C+CA%2C+US", {
     headers: { Accept: "text/html" }
   });

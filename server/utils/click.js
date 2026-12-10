@@ -32,11 +32,14 @@ function recordRedirect(req, link, counted) {
     req.res.setHeader("Cache-Control", "no-store");
   }
 
+  const trustedProxy = env.CLICK_LOG_CLOUDFLARE_PROXY_IP;
+  const fromCloudflare = env.CLICK_LOG_TRUST_CLOUDFLARE_LOCATION && (!trustedProxy ||
+    (req.ips.at(-1) === trustedProxy && req.get("CF-Connecting-IP") === req.ip));
   require("../queues").visit.add({
     link,
     userAgent,
     ip: req.ip,
-    ...(env.CLICK_LOG_TRUST_CLOUDFLARE_LOCATION && {
+    ...(fromCloudflare && {
       country: req.get("CF-IPCountry"),
       region: cloudflareLocation(req.get("CF-Region-Code") || req.get("CF-Region")),
       city: cloudflareLocation(req.get("CF-IPCity"))

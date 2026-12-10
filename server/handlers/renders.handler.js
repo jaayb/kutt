@@ -2,6 +2,7 @@ const query = require("../queries");
 const clicks = require("../queries/click.queries");
 const catalog = require("../queries/catalog.queries");
 const conversion = require("../queries/conversion.queries");
+const mapLocations = require("../utils/map-locations");
 const { sendCsv } = require("../utils/csv-export");
 const utils = require("../utils");
 const { reportRange, dayMs } = require("../utils/report-range");
@@ -170,13 +171,14 @@ async function statsOverview(req, res) {
   const previous = range.start === undefined ? undefined : {
     start: range.start - (range.end - range.start), end: range.start
   };
-  const [data, historical, fields, conversions, previousTotal, changes] = await Promise.all([
+  const [data, historical, fields, conversions, previousTotal, changes, geographicRows] = await Promise.all([
     clicks.overview(userId, scope),
     query.visit.overview(userId, structurallyFiltered),
     reportFields(userId, filters),
     conversion.overview(userId, scope),
     previous && clicks.totals(userId, { ...scope, range: previous }),
-    previous && clicks.linkChanges(userId, scope, previous)
+    previous && clicks.linkChanges(userId, scope, previous),
+    clicks.locations(userId, scope)
   ]);
   const streamUrl = reportUrl(params, { view: "clicks" });
   const breakdowns = data.reports.map(report => ({
@@ -262,6 +264,8 @@ async function statsOverview(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("stats_overview", {
     ...fields, title: "Dashboard", breakdowns, trackedReports, streamUrl, activity, axisMax: 4 * step, axisStep: step, comparisons,
+    geographicPoints: mapLocations(geographicRows, (dimension, value) =>
+      reportUrl(params, { view: "clicks", dimension, value })),
     trafficTotals, conversions, showHistorical: !scope.dimension && !scope.visitor,
     lifetimeTotal: historical.lifetimeTotal, recentTotal: historical.recentTotal,
     startLabel: shortDate.format(first), endLabel: shortDate.format(range.end - dayMs),

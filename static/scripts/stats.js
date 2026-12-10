@@ -438,7 +438,8 @@ function mapTooltipHoverOut() {
 
 // create stats charts
 function createCharts() {
-  if (Chart === undefined) {
+  if (!document.querySelector("#stats")) return;
+  if (typeof Chart === "undefined") {
     setTimeout(function() { createCharts() }, 100);
     return;
   }

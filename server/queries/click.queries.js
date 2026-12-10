@@ -123,6 +123,19 @@ function accountEvents(userId, { domainId, linkId, range, folderId, tag, dimensi
   return catalog.scopeLinks(request, "l", { folderId, tag });
 }
 
+async function locations(userId, scope) {
+  const request = accountEvents(userId, scope).whereNotNull("c.country");
+  const rankedLocations = (columns, required) => request.clone().whereNotNull(required)
+    .select(columns).count("* as total").groupBy(columns)
+    .orderBy([{ column: "total", order: "desc" }, ...columns.map(column => ({ column, order: "asc" }))])
+    .limit(200);
+  const [cities, regions] = await Promise.all([
+    rankedLocations(["c.country", "c.region", "c.city"], "c.city"),
+    rankedLocations(["c.country", "c.region"], "c.region")
+  ]);
+  return { cities, regions };
+}
+
 async function overview(userId, scope) {
   const request = accountEvents(userId, scope);
   const [counts, reports, folders, tags] = await Promise.all([
@@ -197,4 +210,4 @@ async function removeExpired(now = Date.now()) {
   return knex("click_events").where("clicked_at", "<", now - retentionDays * 86_400_000).delete();
 }
 
-module.exports = { add, recent, breakdowns, overview, totals, linkChanges, stream, exportRows, dimensions: overviewDimensions, visitorTypes, retentionDays, removeExpired };
+module.exports = { add, recent, breakdowns, locations, overview, totals, linkChanges, stream, exportRows, dimensions: overviewDimensions, visitorTypes, retentionDays, removeExpired };
