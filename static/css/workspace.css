@@ -188,6 +188,7 @@
   flex-direction: column;
 }
 .dashboard-click-summary .overview-counts dd {
+  color: var(--workspace-accent);
   margin-top: auto;
   padding-top: 0.25rem;
 }
