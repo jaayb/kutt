@@ -8,6 +8,7 @@
   "main": "./server/server.js",
   "scripts": {
     "dev": "node --watch-path=./server --watch-path=./custom server/server.js",
+    "domain-connect:template": "node --env-file-if-exists=.env scripts/domain-connect-template.cjs",
     "build:geography": "node scripts/build-geography.cjs",
     "build:auth-client": "esbuild browser/auth.js --bundle --minify --outfile=static/scripts/auth-client.bundle.js",
     "start": "node server/server.js --production",
