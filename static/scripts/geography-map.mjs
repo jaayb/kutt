@@ -2,7 +2,16 @@ import { LngLatBounds, Map, NavigationControl, Popup, setWorkerUrl } from "/maps
 
 setWorkerUrl(new URL("/maps/maplibre-gl-worker.mjs", location.origin).href);
 
-function showGeography(report) {
+let basemapStyle;
+function loadBasemap() {
+  return basemapStyle ??= fetch("https://tiles.openfreemap.org/styles/positron", {
+    credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(3500)
+  }).then(response => response.ok ? response.json() : null)
+    .then(style => style?.version === 8 && Array.isArray(style.layers) && style.sources ? style : null)
+    .catch(() => null);
+}
+
+async function showGeography(report) {
   if (report.dataset.geographyInitialized) return;
   report.dataset.geographyInitialized = "true";
   const data = JSON.parse(report.dataset.geography);
@@ -11,22 +20,27 @@ function showGeography(report) {
   const group = data.city.features.length || !data.region.features.length ? "city" : "region";
   const locations = data[group];
   const points = locations.features;
+  const basemap = await loadBasemap();
+  if (!report.isConnected) return;
 
   let map;
   try {
     map = new Map({
       container,
-      zoom: 0.9,
-      center: [0, 18],
-      maxZoom: 8,
+      zoom: points.length === 1 ? (group === "city" ? 4 : 3) : 0.9,
+      center: points.length === 1 ? points[0].geometry.coordinates : [0, 18],
+      maxZoom: 12,
       scrollZoom: false,
       dragRotate: false,
       maxPitch: 0,
       renderWorldCopies: false,
+      transformRequest: url => ({ url, referrerPolicy: "no-referrer" }),
       style: {
+        ...basemap,
         version: 8,
         projection: { type: "mercator" },
         sources: {
+          ...basemap?.sources,
           countries: {
             type: "geojson", data: "/maps/countries.geojson", attribution: "Natural Earth"
           },
@@ -36,6 +50,7 @@ function showGeography(report) {
           { id: "ocean", type: "background", paint: { "background-color": "#eef4fc" } },
           { id: "land", type: "fill", source: "countries", paint: { "fill-color": "#d8e3ef" } },
           { id: "borders", type: "line", source: "countries", paint: { "line-color": "#ffffff", "line-width": 1 } },
+          ...(basemap?.layers.filter(layer => layer.type !== "background") || []),
           {
             id: "click-locations", type: "circle", source: "locations",
             paint: {
@@ -60,32 +75,28 @@ function showGeography(report) {
   const popup = new Popup({ closeButton: true, offset: 12 });
   const number = new Intl.NumberFormat();
 
-  map.once("load", () => {
-    if (!points.length) {
-      status.textContent = "No city or region locations to map for this date range.";
-    } else if (points.length === 1) {
-      map.jumpTo({ center: points[0].geometry.coordinates, zoom: group === "city" ? 4 : 3 });
-    } else {
-      const bounds = new LngLatBounds();
-      points.forEach(point => bounds.extend(point.geometry.coordinates));
-      if (bounds.getEast() - bounds.getWest() < 140) {
-        map.fitBounds(bounds, { padding: 44, maxZoom: 5, animate: false });
-      }
+  if (!points.length) {
+    status.textContent = "No city or region locations to map for this date range.";
+  } else if (points.length > 1) {
+    const bounds = new LngLatBounds();
+    points.forEach(point => bounds.extend(point.geometry.coordinates));
+    if (bounds.getEast() - bounds.getWest() < 140) {
+      map.fitBounds(bounds, { padding: 44, maxZoom: 5, animate: false });
     }
-    map.on("mouseenter", "click-locations", () => { map.getCanvas().style.cursor = "pointer"; });
-    map.on("mouseleave", "click-locations", () => { map.getCanvas().style.cursor = ""; });
-    map.on("click", "click-locations", event => {
-      const [point] = event.features;
-      const { label, count, href } = point.properties;
-      const content = document.createElement("div");
-      const title = document.createElement("strong");
-      title.textContent = label;
-      const link = document.createElement("a");
-      link.href = href;
-      link.textContent = number.format(count) + (count === 1 ? " click" : " clicks");
-      content.append(title, document.createElement("br"), link);
-      popup.setLngLat(point.geometry.coordinates).setDOMContent(content).addTo(map);
-    });
+  }
+  map.on("mouseenter", "click-locations", () => { map.getCanvas().style.cursor = "pointer"; });
+  map.on("mouseleave", "click-locations", () => { map.getCanvas().style.cursor = ""; });
+  map.on("click", "click-locations", event => {
+    const [point] = event.features;
+    const { label, count, href } = point.properties;
+    const content = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = label;
+    const link = document.createElement("a");
+    link.href = href;
+    link.textContent = number.format(count) + (count === 1 ? " click" : " clicks");
+    content.append(title, document.createElement("br"), link);
+    popup.setLngLat(point.geometry.coordinates).setDOMContent(content).addTo(map);
   });
 }
 

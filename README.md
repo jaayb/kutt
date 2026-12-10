@@ -322,7 +322,9 @@ trusted proxy before relying on recorded client addresses.
 
 Run the normal `npm run migrate` before starting the updated app. Build the local
 map assets with `npm run build:geography` when running outside Docker. The map
-uses self-hosted MapLibre and Natural Earth country outlines. City coordinates
+uses self-hosted MapLibre with the [OpenFreeMap Positron basemap](https://openfreemap.org/quick_start/).
+Only basemap requests go to OpenFreeMap, and the city click overlay stays on Kutt.
+Natural Earth country outlines remain available if the basemap is unavailable. City coordinates
 are provided by GeoNames via `cities.json` (CC BY 4.0). Region reference points
 are derived from Natural Earth Admin 1 v5.1.2 (public domain). To run the
 CSV and click-stream integration test, use `node --test test/short-links.test.js`.
