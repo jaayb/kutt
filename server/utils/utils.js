@@ -314,7 +314,6 @@ const sanitize = {
       ...user,
       ...timestamps,
       links_count: (user.links_count ?? 0).toLocaleString("en-US"),
-      targetHref: isWebURL(link.target) ? link.target : null,
       relative_created_at: getTimeAgo(timestamps.created_at),
       relative_updated_at: getTimeAgo(timestamps.updated_at),
     }
@@ -325,7 +324,6 @@ const sanitize = {
       ...domain,
       ...timestamps,
       links_count: (domain.links_count ?? 0).toLocaleString("en-US"),
-      targetHref: isWebURL(link.target) ? link.target : null,
       relative_created_at: getTimeAgo(timestamps.created_at),
       relative_updated_at: getTimeAgo(timestamps.updated_at),
     }

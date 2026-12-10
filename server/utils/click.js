@@ -36,8 +36,8 @@ function recordRedirect(req, link, counted) {
     link,
     userAgent,
     ip: req.ip,
-    country: req.get("CF-IPCountry"),
     ...(env.CLICK_LOG_TRUST_CLOUDFLARE_LOCATION && {
+      country: req.get("CF-IPCountry"),
       region: cloudflareLocation(req.get("CF-Region-Code") || req.get("CF-Region")),
       city: cloudflareLocation(req.get("CF-IPCity"))
     }),

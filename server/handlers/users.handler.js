@@ -132,11 +132,11 @@ async function ban(req, res) {
   const user = await query.user.find({ id });
 
   if (!user) {
-    throw new CustomError("No user has been found.", 400);
+    throw new utils.CustomError("No user has been found.", 400);
   }
 
   if (user.banned) {
-    throw new CustomError("User has been banned already.", 400);
+    throw new utils.CustomError("User has been banned already.", 400);
   }
 
   const tasks = [];
@@ -156,7 +156,7 @@ async function ban(req, res) {
 
   // 5. wait for all tasks to finish
   await Promise.all(tasks).catch((err) => {
-    throw new CustomError("Couldn't ban entries.");
+    throw new utils.CustomError("Couldn't ban entries.");
   });
 
   // 6. send response

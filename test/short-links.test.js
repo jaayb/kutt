@@ -109,6 +109,13 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal(domainResponse.status, 200);
   const domain = await domainResponse.json();
 
+  for (const table of ["users", "domains"]) {
+    const response = await request("/api/v2/" + table + "/admin", { headers: { Accept: "text/html" } });
+    assert.equal(response.status, 200, logs);
+    const html = await response.text();
+    assert.match(html, table === "users" ? /owner@example\.com/ : /go\.example\.com/);
+  }
+
   const preview = await (await request("/api/v2/links/import", { body: { csv } })).json();
   assert.deepEqual(preview.results.map(row => row.status), ["ready", "duplicate", "invalid"]);
   assert.equal((await (await request("/api/v2/links")).json()).total, 0);
