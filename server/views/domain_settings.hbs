@@ -8,9 +8,20 @@
     </div>
   </div>
   {{#if domain.banned}}<p role="status">This domain is banned. Its short links are blocked.</p>{{/if}}
+  {{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
   <div class="settings-columns settings-grid">
     <section class="settings-card">
-      <h2>Redirects</h2>
+      <h2>Hostname and redirects</h2>
+      <form class="domain-settings-form" method="post" action="{{path}}/hostname">
+        <label>Short-link hostname
+          <input name="address" value="{{domain.address}}" placeholder="go.example.com" required>
+        </label>
+        <p>Configure the new DNS and HTTPS route first. Short links move to the new hostname and their previous URLs may stop working.</p>
+        <button type="submit" class="primary" {{#if domain.banned}}disabled{{/if}}>Save hostname</button>
+        {{#if renamed}}<p class="success" role="status">Hostname saved.</p>{{/if}}
+      </form>
+      <hr>
+      <h3>Redirects</h3>
       <form class="domain-settings-form" method="post" action="{{path}}">
         <label>Homepage redirect
           <input name="homepage" type="url" value="{{domain.homepage}}" placeholder="https://example.com/">
@@ -25,7 +36,6 @@
           Use the homepage for missing links
         </label>
         <button type="submit" class="primary" {{#if domain.banned}}disabled{{/if}}>Save redirects</button>
-        {{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
         {{#if saved}}<p class="success" role="status">Redirects saved.</p>{{/if}}
       </form>
     </section>

@@ -261,6 +261,7 @@ async function renderDetails(req, res, domain, error) {
     title: "Domain settings", domain, path: detailsPath(domain), record, error,
     inheritHomepage: domain.missing_redirect === null,
     saved: req.query.saved === "1",
+    renamed: req.query.renamed === "1",
     connect: Boolean(connect),
     zone: domain.address.split(".").slice(1).join("."),
     dns: req.query.check === "1" ? await checkDns(domain.address) : null
@@ -308,6 +309,24 @@ async function saveSettings(req, res) {
   return res.redirect(303, detailsPath(domain) + "?saved=1");
 }
 
+async function renameDomain(req, res) {
+  const domain = await findDomain(req);
+  if (!domain || domain.banned) return res.sendStatus(404);
+  const address = typeof req.body.address === "string" && req.body.address.trim().toLowerCase().replace(/^www\./, "");
+  const instanceHost = new URL(env.BETTER_AUTH_URL || utils.getSiteURL()).hostname;
+  if (!address || !domainConnect.hostName.test(address) || address === instanceHost ||
+      address === new URL(utils.getSiteURL()).hostname) {
+    return renderDetails(req, res.status(400), domain, "Enter a valid custom hostname.");
+  }
+  try {
+    await query.domain.rename(domain.id, address);
+  } catch (error) {
+    if (!(error instanceof CustomError)) throw error;
+    return renderDetails(req, res.status(error.statusCode), domain, error.message);
+  }
+  return res.redirect(303, detailsPath(domain) + "?renamed=1");
+}
+
 async function connectDomain(req, res) {
   const domain = await findDomain(req);
   if (!domain || domain.banned) return res.sendStatus(404);
@@ -322,7 +341,7 @@ async function connectDomain(req, res) {
 }
 
 module.exports = {
-  details, domainForm, saveSettings, connectDomain, addAdminPage,
+  details, domainForm, saveSettings, connectDomain, addAdminPage, renameDomain,
   add,
   addAdmin,
   ban,

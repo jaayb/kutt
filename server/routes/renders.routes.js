@@ -103,6 +103,10 @@ router.post("/admin/domains/:id",
   asyncHandler(auth.sessionPage), asyncHandler(auth.admin), domains.domainForm,
   asyncHandler(domains.saveSettings)
 );
+router.post("/admin/domains/:id/hostname",
+  asyncHandler(auth.sessionPage), asyncHandler(auth.admin), domains.domainForm,
+  asyncHandler(domains.renameDomain)
+);
 router.post("/admin/domains/:id/connect",
   asyncHandler(auth.sessionPage), asyncHandler(auth.admin), domains.domainForm,
   helpers.rateLimit({ window: 60, limit: 10 }), asyncHandler(domains.connectDomain)

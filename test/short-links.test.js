@@ -491,6 +491,19 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal((await redirect({}, "/unknown-route")).location, "https://example.org/missing");
   assert.equal((await redirect({}, "/unknown/route")).location, "https://example.org/missing");
   assert.equal((await redirect({}, "/")).location, "https://example.org/home");
+  assert.match(domainSettings, /Short-link hostname/);
+  const duplicateHostname = await request(configPath + "/hostname", {
+    ...domainParams, body: { address: "go.fallback.example.org" }
+  });
+  assert.equal(duplicateHostname.status, 409);
+  const renamed = await request(configPath + "/hostname", {
+    ...domainParams, body: { address: "go.renamed.example.org" }
+  });
+  assert.equal(renamed.status, 303);
+  assert.equal(renamed.headers.get("location"), configPath + "?renamed=1");
+  assert.deepEqual(await redirect({ Host: "go.renamed.example.org" }), { status: 302, location: target });
+  const renamedLinks = await (await request("/api/v2/links")).json();
+  assert(renamedLinks.data.some(item => item.id === link.id && item.link.includes("go.renamed.example.org/CaseSlug")));
   const logout = await request("/logout");
   assert.equal(logout.status, 302);
   assert.equal(logout.headers.get("location"), "/login");

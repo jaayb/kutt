@@ -23,13 +23,41 @@ function get(match) {
   return knex("domains").where(match);
 }
 
+async function lockDomains(trx) {
+  if (knex.isPostgres) await trx.raw("LOCK TABLE domains IN SHARE ROW EXCLUSIVE MODE");
+  else await trx("domains").whereNull("id").update({ banned: false });
+}
+
+async function rename(id, address) {
+  const changed = await knex.transaction(async trx => {
+    await lockDomains(trx);
+    const domain = await trx("domains").where({ id, banned: false }).first();
+    if (!domain) throw new utils.CustomError("Domain not found.", 404);
+    if (domain.address === address) return;
+    if (await trx("domains").where({ address }).first("id")) {
+      throw new utils.CustomError("That hostname is already registered. Open its Settings to manage it.", 409);
+    }
+    if ([domain.homepage, domain.missing_redirect].some(value =>
+      utils.isWebURL(value) && utils.removeWww(new URL(value).hostname) === address
+    )) throw new utils.CustomError("Change the redirect that points to this hostname before renaming.", 400);
+    await trx("domains").where({ id }).update({ address, updated_at: utils.dateToUTC(new Date()) });
+    if (domain.user_id) {
+      await trx("users").where({ id: domain.user_id, default_link_domain: domain.address })
+        .update({ default_link_domain: address });
+    }
+    return domain;
+  });
+  if (changed && env.REDIS_ENABLED) {
+    const links = await knex("links").where({ domain_id: id }).select("address", "domain_id");
+    await Promise.all([redis.remove.domain(changed), redis.remove.domain({ address }), ...links.map(redis.remove.link)]);
+  }
+}
+
 async function add(params) {
   params.address = params.address.toLowerCase();
 
   const { existingDomain, domain } = await knex.transaction(async trx => {
-    if (knex.isPostgres) await trx.raw("LOCK TABLE domains IN SHARE ROW EXCLUSIVE MODE");
-    else await trx("domains").whereNull("id").update({ banned: false });
-
+    await lockDomains(trx);
     const existingDomain = await trx("domains").where("address", params.address).first();
     if (params.user_id && (existingDomain?.user_id || existingDomain?.banned)) {
       throw new utils.CustomError("You can't add this domain.", 409);
@@ -228,6 +256,7 @@ module.exports = {
   get,
   getAdmin,
   remove,
+  rename,
   totalAdmin,
   update,
 }
