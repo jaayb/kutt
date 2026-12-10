@@ -11,13 +11,19 @@
   <div class="report-heading stats-info">
     <div>
       <h1>Link statistics</h1>
-      <a href="{{link.link.url}}" title="Short link">
+      {{#if link.description}}<p class="stats-description">{{link.description}}</p>{{/if}}
+      <a class="stats-short-link" href="{{link.link.url}}" title="Short link">
         {{link.link.link}}
       </a>
       {{> links/tag_pills}}
       <p title="{{link.target}}">{{link.target}}</p>
     </div>
-    <a class="report-action" href="/dashboard/links">All links</a>
+    <div class="stats-header-actions">
+      <a class="report-action" href="/dashboard/links">All links</a>
+      {{#if expiration}}
+        <p class="stats-expiration">Expiration <time datetime="{{expiration}}">{{expirationText}}</time></p>
+      {{/if}}
+    </div>
   </div>
   <main id="stats">
     <div class="stats-head">

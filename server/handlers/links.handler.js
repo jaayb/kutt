@@ -711,7 +711,11 @@ async function stats(req, res) {
   }
 
   if (req.isHTML) {
+    const expires = link.expire_in && utils.parseDatetime(link.expire_in);
+    const expiration = Number.isFinite(expires?.getTime()) ? expires.toISOString() : undefined;
     res.render("partials/stats", {
+      expiration,
+      expirationText: expiration && expiration.slice(0, 16).replace("T", " ") + " UTC",
       link: utils.sanitize.link_html(link),
       tagLinks,
       stats,

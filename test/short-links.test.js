@@ -173,6 +173,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const statsPage = await page.text();
   assert.match(statsPage, /Recent clicks/);
   const statsHeading = statsPage.match(/<div class="report-heading stats-info">([\s\S]*?)<main id="stats">/)[1];
+  assert.match(statsHeading, /<p class="stats-description">A title, with a comma\nTags: post<\/p>\s*<a class="stats-short-link"/);
+  assert.doesNotMatch(statsHeading, /class="stats-expiration"/);
   assert.match(statsHeading, /class="link-tags" aria-label="Link tags">\s*<a href="\/dashboard\/links\?tag&#x3D;post">post<\/a>/);
   assert.match(statsPage, /Top social referrers/);
   assert.match(statsPage, /Top UTM campaigns/);
@@ -457,6 +459,12 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.doesNotMatch(recentHtml, /class="geography-report"/);
   assert.match(recentHtml, /aria-disabled="true" aria-label="Next page"/);
   assert.equal((await (await request(linkStatsPath)).json()).recentClicks.length, 27);
+  const editExpiry = await request("/api/v2/links/" + link.id, {
+    method: "PATCH", body: { expire_in: "2 days" }
+  });
+  assert.equal(editExpiry.status, 200);
+  const expiringStats = await (await request(linkStatsPath, htmlHeaders)).text();
+  assert.match(expiringStats, /class="stats-header-actions">\s*<a class="report-action"[^>]+>All links<\/a>\s*<p class="stats-expiration">Expiration <time datetime="[\dTZ:.-]+">[\d: -]+ UTC<\/time>/);
   const logout = await request("/logout");
   assert.equal(logout.status, 302);
   assert.equal(logout.headers.get("location"), "/login");

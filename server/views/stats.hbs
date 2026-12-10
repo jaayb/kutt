@@ -8,6 +8,11 @@
   hx-on::after-swap="
     if (event.detail.target !== this) return;
     formatDateHour('#stats .last-update-value');
+    const expires = this.querySelector('.stats-expiration time');
+    if (expires) expires.textContent = new Date(expires.dateTime).toLocaleString(undefined, {
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+    });
     createCharts();
     if (location.hash === '#recent-link-clicks') this.querySelector(location.hash)?.scrollIntoView();
   "

@@ -291,10 +291,18 @@
 .click-referrer { min-width: 9rem; }
 .click-utms { min-width: 10rem; }
 .click-report .stats-info > div { max-width: 100%; }
+.click-report .stats-info .stats-header-actions {
+  display: grid;
+  justify-items: end;
+  flex: 0 1 auto;
+  margin-inline-start: auto;
+  text-align: right;
+}
 .click-report .stats-info .link-tags { margin-top: 0.5rem; }
 .click-report .stats-info .link-tags a { overflow-wrap: anywhere; }
-.click-report .stats-info p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.click-report .stats-info h1 + a { display: inline-block; margin-top: 0.35rem; overflow-wrap: anywhere; }
+.click-report .stats-info p[title] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.click-report .stats-info .stats-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.click-report .stats-info .stats-short-link { display: inline-block; margin-top: 0.35rem; overflow-wrap: anywhere; }
 .click-report #stats { margin: 0; box-shadow: none; }
 .click-report .stats-head { flex-wrap: wrap; gap: 0.5rem; background: #eaf0f8; }
 .click-report .stats-head p { margin: 0; color: var(--workspace-ink); }
