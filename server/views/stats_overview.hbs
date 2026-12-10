@@ -40,7 +40,7 @@
   </section>
   {{> attribution breakdowns=trackedReports reportTitle="Tracked visit breakdown" reportDescription="Up to 10 entries per category for the selected date range."}}
   {{/if}}
-  {{> geography geographyPeriod="Selected date range."}}
+  {{> geography geographyPeriod="Selected date range." flatMap=true}}
   {{#if comparisons}}
     <section class="comparison-section">
       <h2>Compared with the previous period</h2>
