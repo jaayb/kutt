@@ -1,9 +1,5 @@
-<section class="click-stream{{#if pageSizes}} click-stream-paged{{/if}}">
+<section{{#if linkRecent}} id="recent-link-clicks" aria-label="Recent clicks"{{/if}} class="click-stream{{#if pageSizes}} click-stream-paged{{/if}}">
   {{#if pageSizes}}{{> click_stream_pager position="top"}}{{/if}}
-  {{#unless showLink}}
-    <h2>Recent clicks</h2>
-    <p>Up to 100 successful redirects from the last 30 days. Times are UTC. <a href="{{clickStreamUrl}}">Open click stream</a></p>
-  {{/unless}}
   {{#if recentClicks.length}}
     <div class="click-stream-table" tabindex="0" role="region" aria-label="Recent clicks">
       <table>

@@ -3,6 +3,7 @@ const clicks = require("../queries/click.queries");
 const catalog = require("../queries/catalog.queries");
 const conversion = require("../queries/conversion.queries");
 const mapLocations = require("../utils/map-locations");
+const { readClickPage, clickPager } = require("../utils/click-pagination");
 const { sendCsv } = require("../utils/csv-export");
 const utils = require("../utils");
 const { reportRange, dayMs } = require("../utils/report-range");
@@ -289,33 +290,29 @@ async function clickStream(req, res) {
       "UTM source", "UTM medium", "UTM campaign", "UTM content", "UTM term", "State / region", "City"
     ], rows());
   }
-  const page = req.query.page === undefined ? 1 : Number(req.query.page);
-  if (!Number.isInteger(page) || page < 1 || page > 10_000) throw new utils.CustomError("Choose a valid page.", 400);
-  const sizes = [10, 20, 50];
-  const pageSize = req.query.limit === undefined ? sizes[0] : Number(req.query.limit);
-  if (!sizes.includes(pageSize)) throw new utils.CustomError("Choose a valid page size.", 400);
+  const page = readClickPage(req.query);
   const [{ rows, hasNext }, fields] = await Promise.all([
-    clicks.stream(userId, scope, page, pageSize), reportFields(userId, filters)
+    clicks.stream(userId, scope, page.number, page.size), reportFields(userId, filters)
   ]);
-  const pageLink = (n, limit = pageSize) => reportUrl(params, { view: "clicks", page: n, limit });
+  const pageLink = (page, limit) => ({ href: reportUrl(params, { view: "clicks", page, limit }) });
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("clicks", {
     ...fields, title: "Click stream", recentClicks: rows, showLink: true,
     overviewUrl: "/?" + new URLSearchParams(params),
     exportUrl: reportUrl(params, { view: "clicks", export: "csv" }),
-    pageSize,
-    pageSizes: sizes.map(size => ({ size, selected: size === pageSize, href: pageLink(1, size) })),
-    previousUrl: page > 1 && pageLink(page - 1),
-    nextUrl: hasNext && page < 10_000 && pageLink(page + 1)
+    pageSize: page.size,
+    ...clickPager(page, hasNext, pageLink)
   });
 }
 
 async function stats(req, res) {
   if (req.query.view === "clicks") return clickStream(req, res);
   if (req.query.id === undefined) return statsOverview(req, res);
-  res.render("stats", {
-    title: "Stats"
-  });
+  const clickPage = readClickPage({ page: req.query.click_page, limit: req.query.click_limit });
+  const params = new URLSearchParams({ click_page: clickPage.number, click_limit: clickPage.size });
+  const id = typeof req.query.id === "string" ? req.query.id : "";
+  const statsUrl = "/api/links/" + encodeURIComponent(id) + "/stats?" + params;
+  res.render("stats", { title: "Stats", statsUrl });
 }
 
 async function banned(req, res) {

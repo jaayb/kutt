@@ -33,12 +33,15 @@ function recordRedirect(req, link, counted) {
   }
 
   const trustedProxy = env.CLICK_LOG_CLOUDFLARE_PROXY_IP;
+  const edgeIp = req.get("CF-Connecting-IP");
+  // Match the visitor adjacent to the trusted proxy, even when older hops
+  // precede it in the forwarded chain.
   const fromCloudflare = env.CLICK_LOG_TRUST_CLOUDFLARE_LOCATION && (!trustedProxy ||
-    (req.ips.at(-1) === trustedProxy && req.get("CF-Connecting-IP") === req.ip));
+    (isIP(edgeIp) && req.ips.at(-1) === trustedProxy && req.ips.at(-2) === edgeIp));
   require("../queues").visit.add({
     link,
     userAgent,
-    ip: req.ip,
+    ip: fromCloudflare && isIP(edgeIp) ? edgeIp : req.ip,
     ...(fromCloudflare && {
       country: req.get("CF-IPCountry"),
       region: cloudflareLocation(req.get("CF-Region-Code") || req.get("CF-Region")),

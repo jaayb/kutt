@@ -93,6 +93,12 @@
     </svg>
   </details>
   {{#if showClickStream}}
-    {{> attribution}}{{> click_stream}}{{> conversions}}
+    {{> attribution}}
+    <div class="link-recent-heading">
+      <h2>Recent clicks</h2>
+      <p>Recorded redirects from the last 30 days. Times are UTC. <a href="{{clickStreamUrl}}">Open click stream</a></p>
+    </div>
+    {{> click_stream}}
+    {{> conversions}}
   {{/if}}
 {{/if}}

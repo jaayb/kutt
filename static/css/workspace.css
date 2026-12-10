@@ -979,3 +979,5 @@
 .geography-report p:empty,
 .geography-map[hidden] { display: none; }
 .geography-map .maplibregl-popup-content { color: var(--workspace-ink); }
+.link-recent-heading { margin-top: 1.25rem; }
+#recent-link-clicks { margin-top: 0.65rem; }

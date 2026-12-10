@@ -2,14 +2,14 @@
 <section
   id="stats-section"
   class="section-container click-report"
-  hx-get="/api/links/{id}/stats"
+  hx-get="{{statsUrl}}"
   hx-swap="innerHTML"
   hx-trigger="load once"
-  hx-vals='js:{ id: getQueryParams().id || "" }' 
-  hx-ext="path-params"
   hx-on::after-swap="
+    if (event.detail.target !== this) return;
     formatDateHour('#stats .last-update-value');
     createCharts();
+    if (location.hash === '#recent-link-clicks') this.querySelector(location.hash)?.scrollIntoView();
   "
 >
   <div class="loading-stats">

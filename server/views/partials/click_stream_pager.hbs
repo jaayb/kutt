@@ -1,21 +1,22 @@
-<nav class="click-stream-pager" aria-label="Click stream pagination ({{position}})">
+<nav class="click-stream-pager" aria-label="{{#if linkRecent}}Recent clicks{{else}}Click stream{{/if}} pagination ({{position}})"
+  {{#if linkRecent}}hx-target="#recent-link-clicks" hx-swap="outerHTML show:none"{{/if}}>
   <div class="click-stream-page-sizes" aria-label="Rows per page" role="group">
     {{#each pageSizes}}
       {{#if selected}}
         <span aria-current="true" aria-label="{{size}} rows per page">{{size}}</span>
       {{else}}
-        <a href="{{href}}" aria-label="{{size}} rows per page">{{size}}</a>
+        <a href="{{href}}" {{#if partial}}hx-get="{{partial}}"{{/if}} aria-label="{{size}} rows per page">{{size}}</a>
       {{/if}}
     {{/each}}
   </div>
   <div class="click-stream-page-arrows">
-    {{#if previousUrl}}
-      <a href="{{previousUrl}}" rel="prev" aria-label="Previous page">{{> icons/chevron_left}}</a>
+    {{#if previousPage}}
+      <a href="{{previousPage.href}}"{{#if previousPage.partial}} hx-get="{{previousPage.partial}}"{{/if}} rel="prev" aria-label="Previous page">{{> icons/chevron_left}}</a>
     {{else}}
       <span role="link" aria-disabled="true" aria-label="Previous page">{{> icons/chevron_left}}</span>
     {{/if}}
-    {{#if nextUrl}}
-      <a href="{{nextUrl}}" rel="next" aria-label="Next page">{{> icons/chevron_right}}</a>
+    {{#if nextPage}}
+      <a href="{{nextPage.href}}"{{#if nextPage.partial}} hx-get="{{nextPage.partial}}"{{/if}} rel="next" aria-label="Next page">{{> icons/chevron_right}}</a>
     {{else}}
       <span role="link" aria-disabled="true" aria-label="Next page">{{> icons/chevron_right}}</span>
     {{/if}}

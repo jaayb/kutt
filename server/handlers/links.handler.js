@@ -7,6 +7,7 @@ const dns = require("node:dns");
 const validators = require("./validators.handler");
 const map = require("../utils/map.json");
 const mapLocations = require("../utils/map-locations");
+const { readClickPage, clickPager } = require("../utils/click-pagination");
 const transporter = require("../mail");
 const query = require("../queries");
 const clicks = require("../queries/click.queries");
@@ -654,6 +655,19 @@ async function redirectCustomDomainHomepage(req, res, next) {
   next();
 };
 
+async function recentClickPage(userId, link, parameters, start) {
+  const page = readClickPage({ page: parameters.click_page, limit: parameters.click_limit });
+  const { rows, hasNext } = await clicks.stream(userId, { linkId: link.id, range: { start } }, page.number, page.size);
+  const linkFor = (number, limit) => {
+    const params = new URLSearchParams({ click_page: number, click_limit: limit });
+    return {
+      href: "/stats?id=" + link.uuid + "&" + params + "#recent-link-clicks",
+      partial: "/api/links/" + link.uuid + "/stats?section=recent-clicks&" + params
+    };
+  };
+  return { recentClicks: rows, linkRecent: true, ...clickPager(page, hasNext, linkFor) };
+}
+
 async function stats(req, res) {
   const { user } = req;
   const uuid = req.params.id;
@@ -674,13 +688,21 @@ async function stats(req, res) {
 
   const owner = req.user.id === link.user_id;
   if (owner) res.setHeader("Cache-Control", "private, no-store");
-  const [stats, recentClicks, breakdowns, conversions, geographicRows] = await Promise.all([
+  const start = Date.now() - 30 * 86400000;
+  if (req.isHTML && req.query.section === "recent-clicks") {
+    if (!owner) return res.sendStatus(403);
+    return res.render("partials/click_stream", await recentClickPage(user.id, link, req.query, start));
+  }
+
+  const [stats, recentData, breakdowns, conversions, geographicRows] = await Promise.all([
     query.visit.find({ link_id: link.id }, link.visit_count),
-    owner ? clicks.recent(link.id) : undefined,
+    owner ? (req.isHTML
+      ? recentClickPage(user.id, link, req.query, start)
+      : clicks.recent(link.id).then(recentClicks => ({ recentClicks }))) : undefined,
     owner ? clicks.breakdowns(link.id) : undefined,
     owner ? conversion.overview(user.id, { linkId: link.id }) : undefined,
     owner && req.isHTML ? clicks.locations(user.id, {
-      linkId: link.id, visitor: "browser", range: { start: Date.now() - 30 * 86400000 }
+      linkId: link.id, visitor: "browser", range: { start }
     }) : undefined
   ]);
 
@@ -692,7 +714,7 @@ async function stats(req, res) {
     res.render("partials/stats", {
       link: utils.sanitize.link_html(link),
       stats,
-      recentClicks,
+      ...recentData,
       conversions,
       breakdowns: breakdowns?.map(group => ({
         ...group,
@@ -716,7 +738,7 @@ async function stats(req, res) {
 
   return res.status(200).send({
     ...stats,
-    ...(owner && { recentClicks, breakdowns }),
+    ...(owner && { ...recentData, breakdowns }),
     ...utils.sanitize.link(link)
   });
 };
