@@ -476,7 +476,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(added.headers.get("location"), /^\/admin\/domains\/[a-f0-9-]+$/);
   assert.equal((await (await request("/api/v2/domains/admin", {
     headers: { Accept: "text/html" }
-  })).text()).includes("Settings for go.example.com"), true);
+  })).text()).includes('class="button action edit"'), true);
   const configPath = "/admin/domains/" + domain.id;
   const domainSettings = await (await request(configPath, domainParams)).text();
   assert.match(domainSettings, /name="inherit_homepage" checked/);

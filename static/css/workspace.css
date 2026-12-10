@@ -586,8 +586,7 @@
 }
 .admin-page #main-table-wrapper select.table-input { appearance: auto; }
 .admin-page #main-table-wrapper .users-actions { min-width: 5.75rem; }
-.admin-page #main-table-wrapper .domains-actions { min-width: 9.25rem; }
-.admin-page .domain-settings-link { margin-inline-end: 0.35rem; font-weight: 650; }
+.admin-page #main-table-wrapper .domains-actions { min-width: 6.5rem; }
 
 .workspace .settings-page { display: block; }
 .settings-account { color: var(--workspace-muted); margin: 0.35rem 0 0; overflow-wrap: anywhere; }

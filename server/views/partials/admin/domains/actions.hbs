@@ -1,5 +1,7 @@
 <td class="actions domains-actions">
-  <a class="domain-settings-link" href="/admin/domains/{{uuid}}" aria-label="Settings for {{address}}">Settings</a>
+  <a class="button action edit" href="/admin/domains/{{uuid}}" aria-label="Edit {{address}}" title="Edit domain">
+    {{> icons/pencil}}
+  </a>
   {{#if banned}}
     <button class="action banned" disabled="true" data-tooltip="Banned">
       {{> icons/stop}}
