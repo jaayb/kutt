@@ -1,0 +1,31 @@
+<div class="dashboard-breakdowns">
+  {{#each dashboardCards}}
+    <section class="dashboard-breakdown" data-dashboard-tabs aria-labelledby="dashboard-card-{{id}}">
+      <h2 id="dashboard-card-{{id}}">{{title}}</h2>
+      <div data-dashboard-tablist hidden>
+        {{#each tabs}}
+          <button type="button" id="dashboard-tab-{{key}}" aria-controls="dashboard-panel-{{key}}">{{label}}</button>
+        {{/each}}
+      </div>
+      {{#each tabs}}
+        <section id="dashboard-panel-{{key}}" class="dashboard-breakdown-panel" data-dashboard-panel>
+          <h3>{{label}}</h3>
+          {{#each reports}}
+            <div class="dashboard-breakdown-report" aria-label="{{label}}">
+              <h4>{{metric}}</h4>
+              {{#if rows.length}}
+                <ul>
+                  {{#each rows}}
+                    <li>{{#if href}}<a href="{{href}}">{{value}}</a>{{else}}<span>{{value}}</span>{{/if}}<span>{{total}}</span></li>
+                  {{/each}}
+                </ul>
+              {{else}}
+                <p>No matching data in this range.</p>
+              {{/if}}
+            </div>
+          {{/each}}
+        </section>
+      {{/each}}
+    </section>
+  {{/each}}
+</div>

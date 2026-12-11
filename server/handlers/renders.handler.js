@@ -190,22 +190,22 @@ async function statsOverview(req, res) {
     }))
   }));
   breakdowns.unshift(
-    { label: "Top folders", rows: data.folders.map(row => ({
+    { column: "folder", label: "Top folders", rows: data.folders.map(row => ({
       ...row, href: reportUrl(params, { view: "clicks", folder: row.id })
     })) },
-    { label: "Top tags", rows: data.tags.map(row => ({
+    { column: "tag", label: "Top tags", rows: data.tags.map(row => ({
       ...row, href: reportUrl(params, { view: "clicks", tag: row.value })
     })) }
   );
   const trackedReports = [
-    { label: "Top links", rows: historical.topLinks.map(row => ({
+    { column: "link", label: "Top links", rows: historical.topLinks.map(row => ({
       ...row, href: reportUrl(params, { view: "clicks", link: row.linkUuid })
     })) },
     ...Object.entries({
       referrer: ["Top referrers", "referrer_host"], country: ["Top countries", "country"],
       browser: ["Top browsers", "browser"], os: ["Top operating systems", "os"]
     }).map(([key, [label, dimension]]) => ({
-      label,
+      column: dimension, label,
       rows: historical.stats[key].filter(row => row.value > 0).slice(0, 10).map(row => {
         const value = key === "country" && row.name.length === 2 ? row.name.toUpperCase() : row.name;
         return {
@@ -219,6 +219,26 @@ async function statsOverview(req, res) {
       })
     }))
   ];
+  const showHistorical = !scope.dimension && !scope.visitor;
+  const recordedByDimension = new Map(breakdowns.map(report => [report.column, report]));
+  const trackedByDimension = new Map(showHistorical ? trackedReports.map(report => [report.column, report]) : []);
+  const dashboardCards = [
+    ["links", "Link performance", [["link", "Short links"], ["folder", "Folders"], ["tag", "Tags"]]],
+    ["sources", "Traffic sources", [
+      ["referrer_host", "Referrers"], ["social_referrer", "Social"], ["utm_source", "UTM source"],
+      ["utm_medium", "Medium"], ["utm_campaign", "Campaign"], ["utm_content", "Content"], ["utm_term", "Term"]
+    ]],
+    ["locations", "Locations", [["country", "Countries"], ["region", "States and regions"], ["city", "Cities"]]],
+    ["technology", "Technology", [["browser", "Browsers"], ["os", "Operating systems"]]]
+  ].map(([id, title, tabs]) => ({
+    id, title, tabs: tabs.map(([key, label]) => ({
+      key, label,
+      reports: [
+        [trackedByDimension.get(key), "Tracked visits"],
+        [recordedByDimension.get(key), "Logged redirects"]
+      ].filter(([report]) => report).map(([report, metric]) => ({ ...report, metric }))
+    })).filter(tab => tab.reports.length)
+  }));
   const observed = [...historical.activity.keys()].sort();
   const first = range.start ?? (observed.length ? Date.parse(observed[0]) : range.end - dayMs);
   const estimatedDays = Math.max(1, Math.ceil((range.end - first) / dayMs));
@@ -264,10 +284,10 @@ async function statsOverview(req, res) {
   }));
   res.setHeader("Cache-Control", "private, no-store");
   return res.render("stats_overview", {
-    ...fields, title: "Dashboard", breakdowns, trackedReports, streamUrl, activity, axisMax: 4 * step, axisStep: step, comparisons,
+    ...fields, title: "Dashboard", dashboardCards, streamUrl, activity, axisMax: 4 * step, axisStep: step, comparisons,
     geographicPoints: mapLocations(geographicRows, (dimension, value) =>
       reportUrl(params, { view: "clicks", dimension, value })),
-    trafficTotals, conversions, showHistorical: !scope.dimension && !scope.visitor,
+    trafficTotals, conversions, showHistorical,
     lifetimeTotal: historical.lifetimeTotal, recentTotal: historical.recentTotal,
     startLabel: shortDate.format(first), endLabel: shortDate.format(range.end - dayMs),
     bucketDays: stepDays > 1 && stepDays,

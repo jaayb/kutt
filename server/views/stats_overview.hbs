@@ -38,8 +38,8 @@
       <p class="chart-reading" role="status"></p>
     </div>
   </section>
-  {{> attribution breakdowns=trackedReports reportTitle="Tracked visit breakdown" reportDescription="Up to 10 entries per category for the selected date range."}}
   {{/if}}
+  {{> dashboard_breakdowns}}
   {{> geography geographyPeriod="Selected date range."}}
   {{#if comparisons}}
     <section class="comparison-section">
@@ -59,7 +59,6 @@
       {{/if}}
     </section>
   {{/if}}
-  {{> attribution reportTitle="Recorded click breakdown" reportDescription="Select a referrer, UTM, country, browser, or operating system to see the matching redirects."}}
   {{> conversions}}
 </main>
 {{> footer}}
@@ -72,4 +71,7 @@
 {{/if}}
 
 {{#extend "stylesheets"}}<link rel="stylesheet" href="/maps/maplibre-gl.css">{{/extend}}
-{{#extend "scripts"}}<script type="module" src="/scripts/geography-map.mjs"></script>{{/extend}}
+{{#extend "scripts"}}
+  <script src="/scripts/dashboard-tabs.js" defer></script>
+  <script type="module" src="/scripts/geography-map.mjs"></script>
+{{/extend}}

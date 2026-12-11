@@ -1630,3 +1630,62 @@ a.activity-badge:hover, a.activity-title:hover { color: var(--workspace-accent);
   .admin-page #main-table-wrapper .domain-list-table .activity-row > .activity-badges { grid-column: 1; grid-row: 2; justify-content: flex-start; }
   .activity-row > :last-child { grid-column: 2; grid-row: 1; }
 }
+
+.dashboard-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.dashboard-breakdown {
+  min-width: 0;
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-card-radius);
+  background: var(--workspace-paper);
+}
+.dashboard-breakdown h2 { padding: 0.9rem 1rem 0.5rem; }
+.dashboard-breakdown [data-dashboard-tablist] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0 0.7rem;
+  border-bottom: 1px solid var(--workspace-border);
+}
+.dashboard-breakdown :is([data-dashboard-tablist], [data-dashboard-panel])[hidden],
+.dashboard-breakdown.has-tabs .dashboard-breakdown-panel h3 { display: none; }
+.dashboard-breakdown button[role="tab"] {
+  margin: 0;
+  padding: 0.55rem 0.4rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--workspace-muted);
+  box-shadow: none;
+  font-size: 0.85rem;
+  transform: none;
+}
+.dashboard-breakdown button[aria-selected="true"] {
+  border-bottom-color: var(--workspace-accent);
+  color: var(--workspace-accent);
+  font-weight: 650;
+}
+.dashboard-breakdown button[role="tab"]:hover { color: var(--workspace-accent); }
+.dashboard-breakdown-panel { min-height: 10rem; padding: 0.65rem 1rem 1rem; }
+.dashboard-breakdown-report + .dashboard-breakdown-report { margin-top: 0.85rem; }
+.dashboard-breakdown-report h4 { margin: 0.2rem 0; color: var(--workspace-muted); font-size: 0.8rem; }
+.dashboard-breakdown-report ul { margin: 0; padding: 0; list-style: none; }
+.dashboard-breakdown-report li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 0.7rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--workspace-border);
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-breakdown-report li:last-child { border-bottom: 0; }
+@media (max-width: 760px) {
+  .dashboard-breakdowns { grid-template-columns: minmax(0, 1fr); }
+}
