@@ -1,6 +1,7 @@
 const knex = require("../knex");
 const { CustomError } = require("../utils");
 
+const tagColors = ["gray", "blue", "green", "yellow", "red", "purple", "brown"];
 const utmFields = ["source", "medium", "campaign", "content", "term"];
 
 function normalizeTags(value) {
@@ -57,17 +58,24 @@ async function options(userId) {
 
 async function attachTags(links) {
   if (!links.length) return links;
-  const rows = await knex("link_tags").whereIn("link_id", links.map(link => link.id)).orderBy("name");
+  const rows = await knex("link_tags as t")
+    .join("links as l", "t.link_id", "l.id")
+    .leftJoin("saved_link_tags as saved", function () {
+      this.on("saved.user_id", "=", "l.user_id").andOn("saved.name", "=", "t.name");
+    })
+    .whereIn("t.link_id", links.map(link => link.id)).select("t.link_id", "t.name", "saved.color").orderBy("t.name");
   const byLink = new Map();
   for (const row of rows) {
     if (!byLink.has(row.link_id)) byLink.set(row.link_id, []);
-    byLink.get(row.link_id).push(row.name);
+    byLink.get(row.link_id).push(row);
   }
   return links.map(link => {
     const tags = byLink.get(link.id) || [];
     return {
-      ...link, tags,
-      tagLinks: tags.map(name => ({ name, href: "/dashboard/links?" + new URLSearchParams({ tag: name }) }))
+      ...link, tags: tags.map(tag => tag.name),
+      tagLinks: tags.map(({ name, color }) => ({
+        name, color: color || "gray", href: "/dashboard/links?" + new URLSearchParams({ tag: name })
+      }))
     };
   });
 }
@@ -81,10 +89,12 @@ function tagNames(userId) {
 async function tagUsage(userId) {
   const usage = knex("link_tags as t").join("links as l", "l.id", "t.link_id")
     .where("l.user_id", userId).select("t.name").count("* as total").groupBy("t.name").as("usage");
+  const saved = knex("saved_link_tags").where({ user_id: userId }).select("name", "color").as("saved");
   const rows = await knex.from(tagNames(userId).as("s"))
-    .leftJoin(usage, "s.name", "usage.name").select("s.name", "usage.total").orderBy("s.name");
+    .leftJoin(usage, "s.name", "usage.name").leftJoin(saved, "s.name", "saved.name")
+    .select("s.name", "usage.total", "saved.color").orderBy("s.name");
   return rows.map(row => ({
-    name: row.name, total: Number(row.total || 0), href: "/dashboard/links?" + new URLSearchParams({ tag: row.name })
+    name: row.name, color: row.color || "gray", total: Number(row.total || 0), href: "/dashboard/links?" + new URLSearchParams({ tag: row.name })
   }));
 }
 
@@ -111,7 +121,10 @@ function singleTag(value) {
   return tags[0];
 }
 
-async function saveTag(userId, { action, name, oldName }) {
+async function saveTag(userId, { action, name, oldName, color }) {
+  if (color !== undefined && !tagColors.includes(color)) {
+    throw new CustomError("Choose one of the available tag colors.", 400);
+  }
   const from = oldName === undefined ? undefined : singleTag(oldName);
   const to = action === "save" ? singleTag(name) : undefined;
   await knex.transaction(async trx => {
@@ -128,11 +141,10 @@ async function saveTag(userId, { action, name, oldName }) {
       await assignments().delete();
       await saved().delete();
     } else if (from) {
-      if (from === to) return;
-      await saved().update({ name: to });
-      await assignments().update({ name: to });
+      if (from !== to || color !== undefined) await saved().update({ name: to, ...(color !== undefined && { color }) });
+      if (from !== to) await assignments().update({ name: to });
     } else {
-      await trx("saved_link_tags").insert({ user_id: userId, name: to });
+      await trx("saved_link_tags").insert({ user_id: userId, name: to, ...(color !== undefined && { color }) });
     }
   });
 }
@@ -157,4 +169,4 @@ async function editFields(userId, link) {
   };
 }
 
-module.exports = { normalizeTags, folderFor, folderByName, foldersFor, filterTag, scopeLinks, options, tagNames, tagUsage, saveTag, attachTags, lockTagOwner, replaceTags, linkFields, editFields, utmFields };
+module.exports = { normalizeTags, folderFor, folderByName, foldersFor, filterTag, scopeLinks, options, tagNames, tagUsage, saveTag, attachTags, lockTagOwner, replaceTags, linkFields, editFields, tagColors, utmFields };

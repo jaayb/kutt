@@ -35,7 +35,7 @@
             {{#each entries}}
               <tr data-catalog-entry="{{name}}">
                 <th scope="row"><span class="catalog-name">
-                  <span class="catalog-icon">{{#ifEquals @root.kind "tag"}}{{> icons/tag}}{{else}}{{> icons/write}}{{/ifEquals}}</span>
+                  <span class="catalog-icon" {{#if color}}data-tag-color="{{color}}"{{/if}}>{{#ifEquals @root.kind "tag"}}{{> icons/tag}}{{else}}{{> icons/write}}{{/ifEquals}}</span>
                   <span>{{name}}</span>
                 </span></th>
                 <td>
@@ -70,7 +70,7 @@
     </div>
   </div>
 
-  {{> links/catalog_dialog dialogId="catalog-create"}}
+  {{> links/catalog_dialog dialogId="catalog-create" color="gray"}}
   {{#each entries}}
     {{> links/catalog_dialog dialogId=@index editing=true kind=../kind label=../label removePrompt=../removePrompt}}
   {{/each}}

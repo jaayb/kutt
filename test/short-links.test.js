@@ -176,7 +176,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const statsHeading = statsPage.match(/<div class="report-heading stats-info">([\s\S]*?)<main id="stats">/)[1];
   assert.match(statsHeading, /<p class="stats-description">A title, with a comma\nTags: post<\/p>\s*<a class="stats-short-link"/);
   assert.doesNotMatch(statsHeading, /class="stats-expiration"/);
-  assert.match(statsHeading, /class="link-tags" aria-label="Link tags">\s*<a href="\/dashboard\/links\?tag&#x3D;post">post<\/a>/);
+  assert.match(statsHeading, /class="link-tags" aria-label="Link tags">\s*<a href="\/dashboard\/links\?tag&#x3D;post" data-tag-color="gray">post<\/a>/);
   assert.match(statsPage, /Top social referrers/);
   assert.match(statsPage, /Top UTM campaigns/);
   assert.match(statsPage, /San Francisco, CA, US/);
@@ -389,7 +389,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   })).text();
   assert.match(clicksReport, /<td>Unclassified<\/td>/);
 
-  const savedTag = { kind: "tag", action: "save", name: " reusable " };
+  const savedTag = { kind: "tag", action: "save", name: " reusable ", color: "purple" };
   assert((await catalogAction(savedTag)).tags.some(tag => tag.name === "reusable"));
   assert((await (await request("/api/v2/links/tags")).json()).tags.includes("reusable"));
   assert.equal((await (await request("/api/v2/links?tag=reusable")).json()).total, 0);
@@ -399,6 +399,11 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal(assign.status, 200);
   assert.equal((await (await request("/api/v2/links?tag=reusable")).json()).total, 1);
   await catalogAction({ kind: "tag", action: "save", oldName: "Reusable", name: "renamed" });
+  const catalogHtml = await (await request("/manage/links/tags", { headers: { Accept: "text/html" } })).text();
+  assert.match(catalogHtml, /data-catalog-entry="renamed"[\s\S]*?data-tag-color="purple"/);
+  await catalogAction({ kind: "tag", action: "save", oldName: "renamed", name: "renamed", color: "green" });
+  const coloredLink = await (await request("/api/v2/links?tag=renamed")).json();
+  assert.equal(coloredLink.data[0].tagLinks.find(tag => tag.name === "renamed").color, "green");
   assert.equal((await (await request("/api/v2/links?tag=reusable")).json()).total, 0);
   assert.equal((await (await request("/api/v2/links?tag=renamed")).json()).total, 1);
   const unassign = await request("/api/v2/links/" + link.id, {

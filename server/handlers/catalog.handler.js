@@ -32,7 +32,7 @@ async function page(req, res) {
     entries = await knex("utm_presets").where({ user_id: userId }).orderBy("name");
   }
 
-  return res.render("catalog", { ...sections[kind], entries, kind });
+  return res.render("catalog", { ...sections[kind], entries, kind, tagColors: catalog.tagColors });
 }
 
 async function save(req, res) {
@@ -48,7 +48,7 @@ async function save(req, res) {
   const owned = () => knex(table).where({ user_id, id: id || 0 });
   try {
     if (kind === "tag") {
-      await catalog.saveTag(user_id, { action, name, oldName: req.body.oldName });
+      await catalog.saveTag(user_id, { action, name, oldName: req.body.oldName, color: req.body.color });
     } else if (action === "delete") {
       if (!await owned().delete()) throw new CustomError("Entry not found.", 404);
     } else {
@@ -71,7 +71,7 @@ async function save(req, res) {
       }
     }
   } catch (error) {
-    if (["23505", "SQLITE_CONSTRAINT_UNIQUE", "ER_DUP_ENTRY"].includes(error.code)) {
+    if (["23505", "SQLITE_CONSTRAINT_UNIQUE", "SQLITE_CONSTRAINT_PRIMARYKEY", "ER_DUP_ENTRY"].includes(error.code)) {
       throw new CustomError("An entry with that name already exists.", 409);
     }
     throw error;

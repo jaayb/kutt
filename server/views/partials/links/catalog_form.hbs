@@ -15,9 +15,20 @@
       <input type="text" name="name" value="{{name}}" autofocus maxlength="{{#ifEquals kind "tag"}}48{{else}}80{{/ifEquals}}" required>
     </label>
   {{/ifEquals}}
+    {{#ifEquals kind "tag"}}
+      <fieldset class="catalog-colors">
+        <legend>Color</legend>
+        {{#each @root.tagColors}}
+          <label data-tag-color="{{this}}">
+            <input type="radio" name="color" value="{{this}}" {{#ifEquals this ../color}}checked{{/ifEquals}}>
+            <span>{{this}}</span>
+          </label>
+        {{/each}}
+      </fieldset>
+    {{/ifEquals}}
     <div data-catalog-error aria-live="polite"></div>
   </div>
-  <div class="catalog-dialog-actions">
+  <div class="catalog-dialog-actions workspace-modal-actions">
     <button type="button" class="report-action" data-catalog-close>Cancel</button>
     <button type="submit" class="primary" name="action" value="save">{{#if editing}}Save changes{{else}}Create {{label}}{{/if}}</button>
     {{#if editing}}
