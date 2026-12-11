@@ -1,0 +1,38 @@
+<form class="catalog-form" hx-post="/api/links/catalog" hx-target="find [data-catalog-error]" hx-sync="this:drop">
+  <input type="hidden" name="kind" value="{{kind}}">
+  {{#if editing}}
+    {{#ifEquals kind "tag"}}
+      <input type="hidden" name="oldName" value="{{name}}">
+    {{else}}
+      <input type="hidden" name="id" value="{{id}}">
+    {{/ifEquals}}
+  {{/if}}
+  <div class="catalog-dialog-fields">
+  {{#ifEquals kind "preset"}}
+    {{> links/preset_fields}}
+  {{else}}
+    <label>Name
+      <input type="text" name="name" value="{{name}}" autofocus maxlength="{{#ifEquals kind "tag"}}48{{else}}80{{/ifEquals}}" required>
+    </label>
+  {{/ifEquals}}
+    {{#ifEquals kind "tag"}}
+      <fieldset class="catalog-colors">
+        <legend>Color</legend>
+        {{#each @root.tagColors}}
+          <label data-tag-color="{{this}}">
+            <input type="radio" name="color" value="{{this}}" {{#ifEquals this ../color}}checked{{/ifEquals}}>
+            <span>{{this}}</span>
+          </label>
+        {{/each}}
+      </fieldset>
+    {{/ifEquals}}
+    <div data-catalog-error aria-live="polite"></div>
+  </div>
+  <div class="catalog-dialog-actions workspace-modal-actions">
+    <button type="button" class="report-action" data-catalog-close>Cancel</button>
+    <button type="submit" class="primary" name="action" value="save">{{#if editing}}Save changes{{else}}Create {{label}}{{/if}}</button>
+    {{#if editing}}
+      <button type="submit" class="catalog-remove" name="action" value="delete" formnovalidate hx-confirm="{{removePrompt}}">Remove {{label}}</button>
+    {{/if}}
+  </div>
+</form>

@@ -24,28 +24,9 @@
   >
     {{> icons/qrcode}}
   </button>
-  <button 
-    class="action edit"
-    hx-trigger="click queue:none"
-    hx-ext="path-params"
-    hx-get="/admin/link/edit/{id}" 
-    hx-vals='{"id":"{{id}}"}'
-    hx-swap="beforeend"
-    hx-target="next tr.edit"
-    hx-indicator="next tr.edit"
-    hx-sync="this:drop"
-    hx-on::before-request="
-      const tr = event.detail.target;
-      tr.classList.add('show');
-      if (tr.querySelector('.content')) {
-        event.preventDefault();
-        tr.classList.remove('show');
-        tr.removeChild(tr.querySelector('.content'));
-      }
-    "
-  >
+  <a class="button action edit" href="/link/edit/{{id}}?from=admin" aria-label="Edit link" title="Edit link">
     {{> icons/pencil}}
-  </button>
+  </a>
   {{#unless banned}}
     <button 
       class="action ban" 

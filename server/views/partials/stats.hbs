@@ -2,20 +2,28 @@
   <div class="stats-error">
     <p>{{> icons/x}} {{error}}</p>
     <div class="stats-back-to-home">
-      <a class="back-to-home" href="/">
-        ← Back to homepage
+      <a class="back-to-home" href="/dashboard/links">
+        ← Back to links
       </a>
     </div>
   </div>
 {{else}}
-  <div class="stats-info">
-    <h2>
-      Stats for:
-      <a href="{{link.link.url}}" title="Short link">
+  <div class="report-heading stats-info">
+    <div>
+      <h1>Link statistics</h1>
+      {{#if link.description}}<p class="stats-description">{{link.description}}</p>{{/if}}
+      <a class="stats-short-link" href="{{link.link.url}}" title="Short link">
         {{link.link.link}}
       </a>
-    </h2>
-    <p>{{link.target}}</p>
+      {{> links/tag_pills}}
+      <p title="{{link.target}}">{{link.target}}</p>
+    </div>
+    <div class="stats-header-actions">
+      <a class="report-action" href="/dashboard/links">All links</a>
+      {{#if expiration}}
+        <p class="stats-expiration">Expiration <time datetime="{{expiration}}">{{expirationText}}</time></p>
+      {{/if}}
+    </div>
   </div>
   <main id="stats">
     <div class="stats-head">
@@ -57,44 +65,26 @@
           <canvas class="browsers hidden" height="350" data-period="year" data-data="{{json stats.lastYear.stats.browser}}"></canvas>
         </div>
       </div>
-      <hr />
-      <div class="stats-columns-wrapper">
-        <div>
-          <h2>Countries.</h2>
-          <div id="map-tooltip"></div>
-          <svg 
-            class="map" 
-            xmlns="http://www.w3.org/2000/svg" 
-            aria-label="world map" 
-            viewBox="{{map.viewBox}}"
-            data-day="{{json stats.lastDay.stats.country}}"
-            data-week="{{json stats.lastWeek.stats.country}}"
-            data-month="{{json stats.lastMonth.stats.country}}"
-            data-year="{{json stats.lastYear.stats.country}}"
-            onmouseout="mapTooltipHoverOut()"
-            onmousemove="mapTooltipHoverOver(event)"
-            onpointerdown="mapTooltipHoverOver(event)"
-            onpointerup="mapTooltipHoverOut()"
-          >
-            {{#each map.layers}}
-              <path data-id="{{id}}" aria-label="{{name}}" d="{{d}}"></path>
-            {{/each}}
-          </svg>
-        </div>
-        <div>
-          <h2>Operating systems.</h2>
-          <canvas class="os" height="350" data-period="day" data-data="{{json stats.lastDay.stats.os}}"></canvas>
-          <canvas class="os hidden" height="350" data-period="week" data-data="{{json stats.lastWeek.stats.os}}"></canvas>
-          <canvas class="os hidden" height="350" data-period="month" data-data="{{json stats.lastMonth.stats.os}}"></canvas>
-          <canvas class="os hidden" height="350" data-period="year" data-data="{{json stats.lastYear.stats.os}}"></canvas>
-        </div>
-      </div>
     </div>
   </main>
-
-  <div class="stats-back-to-home">
-    <a class="back-to-home" href="/">
-      ← Back to homepage
-    </a>
-  </div>
+  {{#if showClickStream}}
+    {{> geography geographyPeriod="Browser-like redirects in the last 30 days."}}
+  {{/if}}
+  <section class="link-stat-card link-os-card" aria-labelledby="link-os-heading">
+    <h2 id="link-os-heading">Operating systems</h2>
+    <canvas class="os" height="350" data-period="day" data-data="{{json stats.lastDay.stats.os}}"></canvas>
+    <canvas class="os hidden" height="350" data-period="week" data-data="{{json stats.lastWeek.stats.os}}"></canvas>
+    <canvas class="os hidden" height="350" data-period="month" data-data="{{json stats.lastMonth.stats.os}}"></canvas>
+    <canvas class="os hidden" height="350" data-period="year" data-data="{{json stats.lastYear.stats.os}}"></canvas>
+  </section>
+  {{#if showClickStream}}
+    {{> attribution}}
+    <div class="link-recent-heading">
+      <h2>Recent clicks</h2>
+      <p>Recorded redirects from the last 30 days. Times are UTC. <a href="{{clickStreamUrl}}">Open click stream</a></p>
+    </div>
+    <div class="click-stream-display-toolbar">{{> display_picker view="clicks"}}</div>
+    {{> click_stream}}
+    {{> conversions}}
+  {{/if}}
 {{/if}}

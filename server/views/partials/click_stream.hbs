@@ -1,0 +1,37 @@
+<section{{#if linkRecent}} id="recent-link-clicks" aria-label="Recent clicks"{{/if}} class="click-stream click-stream-paged">
+  <div class="activity-list-frame">
+    {{#if recentClicks.length}}
+      <ul class="activity-list" aria-label="{{#if linkRecent}}Recent clicks{{else}}Recorded redirects{{/if}}">
+        {{#each recentClicks}}
+          <li class="activity-row activity-row-display">
+            <div class="activity-identity">
+              {{#if ../showLink}}
+                <a class="activity-title" href="/stats?id={{linkUuid}}">{{shortLink}}</a>
+                <div class="activity-meta"><span data-display-field="referrer">{{#if referrer}}{{referrer}}{{else}}Direct / unavailable{{/if}}</span><time datetime="{{clicked_at}}" data-display-field="time">{{display_time}} UTC</time></div>
+              {{else}}
+                <strong class="activity-title" data-display-field="referrer">{{#if referrer}}{{referrer}}{{else}}Direct / unavailable{{/if}}</strong>
+                <div class="activity-meta"><time datetime="{{clicked_at}}" data-display-field="time">{{display_time}} UTC</time></div>
+              {{/if}}
+            </div>
+            <div class="activity-badges">
+              <span class="activity-badge" data-display-field="visitor">{{trafficLabel}}</span>
+              {{#if location}}<span class="activity-badge" data-display-field="location">{{location}}</span>{{/if}}
+              {{#if browser}}<span class="activity-badge" data-display-field="browser" hidden>Browser: {{browser}}</span>{{/if}}
+              {{#if os}}<span class="activity-badge" data-display-field="os" hidden>OS: {{os}}</span>{{/if}}
+              {{#if method}}<span class="activity-badge" data-display-field="method" hidden>Method: {{method}}</span>{{/if}}
+              {{#if ip_address}}<span class="activity-badge" data-display-field="ip" hidden>IP: {{ip_address}}</span>{{/if}}
+              {{#if utm_source}}<span class="activity-badge" data-display-field="utm" hidden>Source: {{utm_source}}</span>{{/if}}
+              {{#if utm_medium}}<span class="activity-badge" data-display-field="utm" hidden>Medium: {{utm_medium}}</span>{{/if}}
+              {{#if utm_campaign}}<span class="activity-badge" data-display-field="utm" hidden>Campaign: {{utm_campaign}}</span>{{/if}}
+              {{#if utm_content}}<span class="activity-badge" data-display-field="utm" hidden>Content: {{utm_content}}</span>{{/if}}
+              {{#if utm_term}}<span class="activity-badge" data-display-field="utm" hidden>Term: {{utm_term}}</span>{{/if}}
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <div class="links-list-empty"><strong>No matching clicks</strong><p>Recorded redirects appear here when they match this view.</p></div>
+    {{/if}}
+  </div>
+  {{> click_stream_pager}}
+</section>

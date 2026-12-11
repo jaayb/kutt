@@ -4,6 +4,7 @@ const utils = require("../utils");
 const redis = require("../redis");
 const knex = require("../knex");
 const env = require("../env");
+const catalog = require("./catalog.queries");
 
 const CustomError = utils.CustomError;
 
@@ -13,6 +14,8 @@ const selectable = [
   "links.banned",
   "links.created_at",
   "links.domain_id",
+  "links.folder_id",
+  "links.track_conversions",
   "links.updated_at",
   "links.password",
   "links.description",
@@ -67,6 +70,8 @@ async function total(match, params) {
   Object.entries(normalizedMatch).forEach(([key, value]) => {
     query.andWhere(key, ...(Array.isArray(value) ? value : [value]));
   });
+
+  catalog.scopeLinks(query, "links", params);
 
   if (params?.search) {
     query[knex.compatibleILIKE](
@@ -126,6 +131,9 @@ async function get(match, params) {
     .limit(params.limit)
     .orderBy("links.id", "desc");
   
+  catalog.scopeLinks(query, "links", params);
+  if (params.beforeId) query.where("links.id", "<", params.beforeId);
+
   if (params?.search) {
     query[knex.compatibleILIKE](
       knex.raw("concat_ws(' ', description, links.address, target, domains.address)"), 
@@ -205,28 +213,30 @@ async function create(params) {
     encryptedPassword = await bcrypt.hash(params.password, salt);
   }
   
-  let [link] = await knex(
-    "links"
-  ).insert(
-    {
+  return knex.transaction(async trx => {
+    if (params.tags?.length && params.user_id) await catalog.lockTagOwner(trx, params.user_id);
+    if (params.domain_id) {
+      const domain = trx("domains").where({ id: params.domain_id, banned: false, user_id: params.user_id ?? null });
+      if (knex.isPostgres) domain.forShare();
+      if (!params.user_id || !await domain.first("id")) throw new CustomError("You can't use this domain.", 403);
+    }
+    let [link] = await trx("links").insert({
       password: encryptedPassword,
       domain_id: params.domain_id || null,
+      folder_id: params.folder_id || null,
+      track_conversions: params.track_conversions ?? false,
       user_id: params.user_id || null,
       address: params.address,
       description: params.description || null,
       expire_in: params.expire_in || null,
       target: params.target
-    },
-    "*"
-  );
+    }, "*");
 
-  // mysql doesn't return the whole link, but rather the id number only
-  // so we need to fetch the link ourselves
-  if (typeof link === "number") {
-    link = await knex("links").where("id", link).first();
-  }
-
-  return link;
+    // MySQL returns the inserted ID.
+    if (typeof link === "number") link = await trx("links").where("id", link).first();
+    if (params.tags?.length && params.user_id) await catalog.replaceTags(trx, params.user_id, link.id, params.tags);
+    return { ...link, ...(params.tags && { tags: params.tags }) };
+  });
 }
 
 async function remove(match) {
@@ -261,7 +271,7 @@ async function batchRemove(match) {
   }
 }
 
-async function update(match, update) {
+async function update(match, update, tags) {
   if (update.password) {
     const salt = await bcrypt.genSalt(12);
     update.password = await bcrypt.hash(update.password, salt);
@@ -274,14 +284,15 @@ async function update(match, update) {
     links = await knex("links").select('*').where(match);
   }
   
-  await knex("links")
-    .where(match)
-    .update({ ...update, updated_at: utils.dateToUTC(new Date()) });
-
-  const updated_links = await knex("links")
-    .select(selectable)
-    .where(normalizeMatch(match))
-    .leftJoin("domains", "links.domain_id", "domains.id");
+  const updated_links = await knex.transaction(async trx => {
+    const owner = tags === undefined ? undefined : await trx("links").where(match).select("user_id").first();
+    if (owner?.user_id) await catalog.lockTagOwner(trx, owner.user_id);
+    await trx("links").where(match).update({ ...update, updated_at: utils.dateToUTC(new Date()) });
+    const rows = await trx("links").select(selectable).where(normalizeMatch(match))
+      .leftJoin("domains", "links.domain_id", "domains.id");
+    if (owner?.user_id && rows.length === 1) await catalog.replaceTags(trx, owner.user_id, rows[0].id, tags);
+    return rows;
+  });
     
   if (env.REDIS_ENABLED) {
     links.forEach(redis.remove.link);

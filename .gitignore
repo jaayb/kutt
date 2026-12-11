@@ -14,3 +14,5 @@ docs/api/static
 **/.DS_Store
 db/*
 !db/.gitkeep
+static/scripts/auth-client.bundle.js
+static/maps/

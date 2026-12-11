@@ -1,0 +1,54 @@
+<dialog id="link-qr-editor" class="workspace-modal catalog-dialog qr-editor" aria-labelledby="link-qr-title">
+  <header class="catalog-dialog-heading workspace-modal-heading">
+    <h2 id="link-qr-title">QR code</h2>
+    <button type="button" class="link-creator-close" data-qr-close aria-label="Close QR editor">{{> icons/x}}</button>
+  </header>
+  <form class="catalog-form" method="dialog">
+    <div class="catalog-dialog-fields">
+      <div class="qr-editor-toolbar">
+        <a data-qr-link target="_blank" rel="noopener noreferrer"></a>
+        <div>
+          <button type="button" class="report-action" data-qr-download>Download PNG</button>
+          <button type="button" class="report-action" data-qr-copy>Copy image</button>
+        </div>
+      </div>
+      <div class="qr-editor-preview">
+        <canvas aria-label="QR code preview" role="img"></canvas>
+      </div>
+      <div class="qr-editor-controls">
+        <fieldset>
+          <legend>Dot style</legend>
+          <div class="qr-segments">
+            <label><input name="dots" type="radio" value="square" checked><span>Square</span></label>
+            <label><input name="dots" type="radio" value="rounded"><span>Rounded</span></label>
+            <label><input name="dots" type="radio" value="circle"><span>Dots</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Marker border</legend>
+          <div class="qr-segments">
+            <label><input name="border" type="radio" value="square" checked><span>Square</span></label>
+            <label><input name="border" type="radio" value="rounded"><span>Rounded</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Marker center</legend>
+          <div class="qr-segments">
+            <label><input name="center" type="radio" value="square" checked><span>Square</span></label>
+            <label><input name="center" type="radio" value="circle"><span>Circle</span></label>
+          </div>
+        </fieldset>
+        <div class="qr-editor-colors">
+          <label>Dot color <input name="dotColor" type="color" value="#000000"></label>
+          <label>Marker color <input name="markerColor" type="color" value="#000000"></label>
+        </div>
+      </div>
+      <p class="qr-editor-status" role="status" data-qr-status></p>
+    </div>
+    <footer class="catalog-dialog-actions workspace-modal-actions">
+      <button type="button" class="report-action" data-qr-reset>Reset style</button>
+      <button type="button" class="report-action" data-qr-close>Cancel</button>
+      <button type="submit" class="primary" data-qr-save>Save style</button>
+    </footer>
+  </form>
+</dialog>

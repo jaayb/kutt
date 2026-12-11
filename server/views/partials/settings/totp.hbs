@@ -1,0 +1,8 @@
+<section class="settings-card">
+  <h2>Two-factor authentication</h2>
+  {{#if totpEnabled}}
+    <p>Your authenticator is enabled. Password sign-ins require an authenticator or recovery code.</p>
+  {{else}}
+    {{> auth/totp_setup}}
+  {{/if}}
+</section>

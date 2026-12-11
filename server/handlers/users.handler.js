@@ -4,6 +4,7 @@ const query = require("../queries");
 const utils = require("../utils");
 const mail = require("../mail");
 const env = require("../env");
+const authentication = require("../authentication");
 
 async function get(req, res) {
   const domains = await query.domain.get({ user_id: req.user.id });
@@ -17,11 +18,28 @@ async function get(req, res) {
   return res.status(200).send(data);
 };
 
+async function setDefaultLinkDomain(req, res) {
+  const address = req.body.default_link_domain;
+  if (typeof address !== "string" || (address && !res.locals.domains.some(domain => !domain.banned && domain.address === address))) {
+    throw new utils.CustomError("Choose an available short-link domain.", 400);
+  }
+  const saved = await query.user.update({ id: req.user.id }, { default_link_domain: address || null });
+  if (req.isHTML) {
+    res.render("partials/settings/default_link_domain", {
+      selected_link_domain: saved.default_link_domain,
+      domains: res.locals.domains.map(domain => ({ ...domain, isLinkDefault: domain.address === saved.default_link_domain })),
+      success: "Default short-link domain saved."
+    });
+    return;
+  }
+  res.json({ default_link_domain: saved.default_link_domain });
+}
+
 async function remove(req, res) {
+  await authentication.logout(req, res);
   await query.user.remove(req.user);
 
   if (req.isHTML) {
-    utils.deleteCurrentToken(res);
     res.setHeader("HX-Trigger-After-Swap", "redirectToHomepage");
     res.render("partials/settings/delete_account", {
       success: "Account has been deleted. Logging out..."
@@ -114,11 +132,11 @@ async function ban(req, res) {
   const user = await query.user.find({ id });
 
   if (!user) {
-    throw new CustomError("No user has been found.", 400);
+    throw new utils.CustomError("No user has been found.", 400);
   }
 
   if (user.banned) {
-    throw new CustomError("User has been banned already.", 400);
+    throw new utils.CustomError("User has been banned already.", 400);
   }
 
   const tasks = [];
@@ -138,7 +156,7 @@ async function ban(req, res) {
 
   // 5. wait for all tasks to finish
   await Promise.all(tasks).catch((err) => {
-    throw new CustomError("Couldn't ban entries.");
+    throw new utils.CustomError("Couldn't ban entries.");
   });
 
   // 6. send response
@@ -176,6 +194,7 @@ async function create(req, res) {
 }
 
 module.exports = {
+  setDefaultLinkDomain,
   ban,
   create,
   get,

@@ -1,0 +1,19 @@
+<section class="logged-redirects">
+  <h2>Conversions</h2>
+  <p><strong>{{conversions.total}}</strong> outcomes reported by your destination sites.</p>
+  {{#if conversions.total}}
+    <div class="attribution-grid">
+      {{#each conversions.breakdowns}}
+        <section>
+          <h3>{{label}}</h3>
+          <ul>
+            {{#each rows}}
+              <li>{{#if href}}<a href="{{href}}">{{value}}</a>{{else}}<span>{{value}}</span>{{/if}}<span>{{total}}</span></li>
+            {{/each}}
+          </ul>
+        </section>
+      {{/each}}
+    </div>
+  {{/if}}
+  <p><a href="/manage/links#conversion-setup">Set up conversion tracking</a></p>
+</section>

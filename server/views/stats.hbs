@@ -1,16 +1,21 @@
 {{> header}}
 <section
   id="stats-section"
-  class="section-container"
-  hx-get="/api/links/{id}/stats"
+  data-row-display="clicks"
+  class="section-container click-report"
+  hx-get="{{statsUrl}}"
   hx-swap="innerHTML"
   hx-trigger="load once"
-  hx-vals='js:{ id: getQueryParams().id || "" }' 
-  hx-ext="path-params"
   hx-on::after-swap="
-    trimText('.stats-info p', 80);
+    if (event.detail.target !== this) return;
     formatDateHour('#stats .last-update-value');
+    const expires = this.querySelector('.stats-expiration time');
+    if (expires) expires.textContent = new Date(expires.dateTime).toLocaleString(undefined, {
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+    });
     createCharts();
+    if (location.hash === '#recent-link-clicks') this.querySelector(location.hash)?.scrollIntoView();
   "
 >
   <div class="loading-stats">
@@ -19,7 +24,10 @@
   </div>
 </section>
 {{> footer}}
+{{#extend "stylesheets"}}<link rel="stylesheet" href="/maps/maplibre-gl.css">{{/extend}}
 {{#extend "scripts"}}
   <script src="/libs/chart.min.js"></script>
   <script src="/scripts/stats.js"></script>
+  <script src="/scripts/dashboard-tabs.js" defer></script>
+  <script type="module" src="/scripts/geography-map.mjs"></script>
 {{/extend}}

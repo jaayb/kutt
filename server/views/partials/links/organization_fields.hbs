@@ -1,0 +1,64 @@
+<label>Folder
+  <select name="folder" id="organization-folder-{{fieldId}}" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
+    <option value="">No folder</option>
+    {{#each folders}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+  </select>
+</label>
+<label>Conversion tracking
+  <select name="track_conversions" id="organization-conversions-{{fieldId}}" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
+    <option value="off">Off</option>
+    <option value="on" {{#if track_conversions}}selected{{/if}}>On</option>
+  </select>
+</label>
+{{#if presets.length}}
+  <label class="utm-preset">UTM template
+    <select data-utm-preset>
+      <option value="">Choose a template</option>
+      {{#each presets}}<option value="{{json this}}">{{name}}</option>{{/each}}
+    </select>
+    <span class="utm-preset-status" role="status"></span>
+  </label>
+{{/if}}
+<div class="tag-editor" id="tag-editor-{{fieldId}}" data-tag-editor {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
+  <div class="tag-picker-heading">
+    <label data-tag-label for="organization-tags-{{fieldId}}">Tags</label>
+    {{#if tagPopover}}<a href="/manage/links/tags">Manage tags</a>{{/if}}
+  </div>
+  <input name="tags" id="organization-tags-{{fieldId}}" data-tag-value type="text" value="{{tagInput}}" maxlength="1200"
+    placeholder="Comma-separated tags">
+  <div data-tag-controls hidden>
+    {{#if tagPopover}}
+      <button id="tag-trigger-{{fieldId}}" class="tag-picker-trigger" type="button"
+        popovertarget="tag-popover-{{fieldId}}" data-tag-trigger aria-describedby="selected-tags-{{fieldId}}">
+        {{> icons/tag}}
+        <span id="selected-tags-{{fieldId}}" class="tag-token-list" data-tag-pills></span>
+        <span class="tag-picker-placeholder" data-tag-placeholder aria-hidden="true">Select tags</span>
+        <span class="tag-picker-chevron" aria-hidden="true">⌄</span>
+      </button>
+      <div id="tag-popover-{{fieldId}}" class="links-popover tag-picker-popover"
+        popover="auto" data-tag-popover data-workspace-popover data-popover-align="start" data-match-trigger>
+        <div class="tag-picker-search">
+          <input id="tag-entry-{{fieldId}}" class="tag-entry" data-tag-entry type="text" maxlength="1200"
+            placeholder="Search or add tags" aria-label="Search or add tags" aria-controls="tag-options-{{fieldId}}" aria-describedby="tag-help-{{fieldId}}">
+        </div>
+        <div id="tag-options-{{fieldId}}" class="tag-suggestions" data-tag-suggestions hidden></div>
+        <p class="tag-editor-error" data-tag-error role="alert" hidden></p>
+      </div>
+      <template data-tag-icon>{{> icons/tag}}</template>
+      <p id="tag-help-{{fieldId}}" class="catalog-visually-hidden">Press Enter to add a new tag.</p>
+    {{else}}
+      <div class="tag-token-box">
+        <div class="tag-token-list" data-tag-pills role="list" aria-label="Selected tags"></div>
+        <input id="tag-entry-{{fieldId}}" class="tag-entry" data-tag-entry type="text" maxlength="1200"
+          placeholder="Search or add tags" aria-label="Search or add tags" aria-controls="tag-options-{{fieldId}}" aria-describedby="tag-help-{{fieldId}}">
+      </div>
+      <div id="tag-options-{{fieldId}}" class="tag-suggestions" data-tag-suggestions hidden></div>
+      <p id="tag-help-{{fieldId}}" class="tag-editor-help">Type to search. Press Enter to add a tag.</p>
+      <div class="tag-editor-tools"><a href="/manage/links/tags">Manage tags</a></div>
+      <p class="tag-editor-error" data-tag-error role="alert" hidden></p>
+    {{/if}}
+    <select data-tag-picker hidden>
+      {{#each savedTags}}<option value="{{name}}" data-color="{{color}}">{{name}}</option>{{/each}}
+    </select>
+  </div>
+</div>

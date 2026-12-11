@@ -1,4 +1,5 @@
 <main>
+  {{#unless duplicatePage}}
   <div id="shorturl">
     {{#if link}}
       <div class="clipboard">
@@ -24,29 +25,41 @@
         <h1>Cut your links <span>shorter</span>.</h1>
     {{/unless}}
   </div>
-  <form 
-    id="shortener-form" 
+  {{/unless}}
+  <form
+    id="shortener-form"
+    {{#if duplicatePage}}class="link-edit-page-form" data-duplicate-page{{/if}}
     hx-post="/api/links" 
     hx-trigger="submit queue:none" 
     hx-target="closest main" 
     hx-swap="outerHTML" 
     autocomplete="off"
   >
+    <div class="shortener-fields{{#if duplicatePage}} link-edit-page-fields{{/if}}">
+    {{#if duplicatePage}}
+      <input type="hidden" name="duplicate_link_source" value="{{duplicate_link_source}}">
+      <input type="hidden" name="duplicate_page" value="1">
+      <p class="duplicate-status">Choose a new slug or leave it blank to generate one.</p>
+    {{/if}}
     <div class="target-wrapper {{#if errors.target}}error{{/if}}">
+      {{#if user}}<label for="target">Destination URL</label>{{/if}}
       <input
         id="target"
         name="target"
         type="text"
         placeholder="Paste your long URL"
-        aria-label="target"
-        autofocus="true"
+        {{#if duplicatePage}}value="{{draftTarget}}"{{/if}}
+        {{#unless user}}aria-label="Destination URL"{{/unless}}
+        autofocus
         data-lpignore="true"
-        hx-preserve="true"
+        {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
       />
-      <button class="submit">
-        {{> icons/send}}
-        {{> icons/spinner}}
-      </button>
+      {{#unless user}}
+        <button type="submit" class="submit" aria-label="Create short link" title="Create short link">
+          {{> icons/send}}
+          {{> icons/spinner}}
+        </button>
+      {{/unless}}
       {{#if errors.target}}<p class="error">{{errors.target}}</p>{{/if}}
       {{#unless errors}}
         {{#if error}}
@@ -54,6 +67,7 @@
         {{/if}}
       {{/unless}}
     </div>
+    {{#unless user}}
     <label id="advanced" class="checkbox">
       <input 
         name="show_advanced" 
@@ -63,76 +77,104 @@
       />
       Show advanced options
     </label>
-    <section id="advanced-options" class="{{#unless show_advanced}}hidden{{/unless}}">
+    {{/unless}}
+    <section id="advanced-options" class="{{#unless user}}{{#unless show_advanced}}hidden{{/unless}}{{/unless}}">
       <div class="advanced-input-wrapper">
         <label class="{{#if errors.domain}}error{{/if}}">
           Domain:
           <select 
             id="domain" 
             name="domain" 
-            hx-preserve="true" 
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
             hx-on:change="
               const elm = document.querySelector('#customurl-label span');
               if (!elm) return;
-              elm.textContent = event.target.value + '/';
+              elm.textContent = event.target.selectedOptions[0].textContent + '/';
             "
           >
-            <option value={{default_domain}}>{{default_domain}}</option>
+            <option value="" data-short-base="{{default_short_base}}" {{#unless selected_link_domain}}selected{{/unless}}>{{default_domain}}</option>
             {{#each domains}}
-              <option value={{address}}>{{address}}</option>
+              {{#unless banned}}<option value="{{address}}" data-short-base="{{shortBase}}" {{#if isLinkDefault}}selected{{/if}}>{{address}}</option>{{/unless}}
             {{/each}}
           </select>
           {{#if errors.domain}}<p class="error">{{errors.domain}}</p>{{/if}}
         </label>
         <label id="customurl-label" class="{{#if errors.customurl}}error{{/if}}">
-          <span id="customurl-label-value" hx-preserve="true">{{default_domain}}/</span>
+          <span id="customurl-label-value" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>{{#if selected_link_domain}}{{selected_link_domain}}{{else}}{{default_domain}}{{/if}}/</span>
           <input
             type="text" 
             id="customurl" 
             name="customurl" 
-            placeholder="Custom address..." 
-            hx-preserve="true"
+            placeholder="Short code"
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
             autocomplete="off" 
           />
           {{#if errors.customurl}}<p class="error">{{errors.customurl}}</p>{{/if}}
         </label>
+      </div>
+      <div class="advanced-input-wrapper shortener-description">
+        <label class="description {{#if errors.description}}error{{/if}}">
+          Description:
+          <textarea
+            id="description"
+            name="description"
+            placeholder="Description..."
+            rows="1"
+            maxlength="2040"
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
+          >{{draftDescription}}</textarea>
+          {{#if errors.description}}<p class="error">{{errors.description}}</p>{{/if}}
+        </label>
+      </div>
+      <div class="advanced-input-wrapper shortener-credentials">
         <label class="{{#if errors.password}}error{{/if}}">
-          Password:
+          Password
           <input 
             type="password" 
             id="password" 
             name="password" 
-            placeholder="Password..." 
-            hx-preserve="true" 
+            placeholder="Optional"
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
             autocomplete="new-password"
+            aria-describedby="duplicate-password-hint"
+            {{#if duplicate_password_required}}required{{/if}}
           />
+          <small id="duplicate-password-hint" {{#unless duplicate_created}}hx-preserve="true"{{/unless}} {{#unless duplicate_password_required}}hidden{{/unless}}>Choose a new password for the copy.</small>
           {{#if errors.password}}<p class="error">{{errors.password}}</p>{{/if}}
         </label>
-      </div>
-      <div class="advanced-input-wrapper">
         <label class="expire-in {{#if errors.expire_in}}error{{/if}}">
-          Expire in:
+          Expires in
           <input 
             type="text" 
             id="expire_in" 
             name="expire_in" 
-            placeholder="2 minutes/hours/days" 
-            hx-preserve="true" 
+            placeholder="For example, 7 days"
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
           />
           {{#if errors.expire_in}}<p class="error">{{errors.expire_in}}</p>{{/if}}
         </label>
-        <label class="description {{#if errors.description}}error{{/if}}">
-          Description:
-          <input 
-            type="text" 
-            id="description" 
-            name="description" 
-            placeholder="Description..." 
-            hx-preserve="true" 
-          />
-          {{#if errors.description}}<p class="error">{{errors.description}}</p>{{/if}}
-        </label>
       </div>
+      {{#if user}}
+        <div class="advanced-input-wrapper">
+          {{> links/organization_fields folders=catalog.folders presets=catalog.presets savedTags=catalog.tags fieldId="create" tagPopover=true }}
+        </div>
+      {{/if}}
     </section>
+    {{#if duplicatePage}}
+      <div class="link-page-actions">
+        <a class="report-action" href="/dashboard/links">Cancel</a>
+        <button type="submit" class="primary" hx-disabled-elt="this">Create copy</button>
+      </div>
+    {{/if}}
+    </div>
+    {{#if user}}
+      {{> links/preview previewId="create" browserPreview=duplicatePage}}
+      {{#unless duplicatePage}}
+      <footer class="link-creator-actions workspace-modal-actions">
+        <button type="button" class="report-action" data-close-link-creator>Close</button>
+        <button type="submit" class="primary" hx-disabled-elt="this">Create short link</button>
+      </footer>
+      {{/unless}}
+    {{/if}}
   </form>
 </main>

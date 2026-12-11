@@ -1,0 +1,77 @@
+{{> header}}
+<main class="section-container click-report">
+  <div class="report-heading">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Combined traffic across your short links. Dates are UTC.</p>
+    </div>
+    <a class="report-action" href="{{streamUrl}}">Open click stream</a>
+  </div>
+  {{> report_filters dashboardView=true}}
+  {{#if linkLabel}}<p>Selected link <a href="/stats?id={{linkUuid}}">{{linkLabel}}</a></p>{{/if}}
+  <section class="dashboard-click-summary">
+    <h2>Click summary</h2>
+    <p>Logged redirects for the selected date range.{{#if retentionDays}} Retention is {{retentionDays}} days.{{/if}}</p>
+    <dl class="overview-counts">
+      {{#each trafficTotals}}
+        <div><dt>{{label}}</dt><dd><a href="{{href}}">{{total}}</a></dd></div>
+      {{/each}}
+      {{#if showHistorical}}
+        <div><dt>Tracked visits · selected range</dt><dd>{{recentTotal}}</dd></div>
+        <div><dt>Tracked visits · all time</dt><dd>{{lifetimeTotal}}</dd></div>
+      {{/if}}
+    </dl>
+  </section>
+  {{#if showHistorical}}
+  <section class="overview-activity">
+    <h2>Tracked visits over time</h2>
+    {{#if bucketDays}}<p class="interval-note">Grouped in {{bucketDays}}-day intervals.</p>{{/if}}
+    <div class="dashboard-chart-area">
+      <canvas id="dashboard-visit-chart" tabindex="0"
+        aria-label="Tracked visits over time. Use the left and right arrow keys for interval counts."
+        data-series="{{json activity}}" data-max="{{axisMax}}" data-step="{{axisStep}}"
+        data-start-label="{{startLabel}}" data-end-label="{{endLabel}}">
+        <ol>
+          {{#each activity}}<li>{{intervalLabel}} UTC, {{total}} visits</li>{{/each}}
+        </ol>
+      </canvas>
+      <p class="chart-reading" role="status"></p>
+    </div>
+  </section>
+  {{/if}}
+  {{> dashboard_breakdowns}}
+  {{> geography geographyPeriod="Selected date range."}}
+  {{#if comparisons}}
+    <section class="comparison-section">
+      <h2>Compared with the previous period</h2>
+      <p>{{comparisons.start}} through {{comparisons.end}} UTC had {{comparisons.total}} logged redirects. Change: {{comparisons.delta}}.</p>
+      {{#if comparisons.links.length}}
+        <div class="comparison-table" tabindex="0" role="region" aria-label="Links with the largest changes">
+          <table>
+            <thead><tr><th scope="col">Link</th><th scope="col">Selected</th><th scope="col">Previous</th><th scope="col">Change</th></tr></thead>
+            <tbody>
+              {{#each comparisons.links}}
+                <tr><td><a href="{{href}}">{{value}}</a></td><td>{{current}}</td><td>{{previous}}</td><td>{{delta}}</td></tr>
+              {{/each}}
+            </tbody>
+          </table>
+        </div>
+      {{/if}}
+    </section>
+  {{/if}}
+  {{> conversions}}
+</main>
+{{> footer}}
+
+{{#if showHistorical}}
+  {{#extend "scripts"}}
+    <script src="/libs/chart.min.js" defer></script>
+    <script src="/scripts/dashboard-chart.js" defer></script>
+  {{/extend}}
+{{/if}}
+
+{{#extend "stylesheets"}}<link rel="stylesheet" href="/maps/maplibre-gl.css">{{/extend}}
+{{#extend "scripts"}}
+  <script src="/scripts/dashboard-tabs.js" defer></script>
+  <script type="module" src="/scripts/geography-map.mjs"></script>
+{{/extend}}

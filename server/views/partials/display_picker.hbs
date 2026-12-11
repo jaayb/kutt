@@ -1,0 +1,31 @@
+<button type="button" class="report-action display-picker-trigger" popovertarget="{{view}}-display">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+    <path d="M3 7h8m4 0h6M3 17h3m4 0h11"/><circle cx="13" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>
+  </svg>
+  Display
+</button>
+<div class="links-popover display-picker" id="{{view}}-display" popover="auto" data-workspace-popover data-popover-align="start">
+  <fieldset>
+    <legend>Show on rows</legend>
+    <div class="display-field-options">
+      {{#ifEquals view "links"}}
+        {{> display_field key="destination" label="Destination URL" shown=true}}
+        {{> display_field key="description" label="Description" shown=true}}
+        {{> display_field key="created" label="Created date" shown=true}}
+        {{> display_field key="expiration" label="Expiration" shown=true}}
+        {{> display_field key="tags" label="Tags" shown=true}}
+        {{> display_field key="clicks" label="Click count" shown=true}}
+      {{else}}
+        {{> display_field key="referrer" label="Referrer" shown=true}}
+        {{> display_field key="time" label="Time" shown=true}}
+        {{> display_field key="visitor" label="Visitor type" shown=true}}
+        {{> display_field key="location" label="Location" shown=true}}
+        {{> display_field key="browser" label="Browser"}}
+        {{> display_field key="os" label="Operating system"}}
+        {{> display_field key="method" label="Request method"}}
+        {{> display_field key="ip" label="IP address"}}
+        {{> display_field key="utm" label="UTM parameters"}}
+      {{/ifEquals}}
+    </div>
+  </fieldset>
+</div>

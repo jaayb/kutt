@@ -6,6 +6,21 @@
 }
 
 :root {
+  --workspace-paper: #ffffff;
+  --workspace-canvas: #fafafa;
+  --workspace-ink: #18181b;
+  --workspace-muted: #52525b;
+  --workspace-border: #e4e4e7;
+  --workspace-input: #d4d4d8;
+  --workspace-surface: #f4f4f5;
+  --workspace-hover: #f7f7f8;
+  --workspace-accent: #244eb2;
+  --workspace-accent-hover: #1c3e91;
+  --workspace-accent-soft: #edf2ff;
+  --workspace-ring: #5878cc;
+  --workspace-radius: 0.5rem;
+  --workspace-card-radius: 0.75rem;
+  --workspace-sidebar: #fafafa;
   --bg-color: hsl(206, 12%, 95%);
   --text-color: hsl(200, 35%, 25%);
   --color-primary: hsl(207, 90%, 54%);
@@ -1724,26 +1739,6 @@ footer button.link .spinner {
 
 footer button.link.htmx-request .spinner { display: inline; }
 
-/* SETTINGS */
-
-#settings {
-  width: 600px;
-  max-width: 100%;
-  padding: 0 16px;
-  overflow: hidden;
-}
-
-h1.settings-welcome {
-  font-size: 28px;
-  font-weight: 300;
-}
-
-h1.settings-welcome span {
-  border-bottom: 2px dotted #999;
-  padding-bottom: 2px;
-  font-weight: normal;
-}
-
 /* SETTINGS - DOMAIN */
 
 #domains-table { margin-top: 1rem; }
@@ -1778,8 +1773,6 @@ form#add-domain .error { font-size: 0.85rem; }
 
 /* SETTINGS - API */
 
-#apikey-wrapper { margin-bottom: 1.5rem; }
-
 #apikey {
   display: flex;
   align-items: center;
@@ -1804,8 +1797,6 @@ form#generate-apikey.htmx-request .spinner { display: block; }
 
 /* SETTINGS - CHANGE PASSWORD */
 
-#change-password-wrapper { margin-bottom: 1.5rem; }
-
 form#change-password { margin-top: 1.5rem; }
 form#change-password button { margin-top: 1rem; }
 form#change-password .spinner { display: none; }
@@ -1813,8 +1804,6 @@ form#change-password.htmx-request svg { display: none; }
 form#change-password.htmx-request .spinner { display: block; }
 
 /* SETTINGS - CHANGE EMAIL */
-
-#change-email-wrapper { margin-bottom: 1.5rem; }
 
 form#change-email { margin-top: 1.5rem; }
 form#change-email button { margin-top: 1rem; }
@@ -1824,8 +1813,6 @@ form#change-email.htmx-request .spinner { display: block; }
 
 
 /* SETTINGS - DELETE ACCOUNT */
-
-#delete-account-wrapper { margin-bottom: 1.5rem; }
 
 form#delete-account { margin-top: 1.5rem; }
 form#delete-account button { margin-top: 1rem; }
@@ -1930,41 +1917,6 @@ p.last-update {
 
 .stats-columns-wrapper > div {
   flex: 1 1 50%;
-}
-
-svg.map { width: 100%; }
-
-svg.map path {
-  fill: hsl(200, 15%, 92%);
-  stroke: #fff;
-  transition: all 0.1s ease-in-out;
-}
-
-svg.map path.color-1 { fill: hsl(261, 46%, 90%); }
-svg.map path.color-2 { fill: hsl(261, 46%, 86%); }
-svg.map path.color-3 { fill: hsl(261, 46%, 82%); }
-svg.map path.color-4 { fill: hsl(261, 46%, 76%); }
-svg.map path.color-5 { fill: hsl(261, 46%, 72%); }
-svg.map path.color-6 { fill: hsl(261, 46%, 68%); }
-svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
-
-#map-tooltip {
-  position: fixed;
-}
-
-#map-tooltip.visible::before,
-#map-tooltip.visible::after {
-  display: block !important;
-}
-
-#map-tooltip:before {
-  border-top-color: rgba(255, 255, 255, 0.95);
-}
-
-#map-tooltip:after {
-  box-shadow: 0 1em 2em -0.5em rgba(0, 0, 0, 0.15);
-  background: rgba(255, 255, 255, 0.95);
-  color: #333;
 }
 
 .stats-back-to-home {
@@ -2257,7 +2209,6 @@ svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
   footer { padding: 0.75rem 0; font-size: 12px; }
   footer button.link { font-size: 12px; }
 
-  h1.settings-welcome { font-size: 18px; }
   .add-domain-wrapper { margin: 1rem 0 1rem; }
   .add-domain-wrapper > .spinner { width: 18px; margin: 0.5rem 0 0 0.5rem;  }
   form#add-domain { margin-top: 0.75rem; }
@@ -2321,3 +2272,143 @@ svg.map path.active { stroke: hsl(261, 46%, 50%); stroke-width: 1.5; }
   #apikey p { font-size: 0.85rem; }
   #apikey .clipboard { width: 22px; height: 22px; }
 }
+.link-csv-import {
+  max-width: 960px;
+  margin: 1rem auto;
+  padding: 0.75rem 1rem;
+}
+
+.link-csv-import summary { cursor: pointer; font-weight: 700; }
+.link-csv-import form > * { margin: 0.5rem 0.5rem 0.5rem 0; }
+.link-csv-import ul { max-height: 16rem; overflow: auto; overflow-wrap: anywhere; }
+
+/* Sign-in uses the same palette as the workspace and is available after logout. */
+body:has(.signin-page) {
+  background: var(--workspace-canvas);
+  color: var(--workspace-ink);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+.signin-page {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1rem, 5vw, 3.5rem) 1rem;
+}
+.signin-card {
+  width: min(100%, 26rem);
+  overflow: hidden;
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.75rem;
+  background: var(--workspace-paper);
+}
+.signin-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.95rem clamp(1rem, 4vw, 1.75rem);
+  border-bottom: 1px solid var(--workspace-border);
+  background: var(--workspace-sidebar);
+  color: var(--workspace-ink);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.signin-brand img { object-fit: contain; }
+.signin-content { padding: clamp(1rem, 4vw, 1.75rem); }
+.signin-content h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.025em; }
+.signin-page #login-signup {
+  width: 100%;
+  gap: 0.9rem;
+  margin: 1.15rem 0 0;
+  padding: 0;
+}
+.signin-page #login-signup label {
+  margin: 0 0 0.35rem;
+  color: var(--workspace-ink);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.signin-page #login-signup input {
+  height: 2.8rem;
+  margin: 0;
+  border: 1px solid var(--workspace-input);
+  border-radius: var(--workspace-radius);
+  padding: 0 0.8rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font: inherit;
+  transition: none;
+}
+.signin-page #login-signup input:focus-visible {
+  outline: 2px solid var(--workspace-ring);
+  outline-offset: 1px;
+}
+.signin-page #login-signup input[aria-invalid="true"] { border-color: #b94658; }
+.signin-page #login-signup .buttons-wrapper {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+.signin-page #login-signup .buttons-wrapper :is(button, a.button) {
+  flex: 1 1 8rem;
+  min-height: 2.75rem;
+  height: auto;
+  margin: 0;
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font-size: 0.875rem;
+  font-weight: 650;
+  transform: none;
+}
+.signin-page #login-signup .buttons-wrapper button.primary {
+  border-color: var(--workspace-accent);
+  background: var(--workspace-accent);
+  color: white;
+}
+.signin-page #login-signup .buttons-wrapper .secondary svg { stroke: currentColor; }
+.signin-page #login-signup .buttons-wrapper :is(button, a.button):hover { background: var(--workspace-surface); }
+.signin-page #login-signup .buttons-wrapper .primary:hover { background: var(--workspace-accent-hover); }
+.signin-page :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--workspace-ring);
+  outline-offset: 2px;
+}
+.signin-page #login-signup .forgot-password { color: var(--workspace-accent); }
+.signin-page #login-signup p.error { margin: 0.3rem 0 0; color: #a9203c; font-size: 0.85rem; }
+
+.auth-methods {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+.signin-page #login-signup:not(:has(input, button, a)) { display: none; }
+.auth-methods button {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--workspace-border);
+  border-radius: 0.5rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: none;
+  font-size: 0.875rem;
+  font-weight: 650;
+  transform: none;
+}
+.auth-methods button:hover:not(:disabled) { background: var(--workspace-canvas); }
+.auth-methods button:disabled { opacity: 0.6; }
+.auth-error { margin: 0.45rem 0 0; color: #a9203c; font-size: 0.85rem; }
+.auth-error:empty { display: none; }
+
+.totp-flow > :is(p, form, div, details),
+.totp-flow form > .buttons-wrapper { margin-block: 0.7rem; }
+.signin-page #login-signup.totp-flow .buttons-wrapper { margin-top: 0.75rem; }
+.totp-flow [hidden], .totp-flow [role="status"]:empty { display: none; }
+.totp-flow [data-totp-qr] { width: fit-content; margin: 0.65rem 0; padding: 0.5rem; background: white; }
+.totp-flow :is(code, pre) { overflow-wrap: anywhere; }
+.totp-flow pre { white-space: pre-wrap; }

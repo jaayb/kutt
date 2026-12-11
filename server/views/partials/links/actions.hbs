@@ -1,51 +1,39 @@
-<td class="actions">
+<td class="link-list-actions">
+  <button type="button" class="link-actions-trigger" popovertarget="link-actions-{{id}}" aria-label="Actions for {{link.link}}" title="Link actions">⋯</button>
+  <div class="links-popover link-actions-menu" id="link-actions-{{id}}" popover="auto" data-workspace-popover>
   {{#if password}}
-    <button class="action password" disabled="true" data-tooltip="Password protected">
-      {{> icons/key}}
+    <button class="action password" disabled="true" >
+      {{> icons/key}} Password protected
     </button>
   {{/if}}
   {{#if banned}}
-    <button class="action banned" disabled="true" data-tooltip="Banned">
-      {{> icons/stop}}
+    <button class="action banned" disabled="true" >
+      {{> icons/stop}} Banned
     </button>
   {{/if}}
   <a
     class="button action stats"
     href="/stats?id={{id}}"
     title="Stats"
-    class="action stats"
   >
-    {{> icons/chart}}
+    {{> icons/chart}} Statistics
   </a>
   <button
     class="action qrcode"
-    hx-on:click="handleQRCode(this, 'link-dialog')"
+    type="button"
+    data-qr-editor
     data-url="{{link.url}}"
   >
-    {{> icons/qrcode}}
+    {{> icons/qrcode}} QR code
   </button>
-  <button 
-    class="action edit"
-    hx-trigger="click queue:none"
-    hx-ext="path-params"
-    hx-get="/link/edit/{id}" 
-    hx-vals='{"id":"{{id}}"}'
-    hx-swap="beforeend"
-    hx-target="next tr.edit"
-    hx-indicator="next tr.edit"
-    hx-sync="this:drop"
-    hx-on::before-request="
-      const tr = event.detail.target;
-      tr.classList.add('show');
-      if (tr.querySelector('.content')) {
-        event.preventDefault();
-        tr.classList.remove('show');
-        tr.removeChild(tr.querySelector('.content'));
-      }
-    "
-  >
-    {{> icons/pencil}}
-  </button>
+  <a class="button action edit" href="/link/edit/{{id}}" aria-label="Edit link" title="Edit link">
+    {{> icons/pencil}} Edit
+  </a>
+  {{#unless banned}}
+    <a class="button action duplicate" href="/link/duplicate/{{id}}" aria-label="Duplicate link">
+      {{> icons/copy}} Duplicate
+    </a>
+  {{/unless}}
   <button 
     class="action delete" 
     hx-on:click='openDialog("link-dialog")' 
@@ -54,6 +42,7 @@
     hx-indicator="#link-dialog" 
     hx-vals='{"id":"{{id}}"}'
   >
-    {{> icons/trash}}
+    {{> icons/trash}} Delete
   </button>
+  </div>
 </td>

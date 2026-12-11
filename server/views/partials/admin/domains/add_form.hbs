@@ -1,0 +1,31 @@
+<dialog class="catalog-dialog workspace-modal domain-add-modal" id="domain-add-modal"
+  aria-labelledby="domain-add-title" {{#if openDomainAdd}}data-open-on-load{{/if}}>
+  <header class="catalog-dialog-heading workspace-modal-heading">
+    <h2 id="domain-add-title">Add domain</h2>
+    <button type="button" class="catalog-edit domain-modal-close" data-close-domain aria-label="Close dialog">{{> icons/x}}</button>
+  </header>
+  <form class="catalog-form domain-settings-form" method="post" action="/admin/domains/new">
+    <div class="catalog-dialog-fields">
+      <p>Use a subdomain dedicated to short links, such as go.example.com. <a href="/admin/domains/help">DNS setup help</a></p>
+      <label>Hostname
+        <input name="address" type="text" value="{{address}}" placeholder="go.example.com" required autofocus>
+      </label>
+      {{#if errors.address}}<p class="error" role="alert">{{errors.address}}</p>{{/if}}
+      <details class="domain-add-redirects" {{#if homepage}}open{{else}}{{#if missing_redirect}}open{{/if}}{{/if}}>
+        <summary>Optional redirects</summary>
+        <label>Homepage redirect
+          <input name="homepage" type="url" value="{{homepage}}" placeholder="https://example.com/">
+        </label>
+        {{#if errors.homepage}}<p class="error" role="alert">{{errors.homepage}}</p>{{/if}}
+        <label>Missing-link redirect
+          <input name="missing_redirect" type="url" value="{{missing_redirect}}" placeholder="https://example.com/404">
+        </label>
+      </details>
+      {{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
+    </div>
+    <footer class="catalog-dialog-actions workspace-modal-actions">
+      <button type="button" class="report-action" data-close-domain>Cancel</button>
+      <button type="submit" class="primary">Add domain</button>
+    </footer>
+  </form>
+</dialog>

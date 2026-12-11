@@ -1,0 +1,16 @@
+<nav class="links-list-pager click-stream-list-pager" aria-label="{{#if linkRecent}}Recent clicks{{else}}Click stream{{/if}} pagination"
+  {{#if linkRecent}}hx-target="#recent-link-clicks" hx-swap="outerHTML show:none"{{/if}}>
+  <p>{{#if pageLast}}Showing {{pageFirst}}–{{pageLast}}{{else}}Showing 0 clicks{{/if}}</p>
+  <div>
+    {{#if previousPage}}
+      <a href="{{previousPage.href}}"{{#if previousPage.partial}} hx-get="{{previousPage.partial}}"{{/if}} rel="prev" class="report-action">Previous</a>
+    {{else}}
+      <button type="button" class="report-action" disabled>Previous</button>
+    {{/if}}
+    {{#if nextPage}}
+      <a href="{{nextPage.href}}"{{#if nextPage.partial}} hx-get="{{nextPage.partial}}"{{/if}} rel="next" class="report-action">Next</a>
+    {{else}}
+      <button type="button" class="report-action" disabled>Next</button>
+    {{/if}}
+  </div>
+</nav>

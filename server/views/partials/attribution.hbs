@@ -1,0 +1,5 @@
+<section class="click-attribution">
+  <h2>{{#if reportTitle}}{{reportTitle}}{{else}}Attribution{{/if}}</h2>
+  <p>{{#if reportDescription}}{{reportDescription}}{{else}}Recorded redirects in the last 30 days, excluding suspected bots. Select a value to see the matching clicks.{{/if}}</p>
+  {{> dashboard_breakdowns dashboardCards=attributionCards nestedHeading=true}}
+</section>

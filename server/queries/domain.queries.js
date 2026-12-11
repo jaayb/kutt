@@ -4,7 +4,7 @@ const knex = require("../knex");
 const env = require("../env");
 
 async function find(match) {
-  if (match.address && env.REDIS_ENABLED) {
+  if (match.address && Object.keys(match).length === 1 && env.REDIS_ENABLED) {
     const cachedDomain = await redis.client.get(redis.key.domain(match.address));
     if (cachedDomain) return JSON.parse(cachedDomain);
   }
@@ -23,34 +23,65 @@ function get(match) {
   return knex("domains").where(match);
 }
 
+async function lockDomains(trx) {
+  if (knex.isPostgres) await trx.raw("LOCK TABLE domains IN SHARE ROW EXCLUSIVE MODE");
+  else await trx("domains").whereNull("id").update({ banned: false });
+}
+
+async function rename(id, address) {
+  const changed = await knex.transaction(async trx => {
+    await lockDomains(trx);
+    const domain = await trx("domains").where({ id, banned: false }).first();
+    if (!domain) throw new utils.CustomError("Domain not found.", 404);
+    if (domain.address === address) return;
+    if (await trx("domains").where({ address }).first("id")) {
+      throw new utils.CustomError("That hostname is already registered. Open its Settings to manage it.", 409);
+    }
+    if ([domain.homepage, domain.missing_redirect].some(value =>
+      utils.isWebURL(value) && utils.removeWww(new URL(value).hostname) === address
+    )) throw new utils.CustomError("Change the redirect that points to this hostname before renaming.", 400);
+    await trx("domains").where({ id }).update({ address, updated_at: utils.dateToUTC(new Date()) });
+    if (domain.user_id) {
+      await trx("users").where({ id: domain.user_id, default_link_domain: domain.address })
+        .update({ default_link_domain: address });
+    }
+    return domain;
+  });
+  if (changed && env.REDIS_ENABLED) {
+    const links = await knex("links").where({ domain_id: id }).select("address", "domain_id");
+    await Promise.all([redis.remove.domain(changed), redis.remove.domain({ address }), ...links.map(redis.remove.link)]);
+  }
+}
+
 async function add(params) {
   params.address = params.address.toLowerCase();
 
-  const existingDomain = await knex("domains").where("address", params.address).first();
+  const { existingDomain, domain } = await knex.transaction(async trx => {
+    await lockDomains(trx);
+    const existingDomain = await trx("domains").where("address", params.address).first();
+    if (params.user_id && (existingDomain?.user_id || existingDomain?.banned)) {
+      throw new utils.CustomError("You can't add this domain.", 409);
+    }
 
-  let id = existingDomain?.id;
+    const data = {
+      address: params.address,
+      homepage: params.homepage,
+      ...(params.missing_redirect !== undefined && { missing_redirect: params.missing_redirect }),
+      user_id: params.user_id,
+      banned: !!params.banned,
+      banned_by_id: params.banned_by_id
+    };
 
-  const newDomain = {
-    address: params.address,
-    homepage: params.homepage,
-    user_id: params.user_id,
-    banned: !!params.banned,
-    banned_by_id: params.banned_by_id
-  };
-
-  if (id) {
-    await knex("domains").where("id", id).update({
-      ...newDomain,
-      updated_at: params.updated_at || utils.dateToUTC(new Date())
-    });
-  } else {
-    // Mysql and sqlite don't support returning but return the inserted id by default
-    const [createdDomain] = await knex("domains").insert(newDomain, "*");
-    id = typeof createdDomain === "number" ? createdDomain : createdDomain.id;
-  }
-
-  // Query domain instead of using returning as sqlite and mysql don't support it
-  const domain = await knex("domains").where("id", id).first();
+    if (existingDomain) {
+      await trx("domains").where("id", existingDomain.id).update({
+        ...data, updated_at: params.updated_at || utils.dateToUTC(new Date())
+      });
+    } else {
+      await trx("domains").insert(data);
+    }
+    const domain = await trx("domains").where("address", params.address).first();
+    return { existingDomain, domain };
+  });
 
   if (env.REDIS_ENABLED) {
     redis.remove.domain(existingDomain);
@@ -226,6 +257,7 @@ module.exports = {
   get,
   getAdmin,
   remove,
+  rename,
   totalAdmin,
   update,
 }

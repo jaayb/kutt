@@ -1,0 +1,5 @@
+{{#if tagLinks.length}}
+  <div class="link-tags" aria-label="Link tags">
+    {{#each tagLinks}}<a href="{{href}}" data-tag-color="{{color}}">{{name}}</a>{{/each}}
+  </div>
+{{/if}}

@@ -1,5 +1,10 @@
 <section id="main-table-wrapper" class="admin-table-wrapper">
-  <h2 id="admin-table-title">Recent shortened links.</h2>
-  {{> admin/links/table onload=true}}
+  {{#if showDomains}}
+    <h2 id="admin-table-title">Domains</h2>
+    {{> admin/domains/table onload=true}}
+  {{else}}
+    <h2 id="admin-table-title">Short links</h2>
+    {{> admin/links/table onload=true}}
+  {{/if}}
   {{> admin/dialog/frame}}
 </section>

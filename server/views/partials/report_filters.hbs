@@ -1,0 +1,41 @@
+<form action="{{#if dashboardView}}/{{else}}/stats{{/if}}" method="get" class="click-filters">
+  {{#if clickView}}
+    <input type="hidden" name="view" value="clicks">
+    <input type="hidden" name="limit" value="{{pageSize}}">
+  {{/if}}
+  {{#if linkUuid}}<input type="hidden" name="link" value="{{linkUuid}}">{{/if}}
+  {{> report_date_range}}
+  <label>Domain
+    <select name="domain">
+      <option value="">All domains</option>
+      {{#each domains}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{address}}</option>{{/each}}
+    </select>
+  </label>
+  <label>Folder
+    <select name="folder">
+      <option value="">All folders</option>
+      {{#each folders}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+    </select>
+  </label>
+  <label>Tag
+    <select name="tag">
+      <option value="">All tags</option>
+      {{#each tags}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+    </select>
+  </label>
+  <label>Attribution filter
+    <select name="dimension">
+      <option value="">Any</option>
+      {{#each dimensions}}<option value="{{column}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  <label>Exact value <input type="text" name="value" maxlength="255" value="{{value}}"></label>
+  <label>Visitor
+    <select name="visitor">
+      <option value="">All</option>
+      {{#each visitorTypes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+  </label>
+  <button type="submit">Apply filters</button>
+  <a href="{{#if dashboardView}}/{{else}}/stats?view=clicks{{/if}}">Clear filters</a>
+</form>

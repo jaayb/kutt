@@ -8,50 +8,31 @@ const knex = require("../knex");
 const env = require("../env");
 
 async function find(match) {
-  if ((match.id || match.apikey) && env.REDIS_ENABLED) {
-    const key = redis.key.user(match.id || match.apikey);
-    const cachedUser = await redis.client.get(key);
-    if (cachedUser) return JSON.parse(cachedUser);
-  }
-
   const query = knex("users");
   Object.entries(match).forEach(([key, value]) => {
     query.andWhere(key, ...(Array.isArray(value) ? value : [value]));
   });
 
-  const user = await query.first();
-  
-  if (user && env.REDIS_ENABLED) {
-    if (match.id) {
-      const idKey = redis.key.user(user.id);
-      redis.client.set(idKey, JSON.stringify(user), "EX", 60 * 15);
-    }
-  
-    if (match.apikey) {
-      const apikeyKey = redis.key.user(user.apikey);
-      redis.client.set(apikeyKey, JSON.stringify(user), "EX", 60 * 15);
-    }
-  }
-  
-  return user;
+  return query.first();
 }
 
-async function add(params, user) {
+async function add(params, user, database = knex) {
   const data = {
     email: params.email,
+    auth_name: params.email,
     password: params.password,
     ...(params.role && { role: params.role }),
     ...(params.verified !== undefined && { verified: params.verified }),
-    verification_token: randomUUID(),
-    verification_expires: utils.dateToUTC(addMinutes(new Date(), 60))
+    verification_token: params.verified ? null : randomUUID(),
+    verification_expires: params.verified ? null : utils.dateToUTC(addMinutes(new Date(), 60))
   };
   
   if (user) {
-    await knex("users")
+    await database("users")
       .where("id", user.id)
       .update({ ...data, updated_at: utils.dateToUTC(new Date()) });
   } else {
-    await knex("users").insert(data);
+    await database("users").insert(data);
   }
   
   if (env.REDIS_ENABLED) {
@@ -64,6 +45,16 @@ async function add(params, user) {
   };
 }
 
+function bootstrapAdmin(params) {
+  return knex.transaction(async trx => {
+    if (knex.isPostgres) await trx.raw("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE");
+    else await trx("users").whereNull("id").update({ verified: false });
+    if (await trx("users").select("id").first()) return false;
+    await add(params, undefined, trx);
+    return true;
+  });
+}
+
 async function update(match, update, methods) {
   const { user, updated_user } = await knex.transaction(async function(trx) {
     const query = trx("users");
@@ -74,14 +65,19 @@ async function update(match, update, methods) {
     const user = await query.select("id").first();
     if (!user) return {};
     
-    const updateQuery = trx("users").where("id", user.id);
+    const updateQuery = query.clone().where("id", user.id);
     if (methods?.increments) {
       methods.increments.forEach(columnName => {
         updateQuery.increment(columnName);
       });
     }
     
-    await updateQuery.update({ ...update, updated_at: utils.dateToUTC(new Date()) });
+    const updated = await updateQuery.update({ ...update, updated_at: utils.dateToUTC(new Date()) });
+    if (!updated) return {};
+    if (methods?.revokeIdentity) {
+      await trx("auth_accounts").where({ userId: user.id }).whereNot({ providerId: "credential" }).delete();
+      await trx("auth_sessions").where({ userId: user.id }).delete();
+    }
     const updated_user = await trx("users").where("id", user.id).first();
 
     return { user, updated_user };
@@ -255,6 +251,7 @@ async function findAny() {
 }
 
 module.exports = {
+  bootstrapAdmin,
   add,
   create,
   find,

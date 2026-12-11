@@ -1,44 +1,26 @@
-<tr id="tr-{{id}}" {{#if swap_oob}}hx-swap-oob="true"{{/if}}>
-  <td class="original-url right-fade">
-    <a href="{{target}}" target="_blank" rel="noopener noreferrer">
-      {{target}}
-    </a>
-    {{#if description}}
-      <p class="description">
-        {{description}}
-      </p>
-    {{/if}}
-  </td>
-  <td class="created-at">
-    {{relative_created_at}}
-    {{#if relative_expire_in}}
-      <p class="description">
-        Expires in {{relative_expire_in}}
-      </p>
-    {{/if}}
-  </td>
-  <td class="short-link right-fade">
-    <div class="clipboard small">
-      <button 
-        aria-label="Copy" 
-        hx-on:click="handleShortURLCopyLink(this);"
-        data-url="{{link.url}}"
-      >
-        {{> icons/copy}}
-      </button>
-      {{> icons/check}}
+<tr class="link-list-row" id="tr-{{id}}" {{#if swap_oob}}hx-swap-oob="true"{{/if}}>
+  <td class="link-list-identity">
+    <div class="link-list-main">
+      <a class="link-list-address" href="{{link.url}}" target="_blank" rel="noopener noreferrer">{{link.link}}</a>
+      <div class="clipboard small">
+        <button type="button" aria-label="Copy short link" hx-on:click="handleShortURLCopyLink(this);" data-url="{{link.url}}">{{> icons/copy}}</button>
+        {{> icons/check}}
+      </div>
     </div>
-    <a href="{{link.url}}" target="_blank" rel="noopener noreferrer">
-      {{link.link}}
+    <div class="link-list-meta">
+      <span data-display-field="destination" title="{{target}}">
+        {{#if targetHref}}<a href="{{targetHref}}" target="_blank" rel="noopener noreferrer">{{target}}</a>{{else}}{{target}}{{/if}}
+      </span>
+      <span data-display-field="created">{{relative_created_at}}</span>
+      {{#if relative_expire_in}}<span data-display-field="expiration">Expires in {{relative_expire_in}}</span>{{/if}}
+    </div>
+    {{#if description}}<p class="link-list-description" data-display-field="description" title="{{description}}">{{description}}</p>{{/if}}
+  </td>
+  <td class="link-list-activity">
+    {{#if tagLinks.length}}<div data-display-field="tags">{{> links/tag_pills}}</div>{{/if}}
+    <a class="link-list-clicks" data-display-field="clicks" href="/stats?id={{id}}" title="View link statistics">
+      {{> icons/chart}} {{visit_count}} {{#ifEquals visit_count 1}}click{{else}}clicks{{/ifEquals}}
     </a>
   </td>
-  <td class="views">
-    {{visit_count}}
-  </td>
-    {{> links/actions}}
-</tr>
-<tr class="edit">
-  <td class="loading">
-    {{> icons/spinner}}
-  </td>
+  {{> links/actions}}
 </tr>

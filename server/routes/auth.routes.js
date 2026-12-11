@@ -5,25 +5,30 @@ const helpers = require("../handlers/helpers.handler");
 const asyncHandler = require("../utils/asyncHandler");
 const locals = require("../handlers/locals.handler");
 const auth = require("../handlers/auth.handler");
-const utils = require("../utils");
 const env = require("../env");
 
 const router = Router();
 
+function loginEmail(req, res, next) {
+  if (req.isHTML && typeof req.body?.email === "string") res.locals.submitted_email = req.body.email;
+  next();
+}
+
 router.post(
   "/login",
   locals.viewTemplate("partials/auth/form"),
+  loginEmail,
   auth.featureAccess([!env.DISALLOW_LOGIN_FORM]),
   validators.login,
   asyncHandler(helpers.verify),
   helpers.rateLimit({ window: 60, limit: 5 }),
-  asyncHandler(auth.local),
   asyncHandler(auth.login)
 );
 
 router.post(
   "/signup",
   locals.viewTemplate("partials/auth/form"),
+  loginEmail,
   auth.featureAccess([!env.DISALLOW_REGISTRATION, env.MAIL_ENABLED]),
   validators.signup,
   asyncHandler(helpers.verify),
@@ -45,7 +50,7 @@ router.post(
 router.post(
   "/change-password",
   locals.viewTemplate("partials/settings/change_password"),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   validators.changePassword,
   asyncHandler(helpers.verify),
   helpers.rateLimit({ window: 60, limit: 5 }),
@@ -55,7 +60,7 @@ router.post(
 router.post(
   "/change-email",
   locals.viewTemplate("partials/settings/change_email"),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   auth.featureAccess([env.MAIL_ENABLED]),
   validators.changeEmail,
   asyncHandler(helpers.verify),
@@ -66,7 +71,7 @@ router.post(
 router.post(
   "/apikey",
   locals.viewTemplate("partials/settings/apikey"),
-  asyncHandler(auth.jwt),
+  asyncHandler(auth.session),
   helpers.rateLimit({ window: 60, limit: 10 }),
   asyncHandler(auth.generateApiKey)
 );

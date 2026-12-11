@@ -1,0 +1,87 @@
+{{> header}}
+<main class="management-page catalog-page">
+  <div class="catalog-heading">
+    <h1>{{title}}</h1>
+    <button type="button" class="primary" data-catalog-open="catalog-create">Create {{label}}</button>
+  </div>
+
+  <div class="catalog-toolbar" {{#ifEquals kind "tag"}}id="manage-tags"{{/ifEquals}}>
+    <label class="catalog-search">
+      <span class="catalog-visually-hidden">Search {{title}}</span>
+      {{> icons/search}}
+      <input id="catalog-search" type="search" placeholder="Search by name">
+    </label>
+  </div>
+
+  {{#ifEquals kind "folder"}}
+    <ul class="catalog-folders" aria-label="Folders">
+      {{#each entries}}
+        <li class="catalog-folder" data-catalog-entry="{{name}}">
+          <div class="catalog-folder-title">
+            <span class="catalog-icon">{{> icons/folder}}</span>
+            <button type="button" class="catalog-edit" data-catalog-open="catalog-edit-{{@index}}" aria-label="Edit {{name}}" title="Edit {{name}}">{{> icons/pencil}}</button>
+          </div>
+          <a class="catalog-name" href="{{href}}">{{name}}</a>
+          <p>{{total}} {{#ifEquals total 1}}link{{else}}links{{/ifEquals}}</p>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}
+    {{#if entries.length}}
+      <div class="catalog-table-wrap">
+        <table class="catalog-table" aria-label="{{title}}">
+          <thead><tr><th scope="col">Name</th><th scope="col">{{#ifEquals kind "preset"}}UTM parameters{{else}}Links{{/ifEquals}}</th><th scope="col">Actions</th></tr></thead>
+          <tbody>
+            {{#each entries}}
+              <tr data-catalog-entry="{{name}}">
+                <th scope="row"><span class="catalog-name">
+                  <span class="catalog-icon" {{#if color}}data-tag-color="{{color}}"{{/if}}>{{#ifEquals @root.kind "tag"}}{{> icons/tag}}{{else}}{{> icons/write}}{{/ifEquals}}</span>
+                  <span>{{name}}</span>
+                </span></th>
+                <td>
+                  {{#ifEquals @root.kind "preset"}}
+                    <div class="catalog-parameters">
+                      {{#if source}}<span>Source: {{source}}</span>{{/if}}
+                      {{#if medium}}<span>Medium: {{medium}}</span>{{/if}}
+                      {{#if campaign}}<span>Campaign: {{campaign}}</span>{{/if}}
+                      {{#if content}}<span>Content: {{content}}</span>{{/if}}
+                      {{#if term}}<span>Term: {{term}}</span>{{/if}}
+                    </div>
+                  {{else}}
+                    <a class="catalog-count" href="{{href}}" aria-label="View links for {{name}}">{{total}} {{#ifEquals total 1}}link{{else}}links{{/ifEquals}}</a>
+                  {{/ifEquals}}
+                </td>
+                <td><button type="button" class="catalog-edit" data-catalog-open="catalog-edit-{{@index}}" aria-label="Edit {{name}}" title="Edit {{name}}">{{> icons/pencil}}</button></td>
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    {{/if}}
+  {{/ifEquals}}
+
+  {{#unless entries.length}}<p class="catalog-empty">No {{title}} yet.</p>{{/unless}}
+  <p class="catalog-empty" data-catalog-no-matches hidden>No matching entries.</p>
+  <div class="catalog-pagination" hidden>
+    <p data-catalog-count role="status"></p>
+    <div>
+      <button type="button" class="report-action" data-catalog-previous>Previous</button>
+      <button type="button" class="report-action" data-catalog-next>Next</button>
+    </div>
+  </div>
+
+  {{> links/catalog_dialog dialogId="catalog-create" color="gray"}}
+  {{#each entries}}
+    {{> links/catalog_dialog dialogId=@index editing=true kind=../kind label=../label removePrompt=../removePrompt}}
+  {{/each}}
+
+  {{#ifEquals kind "tag"}}
+    <details class="catalog-conversion" id="conversion-setup" hidden>
+      <summary>Conversion tracking setup</summary>
+      <p>Enable conversion tracking on a link. Save the <code>kutt_click</code> query value from browser redirects with the visitor’s session.</p>
+      <p>On conversion, send <code>click_id</code>, <code>event</code>, and a stable <code>event_id</code> to <code>POST /api/v2/conversions</code> with your <code>X-API-Key</code>. Reuse the event ID on retries.</p>
+    </details>
+  {{/ifEquals}}
+</main>
+<script src="/scripts/catalog-page.js" defer></script>
+{{> footer}}

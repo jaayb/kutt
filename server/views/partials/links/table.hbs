@@ -1,6 +1,6 @@
-<section id="main-table-wrapper">
-  <h2>Recent shortened links.</h2>
-  <table 
+<section id="main-table-wrapper" data-row-display="links">
+  {{> links/toolbar}}
+  <table aria-label="Short links" tabindex="0"
     hx-get="/api/links"
     hx-target="tbody"
     hx-swap="outerHTML" 
@@ -9,17 +9,18 @@
     hx-include=".links-controls"
     hx-params="not total"
     hx-sync="this:replace"
-    hx-select-oob="#total" 
+    hx-select-oob="#total,#skip"
     hx-trigger="
       load once, 
       reloadMainTable from:body, 
       click delay:100ms from:button.nav, 
-      input changed delay:500ms from:[name='search']"
+      input changed delay:500ms from:[name='search'],
+      change from:#links-folder-filter,
+      change from:#links-tag-filter"
     hx-on:htmx:after-on-load="updateLinksNav()"
   >
-    {{> links/thead}}
     {{> links/tbody}}
-    {{> links/tfoot}}
   </table>
+  {{> links/pager}}
   {{> links/dialog/frame}}
 </section>

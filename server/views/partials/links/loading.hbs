@@ -1,16 +1,14 @@
 {{#unless links}}
   {{#ifEquals links.length 0}}
     <tr class="no-data">
-      <td>
-        No links.
+      <td class="links-list-empty">
+        <strong>{{#if hasFilters}}No matching links{{else}}No links yet{{/if}}</strong>
+        {{#if hasFilters}}<p>Try a different search or filter.</p>{{/if}}
       </td>
     </tr>
   {{else}}
     <tr class="loading-placeholder">
-      <td>
-        {{> icons/spinner}}
-        Loading links...
-      </td>
+      <td>{{> icons/spinner}} Loading links…</td>
     </tr>
   {{/ifEquals}}
 {{/unless}}

@@ -1,0 +1,19 @@
+{{> header}}
+<main class="section-container click-report" data-row-display="clicks">
+  <div class="report-heading">
+    <div>
+      <h1>Click stream</h1>
+      {{#if linkLabel}}<p><a href="/stats?id={{linkUuid}}">{{linkLabel}}</a></p>{{/if}}
+      {{#if domainLabel}}<p>{{domainLabel}}</p>{{/if}}
+      <p>Individual redirects in the selected date range. Times are UTC.{{#if retentionDays}} Retention is {{retentionDays}} days.{{/if}}</p>
+    </div>
+    <div class="link-page-actions">
+      <a class="report-action" href="{{overviewUrl}}">Dashboard</a>
+      <a class="report-action" href="{{exportUrl}}">Export clicks</a>
+    </div>
+  </div>
+  {{> report_filters clickView=true}}
+  <div class="click-stream-display-toolbar">{{> display_picker view="clicks"}}</div>
+  {{> click_stream}}
+</main>
+{{> footer}}

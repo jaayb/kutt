@@ -4,6 +4,7 @@ const utils = require("../utils");
 const redis = require("../redis");
 const knex = require("../knex");
 const env = require("../env");
+const catalog = require("./catalog.queries");
 
 async function add(params) {
   const data = {
@@ -132,7 +133,7 @@ async function find(match, total) {
         },
         country: {
           ...period.country,
-          ...Object.entries(countries).reduce(
+          ...Object.entries(countries || {}).reduce(
             (obj, [country, count]) => ({
               ...obj,
               [country]: (period.country[country] || 0) + count
@@ -142,7 +143,7 @@ async function find(match, total) {
         },
         referrer: {
           ...period.referrer,
-          ...Object.entries(referrers).reduce(
+          ...Object.entries(referrers || {}).reduce(
             (obj, [referrer, count]) => ({
               ...obj,
               [referrer]: (period.referrer[referrer] || 0) + count
@@ -189,7 +190,59 @@ async function find(match, total) {
 };
 
 
+async function overview(userId, { domainId, folderId, tag, linkId, range: { start, end } }) {
+  const links = knex("links as l").where("l.user_id", userId);
+  if (domainId !== undefined) links.where("l.domain_id", domainId);
+  if (linkId !== undefined) links.where("l.id", linkId);
+  catalog.scopeLinks(links, "l", { folderId, tag });
+
+  const visits = links.clone().join("visits as v", "v.link_id", "l.id");
+  if (start !== undefined) visits.where("v.created_at", ">=", utils.dateToUTC(start));
+  if (end !== undefined) visits.where("v.created_at", "<", utils.dateToUTC(end));
+  const [lifetime, top] = await Promise.all([
+    links.clone().sum("l.visit_count as total").first(),
+    visits.clone().leftJoin("domains as d", "d.id", "l.domain_id")
+      .select("l.uuid", "l.address", "d.address as domain").sum("v.total as count")
+      .groupBy("l.uuid", "l.address", "d.address").orderBy("count", "desc").orderBy("l.uuid").limit(10)
+  ]);
+  const activity = new Map();
+  const stats = utils.getInitStats();
+  stats.country = Object.create(null);
+  stats.referrer = Object.create(null);
+  let recentTotal = 0;
+  for await (const row of visits.select("v.*").stream()) {
+    const date = utils.parseDatetime(row.created_at).toISOString().slice(0, 10);
+    const total = Number(row.total);
+    activity.set(date, (activity.get(date) || 0) + total);
+    recentTotal += total;
+    for (const [field, key] of [["countries", "country"], ["referrers", "referrer"]]) {
+      const values = typeof row[field] === "string" ? JSON.parse(row[field]) : row[field];
+      for (const [value, count] of Object.entries(values || {})) {
+        const label = key === "referrer" ? value.replaceAll("[dot]", ".") : value;
+        stats[key][label] = (stats[key][label] || 0) + Number(count);
+      }
+    }
+    for (const [prefix, key] of [["br_", "browser"], ["os_", "os"]]) {
+      for (const value of Object.keys(stats[key])) stats[key][value] += Number(row[prefix + value] || 0);
+    }
+  }
+  return {
+    lifetimeTotal: Number(lifetime.total || 0),
+    recentTotal,
+    activity,
+    topLinks: top.map(row => ({
+      value: utils.getShortURL(row.address, row.domain).link,
+      linkUuid: row.uuid,
+      href: "/stats?" + new URLSearchParams({ id: row.uuid }),
+      total: Number(row.count)
+    })),
+    stats: utils.statsObjectToArray(stats)
+  };
+}
+
+
 module.exports = {
   add,
-  find
+  find,
+  overview
 };

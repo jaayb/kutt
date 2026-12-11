@@ -1,4 +1,4 @@
-<table 
+<table aria-label="Short links" tabindex="0"
   hx-get="/api/links/admin"
   hx-target="tbody"
   hx-swap="outerHTML" 
@@ -26,5 +26,5 @@
   {{> admin/links/tfoot}}
 </table>
 <template>
-  <h2 id="admin-table-title" hx-swap-oob="true">Recent shortened links.</h2>
+  <h2 id="admin-table-title" hx-swap-oob="true">Short links</h2>
 </template>

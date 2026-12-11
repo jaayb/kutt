@@ -1,4 +1,4 @@
-<table 
+<table aria-label="Users" tabindex="0"
   hx-get="/api/users/admin"
   hx-target="tbody"
   hx-swap="outerHTML" 
@@ -26,5 +26,5 @@
   {{> admin/users/tfoot}}
 </table>
 <template>
-  <h2 id="admin-table-title" hx-swap-oob="true">Recent created users.</h2>
+  <h2 id="admin-table-title" hx-swap-oob="true">Users</h2>
 </template>

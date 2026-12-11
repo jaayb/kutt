@@ -1,8 +1,8 @@
 <tr id="tr-{{id}}" {{#if swap_oob}}hx-swap-oob="true"{{/if}}>
   <td class="original-url right-fade">
-    <a href="{{target}}" target="_blank" rel="noopener noreferrer">
+    {{#if targetHref}}<a href="{{targetHref}}" target="_blank" rel="noopener noreferrer">
       {{target}}
-    </a>
+    </a>{{else}}{{target}}{{/if}}
     <p class="description">
       by&nbsp;
       {{~#if user_id~}}
@@ -91,9 +91,4 @@
     {{visit_count}}
   </td>
     {{> admin/links/actions}}
-</tr>
-<tr class="edit">
-  <td class="loading">
-    {{> icons/spinner}}
-  </td>
 </tr>
