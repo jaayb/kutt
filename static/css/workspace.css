@@ -1583,3 +1583,41 @@ tbody tr:not(.edit):hover {
   .link-list-actions { grid-column: 2; grid-row: 1; }
   .link-list-meta span + span { flex-shrink: 0; }
 }
+
+.qr-editor { width: min(38rem, calc(100% - 2rem)); }
+.qr-editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+.qr-editor-toolbar a { min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 0.85rem; }
+.qr-editor-toolbar > div { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.qr-editor-preview {
+  display: grid;
+  place-items: center;
+  padding: 0.9rem;
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-radius);
+  background: var(--workspace-surface);
+}
+.qr-editor-preview canvas { width: min(100%, 12rem); height: auto; image-rendering: pixelated; }
+.qr-editor-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; margin-top: 1rem; }
+.qr-editor-controls fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.qr-editor-controls legend { margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 650; }
+.qr-segments { display: flex; gap: 0.2rem; padding: 0.2rem; border-radius: var(--workspace-radius); background: var(--workspace-surface); }
+.qr-editor .qr-segments label { position: relative; flex: 1; min-width: 0; margin: 0; cursor: pointer; }
+.qr-segments input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.qr-segments span { display: block; padding: 0.33rem 0.1rem; border: 1px solid transparent; border-radius: 0.35rem; text-align: center; font-size: 0.8rem; }
+.qr-segments input:checked + span { border-color: var(--workspace-border); background: var(--workspace-paper); font-weight: 650; }
+.qr-segments input:focus-visible + span { outline: 2px solid var(--workspace-ring); }
+.qr-editor-colors { display: grid; gap: 0.35rem; align-self: start; }
+.qr-editor-colors label { display: flex; justify-content: space-between; align-items: center; gap: 0.35rem; font-size: 0.85rem; }
+.qr-editor-colors input { width: 2rem; height: 1.5rem; margin: 0; padding: 0; }
+.qr-editor-status { color: var(--workspace-muted); font-size: 0.85rem; margin: 0.6rem 0 0; }
+.qr-editor-status:empty { display: none; }
+@media (max-width: 470px) {
+  .qr-editor-controls { grid-template-columns: minmax(0, 1fr); }
+}

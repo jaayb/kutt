@@ -20,7 +20,8 @@
   </a>
   <button
     class="action qrcode"
-    hx-on:click="handleQRCode(this, 'link-dialog')"
+    type="button"
+    data-qr-editor
     data-url="{{link.url}}"
   >
     {{> icons/qrcode}} QR code
