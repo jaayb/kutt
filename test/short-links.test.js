@@ -204,9 +204,9 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const streamHtml = await stream.text();
   assert.match(streamHtml, /go\.example\.com\/CaseSlug/);
   assert.match(streamHtml, /<dt>Campaign<\/dt><dd>example_articles<\/dd>/);
-  assert.doesNotMatch(streamHtml, /<span class="activity-badge">Suspected bot<\/span>/);
+  assert.doesNotMatch(streamHtml, /<span class="activity-badge" data-display-field="visitor">Suspected bot<\/span>/);
   const allClicks = await request("/stats?view=clicks", { headers: { Accept: "text/html" } });
-  assert.match(await allClicks.text(), /<span class="activity-badge">Link preview or prefetch<\/span>/);
+  assert.match(await allClicks.text(), /<span class="activity-badge" data-display-field="visitor">Link preview or prefetch<\/span>/);
   assert.equal((await request("/stats?view=clicks&dimension=ip_address&value=foo")).status, 400);
   // Record a legacy visit bucket with no corresponding row in click_events.
   execFileSync(process.execPath, ["-e", `
@@ -255,8 +255,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     headers: { Accept: "text/html" }
   });
   const botHtml = await botStream.text();
-  assert.match(botHtml, /<span class="activity-badge">Link preview or prefetch<\/span>/);
-  assert.doesNotMatch(botHtml, /<span class="activity-badge">Browser-like<\/span>/);
+  assert.match(botHtml, /<span class="activity-badge" data-display-field="visitor">Link preview or prefetch<\/span>/);
+  assert.doesNotMatch(botHtml, /<span class="activity-badge" data-display-field="visitor">Browser-like<\/span>/);
   assert.equal((await request("/stats?domain=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")).status, 404);
   const olderDate = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
   execFileSync(process.execPath, ["-e", `
@@ -387,7 +387,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const clicksReport = await (await request("/stats?view=clicks&visitor=unknown&" + filters, {
     headers: { Accept: "text/html" }
   })).text();
-  assert.match(clicksReport, /<span class="activity-badge">Unclassified<\/span>/);
+  assert.match(clicksReport, /<span class="activity-badge" data-display-field="visitor">Unclassified<\/span>/);
 
   const savedTag = { kind: "tag", action: "save", name: " reusable ", color: "purple" };
   assert((await catalogAction(savedTag)).tags.some(tag => tag.name === "reusable"));

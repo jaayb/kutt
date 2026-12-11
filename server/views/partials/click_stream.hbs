@@ -7,15 +7,26 @@
             <div class="activity-identity">
               {{#if ../showLink}}
                 <a class="activity-title" href="/stats?id={{linkUuid}}">{{shortLink}}</a>
-                <div class="activity-meta"><span>{{#if referrer}}{{referrer}}{{else}}Direct / unavailable{{/if}}</span><time datetime="{{clicked_at}}">{{display_time}} UTC</time></div>
+                <div class="activity-meta"><span data-display-field="referrer">{{#if referrer}}{{referrer}}{{else}}Direct / unavailable{{/if}}</span><time datetime="{{clicked_at}}" data-display-field="time">{{display_time}} UTC</time></div>
               {{else}}
                 <strong class="activity-title">{{#if referrer}}{{referrer}}{{else}}Direct / unavailable{{/if}}</strong>
                 <div class="activity-meta"><time datetime="{{clicked_at}}">{{display_time}} UTC</time></div>
               {{/if}}
             </div>
             <div class="activity-badges">
-              <span class="activity-badge">{{trafficLabel}}</span>
-              {{#if location}}<span class="activity-badge">{{location}}</span>{{/if}}
+              <span class="activity-badge" data-display-field="visitor">{{trafficLabel}}</span>
+              {{#if location}}<span class="activity-badge" data-display-field="location">{{location}}</span>{{/if}}
+              {{#if ../showLink}}
+                {{#if browser}}<span class="activity-badge" data-display-field="browser" hidden>Browser: {{browser}}</span>{{/if}}
+                {{#if os}}<span class="activity-badge" data-display-field="os" hidden>OS: {{os}}</span>{{/if}}
+                {{#if method}}<span class="activity-badge" data-display-field="method" hidden>Method: {{method}}</span>{{/if}}
+                {{#if ip_address}}<span class="activity-badge" data-display-field="ip" hidden>IP: {{ip_address}}</span>{{/if}}
+                {{#if utm_source}}<span class="activity-badge" data-display-field="utm" hidden>Source: {{utm_source}}</span>{{/if}}
+                {{#if utm_medium}}<span class="activity-badge" data-display-field="utm" hidden>Medium: {{utm_medium}}</span>{{/if}}
+                {{#if utm_campaign}}<span class="activity-badge" data-display-field="utm" hidden>Campaign: {{utm_campaign}}</span>{{/if}}
+                {{#if utm_content}}<span class="activity-badge" data-display-field="utm" hidden>Content: {{utm_content}}</span>{{/if}}
+                {{#if utm_term}}<span class="activity-badge" data-display-field="utm" hidden>Term: {{utm_term}}</span>{{/if}}
+              {{/if}}
             </div>
             <div>
               <button type="button" class="link-actions-trigger" popovertarget="click-details-{{@index}}" aria-label="Click details for {{display_time}} UTC">⋯</button>

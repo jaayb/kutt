@@ -1,5 +1,5 @@
 {{> header}}
-<main class="section-container click-report">
+<main class="section-container click-report" data-row-display="clicks">
   <div class="report-heading">
     <div>
       <h1>Click stream</h1>
@@ -13,6 +13,7 @@
     </div>
   </div>
   {{> report_filters clickView=true}}
+  <div class="click-stream-display-toolbar">{{> display_picker view="clicks"}}</div>
   {{> click_stream}}
 </main>
 {{> footer}}

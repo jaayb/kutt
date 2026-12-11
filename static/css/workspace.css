@@ -1417,7 +1417,7 @@ tbody tr:not(.edit):hover {
 .link-list-meta { margin-top: 0.25rem; color: var(--workspace-muted); font-size: 0.8rem; }
 .link-list-meta span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .link-list-meta span:first-child a { color: inherit; }
-.link-list-meta span + span::before { content: "·"; margin-inline-end: 0.45rem; }
+.link-list-meta span:not([hidden]) ~ span:not([hidden])::before { content: "·"; margin-inline-end: 0.45rem; }
 .link-list-description { margin: 0.25rem 0 0; color: var(--workspace-muted); text-overflow: ellipsis; overflow: hidden; font-size: 0.82rem; }
 .links-page #main-table-wrapper .link-list-row > .link-list-activity {
   display: flex;
@@ -1689,3 +1689,18 @@ a.activity-badge:hover, a.activity-title:hover { color: var(--workspace-accent);
 @media (max-width: 760px) {
   .dashboard-breakdowns { grid-template-columns: minmax(0, 1fr); }
 }
+
+.links-list-view-controls { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+.click-stream-display-toolbar { display: flex; margin-top: 0.9rem; }
+.workspace .display-picker-trigger { gap: 0.4rem; color: var(--workspace-ink); box-shadow: none; }
+.display-picker-trigger svg { width: 1rem; height: 1rem; }
+.display-picker { width: min(20rem, calc(100vw - 1rem)); padding: 0.85rem; }
+.display-picker fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
+.display-picker legend { margin-bottom: 0.65rem; color: var(--workspace-muted); font-size: 0.85rem; font-weight: 600; }
+.display-field-options { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.display-field-option { position: relative; margin: 0; cursor: pointer; }
+.display-field-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.display-field-option span { display: block; padding: 0.25rem 0.55rem; border: 1px solid var(--workspace-border); border-radius: 0.35rem; color: var(--workspace-muted); font-size: 0.85rem; }
+.display-field-option input:checked + span { border-color: transparent; background: var(--workspace-accent-soft); color: var(--workspace-accent); }
+.display-field-option input:focus-visible + span { outline: 2px solid var(--workspace-ring); outline-offset: 2px; }
+[data-display-field][hidden] { display: none !important; }

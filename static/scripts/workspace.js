@@ -90,7 +90,7 @@ function positionWorkspacePopover(popover) {
   const anchor = trigger.getBoundingClientRect();
   const panel = popover.getBoundingClientRect();
   const margin = 8;
-  const horizontal = popover.classList.contains("links-folder-menu") ? anchor.left : anchor.right - panel.width;
+  const horizontal = (popover.classList.contains("links-folder-menu") || popover.dataset.popoverAlign === "start") ? anchor.left : anchor.right - panel.width;
   popover.style.left = Math.max(margin, Math.min(horizontal, innerWidth - panel.width - margin)) + "px";
   const above = anchor.top - panel.height - margin;
   const below = anchor.bottom + margin;
@@ -111,3 +111,38 @@ function repositionWorkspacePopover() {
 }
 window.addEventListener("resize", repositionWorkspacePopover);
 window.addEventListener("scroll", repositionWorkspacePopover, { capture: true, passive: true });
+
+const rowDisplay = workspace.querySelector("[data-row-display]");
+if (rowDisplay) {
+  const options = [...rowDisplay.querySelectorAll("[data-display-option]")];
+  const key = "kutt.row-display." + rowDisplay.dataset.rowDisplay;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "{}");
+    for (const option of options) {
+      if (typeof saved?.[option.value] === "boolean") option.checked = saved[option.value];
+    }
+  } catch {
+    // Use the default field choices when browser storage is unavailable.
+  }
+
+  function applyRowDisplay() {
+    for (const option of options) {
+      for (const field of rowDisplay.querySelectorAll(`[data-display-field="${CSS.escape(option.value)}"]`)) {
+        field.hidden = !option.checked;
+      }
+    }
+  }
+
+  rowDisplay.addEventListener("change", event => {
+    if (!options.includes(event.target)) return;
+    applyRowDisplay();
+    try {
+      localStorage.setItem(key, JSON.stringify(Object.fromEntries(options.map(option => [option.value, option.checked]))));
+    } catch {
+      // The choices still apply to the current view.
+    }
+  });
+  rowDisplay.addEventListener("htmx:afterSwap", applyRowDisplay);
+  rowDisplay.addEventListener("htmx:oobAfterSwap", applyRowDisplay);
+  applyRowDisplay();
+}

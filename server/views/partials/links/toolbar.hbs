@@ -3,10 +3,13 @@
     <option value="">All folders</option>
     {{#each catalog.folders}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
   </select>
+  <div class="links-list-view-controls">
   <select id="links-tag-filter" name="tag" class="table-input" aria-label="Filter links by tag" hx-on:change="resetTableNav()">
     <option value="">All tags</option>
     {{#each catalog.tags}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
   </select>
+    {{> display_picker view="links"}}
+  </div>
   <label class="catalog-search">
     <span class="catalog-visually-hidden">Search links</span>{{> icons/search}}
     <input class="table-input search" id="search" name="search" type="search" placeholder="Search links" hx-on:input="resetTableNav()">

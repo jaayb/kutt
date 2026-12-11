@@ -8,17 +8,17 @@
       </div>
     </div>
     <div class="link-list-meta">
-      <span title="{{target}}">
+      <span data-display-field="destination" title="{{target}}">
         {{#if targetHref}}<a href="{{targetHref}}" target="_blank" rel="noopener noreferrer">{{target}}</a>{{else}}{{target}}{{/if}}
       </span>
-      <span>{{relative_created_at}}</span>
-      {{#if relative_expire_in}}<span>Expires in {{relative_expire_in}}</span>{{/if}}
+      <span data-display-field="created">{{relative_created_at}}</span>
+      {{#if relative_expire_in}}<span data-display-field="expiration">Expires in {{relative_expire_in}}</span>{{/if}}
     </div>
-    {{#if description}}<p class="link-list-description">{{description}}</p>{{/if}}
+    {{#if description}}<p class="link-list-description" data-display-field="description">{{description}}</p>{{/if}}
   </td>
   <td class="link-list-activity">
-    {{> links/tag_pills}}
-    <a class="link-list-clicks" href="/stats?id={{id}}" title="View link statistics">
+    {{#if tagLinks.length}}<div data-display-field="tags">{{> links/tag_pills}}</div>{{/if}}
+    <a class="link-list-clicks" data-display-field="clicks" href="/stats?id={{id}}" title="View link statistics">
       {{> icons/chart}} {{visit_count}} {{#ifEquals visit_count 1}}click{{else}}clicks{{/ifEquals}}
     </a>
   </td>
