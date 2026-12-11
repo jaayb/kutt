@@ -552,6 +552,28 @@ async function linkEdit(req, res) {
   });
 }
 
+async function linkDuplicate(req, res) {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(req.params.id)) {
+    return res.sendStatus(404);
+  }
+  const source = await query.link.find({ uuid: req.params.id, user_id: req.user.id });
+  if (!source || source.banned) return res.sendStatus(404);
+
+  const selectedDomain = res.locals.domains.find(domain => !domain.banned && domain.address === source.domain)?.address;
+  res.set("Cache-Control", "private, no-store");
+  res.render("link_duplicate_page", {
+    title: "Duplicate link",
+    duplicatePage: true,
+    duplicate_link_source: source.uuid,
+    duplicate_password_required: !!source.password,
+    draftTarget: source.target,
+    draftDescription: source.description,
+    catalog: await catalog.options(req.user.id),
+    selected_link_domain: selectedDomain,
+    domains: res.locals.domains.map(domain => ({ ...domain, isLinkDefault: domain.address === selectedDomain }))
+  });
+}
+
 async function linkEditAdmin(req, res) {
   const link = await query.link.find({
     uuid: req.params.id,
@@ -580,6 +602,7 @@ module.exports = {
   getSupportEmail,
   homepage,
   linksPage,
+  linkDuplicate,
   linkEdit,
   linkEditAdmin,
   login,

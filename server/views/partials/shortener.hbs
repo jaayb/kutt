@@ -1,4 +1,5 @@
 <main>
+  {{#unless duplicatePage}}
   <div id="shorturl">
     {{#if link}}
       <div class="clipboard">
@@ -24,21 +25,21 @@
         <h1>Cut your links <span>shorter</span>.</h1>
     {{/unless}}
   </div>
-  <form 
-    id="shortener-form" 
+  {{/unless}}
+  <form
+    id="shortener-form"
+    {{#if duplicatePage}}class="link-edit-page-form" data-duplicate-page{{/if}}
     hx-post="/api/links" 
     hx-trigger="submit queue:none" 
     hx-target="closest main" 
     hx-swap="outerHTML" 
     autocomplete="off"
   >
-    <div class="shortener-fields">
-    {{#if user}}
+    <div class="shortener-fields{{#if duplicatePage}} link-edit-page-fields{{/if}}">
+    {{#if duplicatePage}}
       <input type="hidden" name="duplicate_link_source" value="{{duplicate_link_source}}">
-      <div class="duplicate-status" {{#unless duplicate_link_source}}hidden{{/unless}}>
-        <p role="status">Creating a copy. Enter a new slug or leave it blank to generate one.</p>
-        <button class="link" type="button" data-cancel-duplicate>Cancel copy</button>
-      </div>
+      <input type="hidden" name="duplicate_page" value="1">
+      <p class="duplicate-status">Choose a new slug or leave it blank to generate one.</p>
     {{/if}}
     <div class="target-wrapper {{#if errors.target}}error{{/if}}">
       {{#if user}}<label for="target">Destination URL</label>{{/if}}
@@ -47,6 +48,7 @@
         name="target"
         type="text"
         placeholder="Paste your long URL"
+        {{#if duplicatePage}}value="{{draftTarget}}"{{/if}}
         {{#unless user}}aria-label="Destination URL"{{/unless}}
         autofocus
         data-lpignore="true"
@@ -120,7 +122,7 @@
             rows="1"
             maxlength="2040"
             {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
-          ></textarea>
+          >{{draftDescription}}</textarea>
           {{#if errors.description}}<p class="error">{{errors.description}}</p>{{/if}}
         </label>
       </div>
@@ -158,13 +160,21 @@
         </div>
       {{/if}}
     </section>
+    {{#if duplicatePage}}
+      <div class="link-page-actions">
+        <a class="report-action" href="/dashboard/links">Cancel</a>
+        <button type="submit" class="primary" hx-disabled-elt="this">Create copy</button>
+      </div>
+    {{/if}}
     </div>
     {{#if user}}
-      {{> links/preview previewId="create"}}
+      {{> links/preview previewId="create" browserPreview=duplicatePage}}
+      {{#unless duplicatePage}}
       <footer class="link-creator-actions workspace-modal-actions">
         <button type="button" class="report-action" data-close-link-creator>Close</button>
         <button type="submit" class="primary" hx-disabled-elt="this">Create short link</button>
       </footer>
+      {{/unless}}
     {{/if}}
   </form>
 </main>

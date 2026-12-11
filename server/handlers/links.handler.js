@@ -213,7 +213,10 @@ async function create(req, res) {
   });
 
   link.domain = req.linkDomain?.address;
-  
+
+  if (res.locals.duplicatePage) {
+    return res.set("HX-Redirect", "/link/edit/" + link.uuid).end();
+  }
   if (req.isHTML) {
     res.setHeader("HX-Trigger", "reloadMainTable");
     const shortURL = utils.getShortURL(link.address, link.domain);

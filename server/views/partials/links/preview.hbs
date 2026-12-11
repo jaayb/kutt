@@ -24,7 +24,7 @@
   </section>
   <section class="shortener-preview shortener-preview-qr" aria-labelledby="link-qr-title-{{previewId}}">
     <h3 id="link-qr-title-{{previewId}}">QR code</h3>
-    {{#if browserPreview}}
+    {{#if savedUrl}}
       <button type="button" class="report-action qr-preview-edit" data-qr-editor data-url="{{savedUrl}}"
         aria-label="Edit QR code" title="Edit QR code">{{> icons/pencil}}</button>
     {{/if}}

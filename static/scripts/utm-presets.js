@@ -11,6 +11,7 @@ document.addEventListener("change", event => {
       if (preset[field]) url.searchParams.set("utm_" + field, preset[field]);
     }
     destination.value = url.href;
+    destination.dispatchEvent(new Event("input", { bubbles: true }));
     status.textContent = "UTM preset applied to the destination.";
   } catch {
     status.textContent = "Enter a full destination URL first.";

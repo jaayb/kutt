@@ -316,7 +316,14 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(homepage, /<h1>Links<\/h1>/);
   assert.match(homepage, /value="go\.example\.com" data-short-base="https?:\/\/go\.example\.com\/" selected/);
   assert.match(homepage, /data-shortener-previews/);
-  assert.match(homepage, /name="duplicate_link_source"/);
+  const duplicatePage = await request("/link/duplicate/" + link.id, { headers: { Accept: "text/html" } });
+  assert.equal(duplicatePage.status, 200);
+  assert.equal(duplicatePage.headers.get("cache-control"), "private, no-store");
+  const duplicateHtml = await duplicatePage.text();
+  assert.match(duplicateHtml, /<h1>Duplicate link<\/h1>/);
+  assert.match(duplicateHtml, /name="duplicate_link_source"/);
+  assert.match(duplicateHtml, /data-browser-preview/);
+  assert.doesNotMatch(duplicateHtml, /data-creator-option|data-qr-editor/);
   assert.doesNotMatch(homepage, /name="show_advanced"|data-creator-option/);
   assert.match(homepage, /class="advanced-input-wrapper shortener-credentials"/);
   const table = await (await request("/api/v2/links", { headers: { Accept: "text/html" } })).text();

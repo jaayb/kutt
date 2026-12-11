@@ -30,19 +30,9 @@
     {{> icons/pencil}} Edit
   </a>
   {{#unless banned}}
-    <button
-      type="button"
-      class="action duplicate"
-      title="Duplicate link"
-      aria-label="Duplicate link"
-      data-duplicate-link="{{id}}"
-      data-target="{{target}}"
-      data-domain="{{domain}}"
-      data-description="{{json description}}"
-      data-protected="{{#if password}}true{{else}}false{{/if}}"
-    >
+    <a class="button action duplicate" href="/link/duplicate/{{id}}" aria-label="Duplicate link">
       {{> icons/copy}} Duplicate
-    </button>
+    </a>
   {{/unless}}
   <button 
     class="action delete" 

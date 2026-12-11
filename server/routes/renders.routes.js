@@ -248,6 +248,13 @@ router.get(
 );
 
 router.get(
+  "/link/duplicate/:id",
+  asyncHandler(auth.sessionPage),
+  asyncHandler(locals.user),
+  asyncHandler(renders.linkDuplicate)
+);
+
+router.get(
   "/admin/link/edit/:id",
   locals.noLayout,
   asyncHandler(auth.session),

@@ -483,20 +483,11 @@
 }
 
 .links-create .duplicate-status {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.75rem;
-  margin: 0 0 0.65rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--workspace-border);
-  border-radius: 0.45rem;
-  background: #eaf0fa;
-  font-size: 0.85rem;
+  margin: 0;
+  color: var(--workspace-muted);
+  font-size: 0.875rem;
 }
-.links-create .duplicate-status p { margin: 0; }
-.links-create :is(.duplicate-status, #duplicate-password-hint)[hidden] { display: none; }
+.links-create #duplicate-password-hint[hidden] { display: none; }
 .csv-import-actions button {
   min-height: 2.5rem;
   padding: 0.4rem 0.85rem;
@@ -988,7 +979,7 @@
 }
 
 .workspace-library { border-top: 1px solid var(--workspace-border); margin-top: 0.65rem; padding-top: 0.65rem; }
-.link-creator.links-create {
+dialog.link-creator.links-create {
   width: min(66rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem);
   padding: 0;
@@ -1035,7 +1026,7 @@
 .link-creator-close svg { width: 1rem; height: 1rem; }
 .link-creator.links-create main { margin: 0; }
 .link-creator.links-create #shorturl:has(.link) { margin: 1rem 1.5rem 0; }
-.link-creator #shortener-form {
+.link-creator #shortener-form:not(.link-edit-page-form) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(13rem, 30%);
   gap: 1.25rem;
@@ -1251,7 +1242,7 @@
 .catalog-conversion p { margin-top: 0.55rem; }
 
 @media (max-width: 740px) {
-  .link-creator #shortener-form { grid-template-columns: minmax(0, 1fr); gap: 0.85rem; padding: 0.9rem; }
+  .link-creator #shortener-form:not(.link-edit-page-form) { grid-template-columns: minmax(0, 1fr); gap: 0.85rem; padding: 0.9rem; }
   .link-creator-heading { padding: 0.75rem 0.9rem; }
   .catalog-table :is(th, td) { padding: 0.6rem; }
 }
@@ -1898,6 +1889,18 @@ a.activity-badge:hover, a.activity-title:hover { color: var(--workspace-accent);
   margin: 0;
 }
 .link-edit-page-form .shortener-preview-card { padding: 0; border: 0; }
+.link-duplicate-page.links-create { padding: 0; }
+.link-duplicate-page .link-edit-page-form .shortener-previews {
+  display: grid;
+  padding: 0;
+  background: transparent;
+}
+.link-duplicate-page .link-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
 .shortener-preview-card :is([data-preview-target], [data-preview-short-url]) {
   overflow: hidden;
   text-overflow: ellipsis;

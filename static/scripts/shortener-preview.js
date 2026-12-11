@@ -83,7 +83,7 @@
       const response = await fetch("/api/v2/links/draft-slug?" + query, { headers: { Accept: "application/json" } });
       if (!response.ok) return;
       const { slug } = await response.json();
-      if (!field.value && form.closest("dialog")?.open) {
+      if (!field.value && form.isConnected && (form.hasAttribute("data-duplicate-page") || form.closest("dialog")?.open)) {
         field.value = slug;
         field.dispatchEvent(new Event("input", { bubbles: true }));
       }
@@ -113,7 +113,8 @@
     const base = domain?.selectedOptions[0]?.dataset.shortBase || form.dataset.shortBase;
     const draft = base && /^[\w-]{1,64}$/.test(slug) ? base + slug : "";
     const shortUrl = created || draft;
-    if (!address) {
+    const browserPreview = panel.hasAttribute("data-browser-preview");
+    if (!browserPreview) {
       setText(panel, "[data-preview-host]", destination?.hostname || "");
       setText(panel, "[data-preview-target]", destination?.href || "");
       setText(panel, "[data-preview-description]", panel.dataset.createdDescription || description.value.trim());
@@ -122,7 +123,7 @@
     const targetLink = panel.querySelector("[data-preview-target]");
     if (destination) targetLink.href = destination.href;
     else targetLink.removeAttribute("href");
-    if (address || form.closest("dialog")?.open) updateDestination(panel, destination);
+    if (browserPreview || form.closest("dialog")?.open) updateDestination(panel, destination);
 
     const qr = panel.querySelector("[data-preview-qr]");
     if ((qr.dataset.url || "") !== shortUrl) {
@@ -163,7 +164,6 @@
     update(form);
     suggestSlug(form);
   });
-  dialog?.addEventListener("creator:suggest-slug", event => suggestSlug(event.target));
   dialog?.addEventListener("click", event => {
     if (event.target.closest("[data-close-link-creator]")) dialog.close();
   });
@@ -181,4 +181,6 @@
   document.addEventListener("change", fieldChanged, true);
   document.addEventListener("htmx:afterSettle", refresh);
   refresh();
+  const duplicateForm = document.querySelector("#shortener-form[data-duplicate-page]");
+  if (duplicateForm) suggestSlug(duplicateForm);
 })();

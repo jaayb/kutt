@@ -63,6 +63,10 @@ async function createLink(req, res, next) {
   res.locals.show_advanced = !!req.body.show_advanced;
   if (typeof req.body.duplicate_link_source === "string") {
     res.locals.duplicate_link_source = req.body.duplicate_link_source;
+    if (req.isHTML && req.user && req.body.duplicate_link_source && req.body.duplicate_page === "1") {
+      res.locals.duplicatePage = true;
+      res.set("Cache-Control", "private, no-store");
+    }
   }
   if (req.isHTML && req.user) {
     res.locals.catalog = await catalog.options(req.user.id);
