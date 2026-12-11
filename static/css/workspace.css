@@ -314,14 +314,14 @@
 .management-page h2 { margin: 0; line-height: 1.2; letter-spacing: -0.025em; }
 .management-page h1 { font-size: clamp(1.65rem, 2.3vw, 2.25rem); }
 .management-page h2 { font-size: 1.125rem; }
-.links-create,
+dialog.links-create,
 .links-page #csv-import,
 .management-page #main-table-wrapper > table {
   border: 1px solid var(--workspace-border);
   border-radius: var(--workspace-card-radius);
   background: var(--workspace-paper);
 }
-.links-create { padding: clamp(0.75rem, 2vw, 1.25rem); }
+dialog.links-create { padding: clamp(0.75rem, 2vw, 1.25rem); }
 .links-create main {
   width: 100%;
   padding: 0;
@@ -482,10 +482,11 @@
   box-shadow: none;
 }
 
-.links-create .duplicate-status {
-  margin: 0;
+.links-create #duplicate-slug-help {
+  display: block;
   color: var(--workspace-muted);
-  font-size: 0.875rem;
+  font-size: 0.8rem;
+  font-weight: 400;
 }
 .links-create #duplicate-password-hint[hidden] { display: none; }
 .csv-import-actions button {
@@ -1329,7 +1330,7 @@ tbody tr:not(.edit):hover {
 @media (min-width: 681px) {
   .link-creator #advanced-options > .shortener-credentials { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.link-creator .utm-preset { grid-column: 1 / -1; }
+dialog.link-creator .utm-preset { grid-column: 1 / -1; }
 .link-creator .shortener-preview-card { padding: 0; border: 0; }
 .shortener-preview-card [data-preview-image]:not([hidden]) {
   display: block;
@@ -1889,7 +1890,6 @@ a.activity-badge:hover, a.activity-title:hover { color: var(--workspace-accent);
   margin: 0;
 }
 .link-edit-page-form .shortener-preview-card { padding: 0; border: 0; }
-.link-duplicate-page.links-create { padding: 0; }
 .link-duplicate-page .link-edit-page-form .shortener-previews {
   display: grid;
   padding: 0;

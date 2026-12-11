@@ -64,7 +64,7 @@ function beautifyBrowserName(name) {
 
 
 // create views chart
-function createViewsChart() {
+function createViewsChart(colors) {
   const canvases = document.querySelectorAll("canvas.visits");
   if (!canvases || !canvases.length) return;
 
@@ -76,8 +76,8 @@ function createViewsChart() {
     const maxTicksLimitX = period === "year" ? 6 : period === "month" ? 15 : 12;
   
     const gradient = ctx.getContext("2d").createLinearGradient(0, 0, 0, 300);
-    gradient.addColorStop(0, "rgba(179, 157, 219, 0.95)");   
-    gradient.addColorStop(1, "rgba(179, 157, 219, 0.05)");
+    gradient.addColorStop(0, colors.fill(0.4));
+    gradient.addColorStop(1, colors.fill(0.05));
     
     new Chart(ctx, {
       type: "line",
@@ -98,7 +98,7 @@ function createViewsChart() {
             target: "start",
           },
           backgroundColor: gradient,
-          borderColor: "rgb(179, 157, 219)",
+          borderColor: colors.stroke,
           borderWidth: 1,
         }]
       },
@@ -112,7 +112,7 @@ function createViewsChart() {
             titleColor: "#333",
             titleFont: { weight: "normal", size: 15 },
             bodyFont: { weight: "normal", size: 16 },
-            bodyColor: "rgb(179, 157, 219)",
+            bodyColor: colors.stroke,
             padding: 12,
             cornerRadius: 2,
             borderColor: "rgba(0, 0, 0, 0.1)",
@@ -149,7 +149,7 @@ function createViewsChart() {
 }
 
 // create browsers chart
-function createBrowsersChart() {
+function createBrowsersChart(colors) {
   const canvases = document.querySelectorAll("canvas.browsers");
   if (!canvases || !canvases.length) return;
 
@@ -159,10 +159,10 @@ function createBrowsersChart() {
 
     const gradient = ctx.getContext("2d").createLinearGradient(500, 0, 0, 0);
     const gradientHover = ctx.getContext("2d").createLinearGradient(500, 0, 0, 0);
-    gradient.addColorStop(0, "rgba(179, 157, 219, 0.95)");   
-    gradient.addColorStop(1, "rgba(179, 157, 219, 0.05)");
-    gradientHover.addColorStop(0, "rgba(179, 157, 219, 0.9)");   
-    gradientHover.addColorStop(1, "rgba(179, 157, 219, 0.4)");
+    gradient.addColorStop(0, colors.fill(0.8));
+    gradient.addColorStop(1, colors.fill(0.12));
+    gradientHover.addColorStop(0, colors.fill(0.95));
+    gradientHover.addColorStop(1, colors.fill(0.38));
 
     new Chart(ctx, {
       type: "bar",
@@ -172,7 +172,7 @@ function createBrowsersChart() {
           label: "Views",
           data: data.map(d => d.value),
           backgroundColor: gradient,
-          borderColor: "rgba(179, 157, 219, 1)",
+          borderColor: colors.stroke,
           borderWidth: 1,
           hoverBackgroundColor: gradientHover,
           hoverBorderWidth: 2
@@ -189,7 +189,7 @@ function createBrowsersChart() {
             titleColor: "#333",
             titleFont: { weight: "normal", size: 15 },
             bodyFont: { weight: "normal", size: 16 },
-            bodyColor: "rgb(179, 157, 219)",
+            bodyColor: colors.stroke,
             padding: 12,
             cornerRadius: 2,
             borderColor: "rgba(0, 0, 0, 0.1)",
@@ -221,40 +221,29 @@ function createBrowsersChart() {
 }
 
 // create referrers chart
-function createReferrersChart() {
+function createReferrersChart(colors) {
   const canvases = document.querySelectorAll("canvas.referrers");
   if (!canvases || !canvases.length) return;
 
   canvases.forEach(ctx => {
     const data = JSON.parse(ctx.dataset.data);
-    const period = ctx.dataset.period;
-    let max = Array.from(data).sort((a, b) => a.value > b.value ? -1 : 1)[0];
-
-    let tooltipEnabled = true;
-    let hoverBackgroundColor = "rgba(179, 157, 219, 1)";
-    let hoverBorderWidth = 2;
-    let borderColor = "rgba(179, 157, 219, 1)";
-    if (data.length === 0) {
-      data.push({ name: "No views.", value: 1 });
-      max = { value: 1000 };
-      tooltipEnabled = false;
-      hoverBackgroundColor = "rgba(179, 157, 219, 0.1)";
-      hoverBorderWidth = 1;
-      borderColor = "rgba(179, 157, 219, 0.2)";
-    }
+    const hasViews = data.length > 0;
+    const slices = hasViews ? data : [{ name: "No views.", value: 1 }];
+    const shades = [0.86, 0.43, 0.67, 0.26, 1, 0.55];
+    const opacity = index => shades[index % shades.length];
 
     new Chart(ctx, {
       type: "doughnut",
       data: {
-        labels: data.map(d => d.name.replace(/\[dot\]/g, ".")),
+        labels: slices.map(d => d.name.replace(/\[dot\]/g, ".")),
         datasets: [{
           label: "Views",
-          data: data.map(d => d.value),
-          backgroundColor: data.map(d => `rgba(179, 157, 219, ${Math.max((d.value / max.value) - 0.2, 0.1).toFixed(2)})`),
+          data: slices.map(d => d.value),
+          backgroundColor: slices.map((_, index) => colors.fill(hasViews ? opacity(index) : 0.1)),
           borderWidth: 1,
-          borderColor,
-          hoverBackgroundColor,
-          hoverBorderWidth,
+          borderColor: hasViews ? colors.paper : colors.fill(0.24),
+          hoverBackgroundColor: slices.map((_, index) => colors.fill(hasViews ? Math.min(1, opacity(index) + 0.12) : 0.1)),
+          hoverBorderWidth: hasViews ? 2 : 1,
         }]
       },
       options: {
@@ -267,12 +256,12 @@ function createReferrersChart() {
             }
           },
           tooltip: {
-            enabled: tooltipEnabled,
+            enabled: hasViews,
             backgroundColor: "rgba(255, 255, 255, 0.95)",
             titleColor: "#333",
             titleFont: { weight: "normal", size: 15 },
             bodyFont: { weight: "normal", size: 16 },
-            bodyColor: "rgb(179, 157, 219)",
+            bodyColor: colors.stroke,
             padding: 12,
             cornerRadius: 2,
             borderColor: "rgba(0, 0, 0, 0.1)",
@@ -303,7 +292,7 @@ function beautifyOsName(name) {
 
 
 // create operating systems chart
-function createOsChart() {
+function createOsChart(colors) {
   const canvases = document.querySelectorAll("canvas.os");
   if (!canvases || !canvases.length) return;
 
@@ -313,10 +302,10 @@ function createOsChart() {
 
     const gradient = ctx.getContext("2d").createLinearGradient(500, 0, 0, 0);
     const gradientHover = ctx.getContext("2d").createLinearGradient(500, 0, 0, 0);
-    gradient.addColorStop(0, "rgba(179, 157, 219, 0.95)");   
-    gradient.addColorStop(1, "rgba(179, 157, 219, 0.05)");
-    gradientHover.addColorStop(0, "rgba(179, 157, 219, 0.9)");   
-    gradientHover.addColorStop(1, "rgba(179, 157, 219, 0.4)");
+    gradient.addColorStop(0, colors.fill(0.8));
+    gradient.addColorStop(1, colors.fill(0.12));
+    gradientHover.addColorStop(0, colors.fill(0.95));
+    gradientHover.addColorStop(1, colors.fill(0.38));
 
     new Chart(ctx, {
       type: "bar",
@@ -326,7 +315,7 @@ function createOsChart() {
           label: "Views",
           data: data.map(d => d.value),
           backgroundColor: gradient,
-          borderColor: "rgba(179, 157, 219, 1)",
+          borderColor: colors.stroke,
           borderWidth: 1,
           hoverBackgroundColor: gradientHover,
           hoverBorderWidth: 2
@@ -343,7 +332,7 @@ function createOsChart() {
             titleColor: "#333",
             titleFont: { weight: "normal", size: 15 },
             bodyFont: { weight: "normal", size: 16 },
-            bodyColor: "rgb(179, 157, 219)",
+            bodyColor: colors.stroke,
             padding: 12,
             cornerRadius: 2,
             borderColor: "rgba(0, 0, 0, 0.1)",
@@ -376,13 +365,21 @@ function createOsChart() {
 
 // create stats charts
 function createCharts() {
-  if (!document.querySelector("#stats")) return;
+  const stats = document.getElementById("stats");
+  if (!stats) return;
   if (typeof Chart === "undefined") {
     setTimeout(function() { createCharts() }, 100);
     return;
   }
-  createViewsChart();
-  createBrowsersChart();
-  createReferrersChart();
-  createOsChart();
+  const styles = getComputedStyle(stats);
+  const rgb = styles.getPropertyValue("--workspace-chart-rgb").trim();
+  const colors = {
+    stroke: styles.getPropertyValue("--workspace-chart-stroke").trim(),
+    paper: styles.getPropertyValue("--workspace-paper").trim(),
+    fill: opacity => `rgba(${rgb}, ${opacity})`
+  };
+  createViewsChart(colors);
+  createBrowsersChart(colors);
+  createReferrersChart(colors);
+  createOsChart(colors);
 }

@@ -9,14 +9,16 @@
   const countLabel = count => countFormat.format(count) + (count === 1 ? " visit" : " visits");
   const styles = getComputedStyle(canvas);
   const muted = styles.getPropertyValue("--workspace-muted").trim();
+  const stroke = styles.getPropertyValue("--workspace-chart-stroke").trim();
+  const rgb = styles.getPropertyValue("--workspace-chart-rgb").trim();
   const chart = new Chart(canvas, {
     type: "line",
     data: {
       labels: intervals.map(interval => interval.intervalLabel),
       datasets: [{
         data: intervals.map(interval => interval.total),
-        borderColor: "#376fbf",
-        backgroundColor: "rgba(87, 131, 219, 0.14)",
+        borderColor: stroke,
+        backgroundColor: `rgba(${rgb}, 0.14)`,
         borderWidth: 2,
         fill: "origin",
         pointRadius: intervals.length === 1 ? 4 : 0,

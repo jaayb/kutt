@@ -39,7 +39,6 @@
     {{#if duplicatePage}}
       <input type="hidden" name="duplicate_link_source" value="{{duplicate_link_source}}">
       <input type="hidden" name="duplicate_page" value="1">
-      <p class="duplicate-status">Choose a new slug or leave it blank to generate one.</p>
     {{/if}}
     <div class="target-wrapper {{#if errors.target}}error{{/if}}">
       {{#if user}}<label for="target">Destination URL</label>{{/if}}
@@ -50,7 +49,7 @@
         placeholder="Paste your long URL"
         {{#if duplicatePage}}value="{{draftTarget}}"{{/if}}
         {{#unless user}}aria-label="Destination URL"{{/unless}}
-        autofocus
+        {{#unless duplicatePage}}autofocus{{/unless}}
         data-lpignore="true"
         {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
       />
@@ -106,9 +105,11 @@
             id="customurl" 
             name="customurl" 
             placeholder="Short code"
+            {{#if duplicatePage}}aria-describedby="duplicate-slug-help"{{/if}}
             {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
             autocomplete="off" 
           />
+          {{#if duplicatePage}}<small id="duplicate-slug-help">Leave the slug blank to generate one.</small>{{/if}}
           {{#if errors.customurl}}<p class="error">{{errors.customurl}}</p>{{/if}}
         </label>
       </div>
