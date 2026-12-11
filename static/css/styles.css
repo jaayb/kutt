@@ -6,13 +6,21 @@
 }
 
 :root {
-  --workspace-paper: #fff;
-  --workspace-canvas: #f3f6fa;
-  --workspace-ink: #162439;
-  --workspace-muted: #53637a;
-  --workspace-border: #dce4ee;
-  --workspace-accent: #2454bb;
-  --workspace-sidebar: #14263d;
+  --workspace-paper: #ffffff;
+  --workspace-canvas: #fafafa;
+  --workspace-ink: #18181b;
+  --workspace-muted: #52525b;
+  --workspace-border: #e4e4e7;
+  --workspace-input: #d4d4d8;
+  --workspace-surface: #f4f4f5;
+  --workspace-hover: #f7f7f8;
+  --workspace-accent: #244eb2;
+  --workspace-accent-hover: #1c3e91;
+  --workspace-accent-soft: #edf2ff;
+  --workspace-ring: #5878cc;
+  --workspace-radius: 0.5rem;
+  --workspace-card-radius: 0.75rem;
+  --workspace-sidebar: #fafafa;
   --bg-color: hsl(206, 12%, 95%);
   --text-color: hsl(200, 35%, 25%);
   --color-primary: hsl(207, 90%, 54%);
@@ -2301,8 +2309,9 @@ body:has(.signin-page) {
   align-items: center;
   gap: 0.7rem;
   padding: 0.95rem clamp(1rem, 4vw, 1.75rem);
+  border-bottom: 1px solid var(--workspace-border);
   background: var(--workspace-sidebar);
-  color: #f2f6ff;
+  color: var(--workspace-ink);
   font-size: 1.15rem;
   font-weight: 700;
 }
@@ -2324,8 +2333,8 @@ body:has(.signin-page) {
 .signin-page #login-signup input {
   height: 2.8rem;
   margin: 0;
-  border: 1px solid var(--workspace-border);
-  border-radius: 0.5rem;
+  border: 1px solid var(--workspace-input);
+  border-radius: var(--workspace-radius);
   padding: 0 0.8rem;
   background: var(--workspace-paper);
   color: var(--workspace-ink);
@@ -2334,7 +2343,7 @@ body:has(.signin-page) {
   transition: none;
 }
 .signin-page #login-signup input:focus-visible {
-  outline: 2px solid var(--workspace-accent);
+  outline: 2px solid var(--workspace-ring);
   outline-offset: 1px;
 }
 .signin-page #login-signup input[aria-invalid="true"] { border-color: #b94658; }
@@ -2364,7 +2373,12 @@ body:has(.signin-page) {
   color: white;
 }
 .signin-page #login-signup .buttons-wrapper .secondary svg { stroke: currentColor; }
-.signin-page #login-signup .buttons-wrapper :is(button, a.button):hover { filter: brightness(0.94); }
+.signin-page #login-signup .buttons-wrapper :is(button, a.button):hover { background: var(--workspace-surface); }
+.signin-page #login-signup .buttons-wrapper .primary:hover { background: var(--workspace-accent-hover); }
+.signin-page :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--workspace-ring);
+  outline-offset: 2px;
+}
 .signin-page #login-signup .forgot-password { color: var(--workspace-accent); }
 .signin-page #login-signup p.error { margin: 0.3rem 0 0; color: #a9203c; font-size: 0.85rem; }
 

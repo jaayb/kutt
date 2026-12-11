@@ -45,6 +45,7 @@ function updateNavigation() {
     selected = current.searchParams.get("view") === "clicks" ? "/stats?view=clicks"
       : current.searchParams.has("id") ? linksPath : "/";
   }
+  if (selected === "/manage/links") selected += "/tags";
   if (selected.startsWith("/admin/domains/") && selected !== "/admin/domains/new") selected = "/admin/domains";
   if (selected === linksPath && current.hash === "#csv-import") selected += current.hash;
   for (const link of workspace.querySelectorAll("#workspace-nav a")) {

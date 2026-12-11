@@ -202,6 +202,8 @@ async function create(req, res) {
     return res.render("partials/shortener", {
       link: shortURL.link,
       url: shortURL.url,
+      createdTarget: link.target,
+      createdDescription: link.description,
       ...(duplicateId && { duplicate_link_source: "", duplicate_password_required: false, show_advanced: false, duplicate_created: true })
     });
   }

@@ -12,15 +12,16 @@
     <div class="tag-token-box">
       <div class="tag-token-list" data-tag-pills role="list" aria-label="Selected tags"></div>
       <input id="tag-entry-{{fieldId}}" class="tag-entry" data-tag-entry type="text" maxlength="1200"
-        placeholder="Add a tag" aria-describedby="tag-help-{{fieldId}}">
+        placeholder="Search or add tags" aria-controls="tag-options-{{fieldId}}" aria-describedby="tag-help-{{fieldId}}">
     </div>
-    <p id="tag-help-{{fieldId}}" class="tag-editor-help">Press Enter or comma to add a tag.</p>
+    <div id="tag-options-{{fieldId}}" class="tag-suggestions" data-tag-suggestions hidden></div>
+    <p id="tag-help-{{fieldId}}" class="tag-editor-help">Type to search. Press Enter to add a tag.</p>
     <div class="tag-editor-tools">
-      <select data-tag-picker aria-label="Reuse saved tag">
+      <select data-tag-picker hidden>
         <option value="">Reuse saved tag</option>
         {{#each savedTags}}<option value="{{name}}">{{name}}</option>{{/each}}
       </select>
-      <a href="/manage/links#manage-tags">Manage tags</a>
+      <a href="/manage/links/tags">Manage tags</a>
     </div>
     <p class="tag-editor-error" data-tag-error role="alert" hidden></p>
   </div>
@@ -32,9 +33,9 @@
   </select>
 </label>
 {{#if presets.length}}
-  <label>UTM preset
+  <label>UTM template
     <select data-utm-preset>
-      <option value="">Choose a preset</option>
+      <option value="">Choose a template</option>
       {{#each presets}}<option value="{{json this}}">{{name}}</option>{{/each}}
     </select>
     <span class="utm-preset-status" role="status"></span>

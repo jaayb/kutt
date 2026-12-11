@@ -1,82 +1,56 @@
 {{> header}}
-<main class="management-page settings-page">
-  <div class="report-heading"><div><h1>Link organization</h1></div></div>
-  <div id="catalog-error" aria-live="polite"></div>
-  <div class="settings-columns">
-    <section class="settings-card">
-      <h2>Folders</h2>
-      <p>Use a folder for each app or project. Assign links from the create or edit form.</p>
-      <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
-        <input type="hidden" name="kind" value="folder">
-        <input type="hidden" name="action" value="save">
-        <label>Folder name<input type="text" name="name" maxlength="80" required></label>
-        <button type="submit" class="primary">Create folder</button>
-      </form>
-      {{#each folders}}
-        <details class="catalog-entry">
-          <summary>{{name}}</summary>
-          <a href="/dashboard/links?folder={{id}}">View links</a>
-          <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
-            <input type="hidden" name="kind" value="folder">
-            <input type="hidden" name="id" value="{{id}}">
-            <label>Folder name<input type="text" name="name" value="{{name}}" maxlength="80" required></label>
-            <button type="submit" class="primary" name="action" value="save">Rename</button>
-            <button type="submit" name="action" value="delete" formnovalidate hx-confirm="Remove this folder? Its links will remain available.">Remove folder</button>
-          </form>
-        </details>
-      {{/each}}
-    </section>
-    <section class="settings-card">
-      <h2>UTM presets</h2>
-      <p>Save campaign values to reuse when creating or editing links.</p>
-      <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
-        <input type="hidden" name="kind" value="preset">
-        <input type="hidden" name="action" value="save">
-        {{> links/preset_fields}}
-        <button type="submit" class="primary">Create preset</button>
-      </form>
-      {{#each presets}}
-        <details class="catalog-entry">
-          <summary>{{name}}</summary>
-          <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
-            <input type="hidden" name="kind" value="preset">
-            <input type="hidden" name="id" value="{{id}}">
-            {{> links/preset_fields}}
-            <button type="submit" class="primary" name="action" value="save">Save changes</button>
-            <button type="submit" name="action" value="delete" formnovalidate hx-confirm="Remove this preset? Existing links will keep their UTMs.">Remove preset</button>
-          </form>
-        </details>
-      {{/each}}
-    </section>
+<main class="management-page catalog-page">
+  <div class="report-heading"><h1>{{title}}</h1></div>
+  <div class="catalog-toolbar" {{#ifEquals kind "tag"}}id="manage-tags"{{/ifEquals}}>
+    <label for="catalog-search">Search {{title}}</label>
+    <input id="catalog-search" type="search" placeholder="Search by name">
+    <details class="catalog-create">
+      <summary class="report-action">Create {{label}}</summary>
+      {{> links/catalog_form}}
+    </details>
   </div>
-  <section class="settings-card catalog-entry" id="manage-tags">
-    <h2>Tags</h2>
-    <p>Saved tags can be reused on any link in this account.</p>
-    <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
-      <input type="hidden" name="kind" value="tag">
-      <input type="hidden" name="action" value="save">
-      <label>Tag name<input type="text" name="name" maxlength="48" required></label>
-      <button type="submit" class="primary">Create tag</button>
-    </form>
-    {{#each managedTags}}
-      <details class="catalog-entry">
-        <summary>{{name}} <span class="tag-usage">{{total}} {{#ifEquals total 1}}link{{else}}links{{/ifEquals}}</span></summary>
-        {{#if total}}<a href="{{href}}">View tagged links</a>{{/if}}
-        <form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
-          <input type="hidden" name="kind" value="tag">
-          <input type="hidden" name="oldName" value="{{name}}">
-          <label>Tag name<input type="text" name="name" value="{{name}}" maxlength="48" required></label>
-          <button type="submit" class="primary" name="action" value="save">Rename tag</button>
-          <button type="submit" name="action" value="delete" formnovalidate hx-confirm="Remove this tag from the library and every link that uses it?">Remove tag</button>
-        </form>
-      </details>
-    {{/each}}
-  </section>
-  <section class="settings-card catalog-entry" id="conversion-setup">
-    <h2>Conversion tracking</h2>
-    <p>Turn tracking on for a link. Kutt adds <code>kutt_click</code> to browser-like redirects to HTTP or HTTPS destinations. Save that value with the visitor’s session.</p>
-    <p>When the action succeeds, send <code>click_id</code>, <code>event</code>, and a stable <code>event_id</code> from your application server to <code>POST /api/v2/conversions</code>. Authenticate with your Kutt API key using the <code>X-API-Key</code> header.</p>
-    <p>Use event names such as <code>sign_up</code> or <code>lead_created</code>. Reuse the same event ID on retries to avoid double-counting.</p>
-  </section>
+  <div id="catalog-error" aria-live="polite"></div>
+  <div class="catalog-table-wrap">
+    <table class="catalog-table">
+      <thead><tr><th scope="col">Name</th><th scope="col">{{#ifEquals kind "preset"}}Parameters{{else}}Links{{/ifEquals}}</th><th scope="col">Actions</th></tr></thead>
+      <tbody>
+        {{#each entries}}
+          <tr data-catalog-entry="{{name}}">
+            <th scope="row">{{name}}</th>
+            <td>
+              {{#ifEquals ../kind "preset"}}
+                <div class="catalog-parameters">
+                  {{#if source}}<span>Source {{source}}</span>{{/if}}
+                  {{#if medium}}<span>Medium {{medium}}</span>{{/if}}
+                  {{#if campaign}}<span>Campaign {{campaign}}</span>{{/if}}
+                  {{#if content}}<span>Content {{content}}</span>{{/if}}
+                  {{#if term}}<span>Term {{term}}</span>{{/if}}
+                </div>
+              {{else}}
+                <a href="{{href}}" aria-label="View links for {{name}}">{{total}}</a>
+              {{/ifEquals}}
+            </td>
+            <td>
+              <details>
+                <summary aria-label="Edit {{name}}">Edit</summary>
+                {{> links/catalog_form editing=true kind=../kind label=../label removePrompt=../removePrompt}}
+              </details>
+            </td>
+          </tr>
+        {{else}}
+          <tr><td colspan="3">No entries yet.</td></tr>
+        {{/each}}
+        <tr data-catalog-no-matches hidden><td colspan="3">No matching entries.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  {{#ifEquals kind "tag"}}
+    <details class="catalog-conversion" id="conversion-setup">
+      <summary>Conversion tracking setup</summary>
+      <p>Enable conversion tracking on a link. Save the <code>kutt_click</code> query value from browser redirects with the visitor’s session.</p>
+      <p>On conversion, send <code>click_id</code>, <code>event</code>, and a stable <code>event_id</code> to <code>POST /api/v2/conversions</code> with your <code>X-API-Key</code>. Reuse the event ID on retries.</p>
+    </details>
+  {{/ifEquals}}
 </main>
+<script src="/scripts/catalog-page.js" defer></script>
 {{> footer}}

@@ -6,14 +6,19 @@
       <div class="link-page-actions">
         <a class="report-action" href="#csv-import">Import CSV</a>
         <a class="report-action" id="export-links" href="/api/v2/links/export">Export links</a>
+        <button type="button" class="primary" data-open-link-creator>Create short link</button>
       </div>
     </div>
-    <div class="links-create">
-      <h2>Create a short link</h2>
+    <dialog id="link-creator" class="link-creator links-create" aria-labelledby="link-creator-title">
+      <header class="link-creator-heading">
+        <h2 id="link-creator-title">Create a short link</h2>
+        <button type="button" class="link-creator-close" data-close-link-creator aria-label="Close link creator">{{> icons/x}}</button>
+      </header>
       {{> shortener}}
-    </div>
+    </dialog>
     {{> links/import}}
     {{> links/table}}
+    <script src="/scripts/shortener-preview.js" defer></script>
     <script src="/scripts/duplicate-link.js" defer></script>
     <script src="/scripts/utm-presets.js" defer></script>
     <script src="/scripts/tag-editor.js" defer></script>

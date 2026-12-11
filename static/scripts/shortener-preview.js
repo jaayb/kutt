@@ -1,0 +1,94 @@
+(() => {
+  function webUrl(input) {
+    const value = input.trim();
+    if (!value) return;
+    try {
+      const url = new URL(/^(\w+:|\/\/)/.test(value) ? value : "http://" + value);
+      if (/^https?:$/.test(url.protocol) && !url.username && !url.password &&
+          !/\s/u.test(value) && url.hostname.includes(".")) {
+        return url;
+      }
+    } catch {
+      // The form can contain an incomplete URL while the user types.
+    }
+  }
+
+  function setText(panel, attribute, value) {
+    const element = panel.querySelector(attribute);
+    element.textContent = value;
+    element.hidden = !value;
+  }
+
+  function update(form, changed) {
+    const panel = form.querySelector("[data-shortener-previews]");
+    if (!panel) return;
+    const { target, domain, customurl, description } = form.elements;
+    if (changed && changed !== "description") {
+      delete panel.dataset.createdUrl;
+      delete panel.dataset.createdTarget;
+    }
+    if (changed) delete panel.dataset.createdDescription;
+
+    const created = panel.dataset.createdUrl;
+    const destination = webUrl(panel.dataset.createdTarget || target.value);
+    panel.querySelector(".shortener-preview-card").hidden = !destination;
+    panel.querySelector("[data-preview-empty]").hidden = !!destination;
+
+    const slug = customurl.value.trim();
+    const base = domain.selectedOptions[0]?.dataset.shortBase;
+    const draft = base && /^[\w-]{1,64}$/.test(slug) ? base + slug : "";
+    const shortUrl = destination ? created || draft : "";
+    setText(panel, "[data-preview-host]", destination?.hostname || "");
+    setText(panel, "[data-preview-target]", destination?.href || "");
+    setText(panel, "[data-preview-description]", panel.dataset.createdDescription || description.value.trim());
+    setText(panel, "[data-preview-short-url]", shortUrl);
+
+    const qr = panel.querySelector("[data-preview-qr]");
+    if ((qr.dataset.url || "") !== shortUrl) {
+      qr.replaceChildren();
+      delete qr.dataset.url;
+      if (shortUrl) {
+        new QRCode(qr, {
+          text: shortUrl, width: 128, height: 128, correctLevel: QRCode.CorrectLevel.M
+        });
+        qr.dataset.url = shortUrl;
+      }
+    }
+
+    qr.hidden = !shortUrl;
+    const qrNote = created ? "" : shortUrl ? "Draft. Save the link before sharing." :
+      "The QR code appears after you create a link.";
+    setText(panel, "[data-preview-qr-note]", qrNote);
+  }
+
+  function fieldChanged(event) {
+    const field = event.target;
+    if (field.form?.id === "shortener-form" && ["target", "domain", "customurl", "description"].includes(field.name)) {
+      update(field.form, field.name);
+    }
+  }
+
+  function refresh() {
+    const form = document.getElementById("shortener-form");
+    if (form) update(form);
+  }
+
+  const dialog = document.getElementById("link-creator");
+  document.querySelector("[data-open-link-creator]")?.addEventListener("click", () => dialog.showModal());
+  dialog?.addEventListener("click", event => {
+    if (event.target.closest("[data-close-link-creator]")) dialog.close();
+  });
+  dialog?.addEventListener("close", () => {
+    const form = dialog.querySelector("form");
+    const panel = form.querySelector("[data-shortener-previews]");
+    if (!panel.dataset.createdUrl) return;
+    form.reset();
+    dialog.querySelector("#shorturl").replaceChildren();
+    update(form, "target");
+  });
+
+  document.addEventListener("input", fieldChanged);
+  document.addEventListener("change", fieldChanged, true);
+  document.addEventListener("htmx:afterSettle", refresh);
+  refresh();
+})();

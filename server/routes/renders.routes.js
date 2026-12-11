@@ -52,7 +52,7 @@ router.get(
 );
 
 router.get(
-  "/manage/links",
+  "/manage/links/:section?",
   asyncHandler(auth.sessionPage),
   asyncHandler(locals.user),
   asyncHandler(catalog.page)

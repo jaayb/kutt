@@ -14,6 +14,7 @@
     const entry = editor.querySelector("[data-tag-entry]");
     const pills = editor.querySelector("[data-tag-pills]");
     const picker = editor.querySelector("[data-tag-picker]");
+    const suggestions = editor.querySelector("[data-tag-suggestions]");
     const error = editor.querySelector("[data-tag-error]");
     const available = new Set([...picker.options].map(option => option.value).filter(Boolean));
     const initialTags = [...new Set(splitTags(value.value))];
@@ -42,11 +43,37 @@
         pills.append(pill);
       }
 
-      picker.replaceChildren(new Option("Reuse saved tag", ""));
-      for (const name of available) {
-        if (!tags.includes(name)) picker.add(new Option(name, name));
+      if (!suggestions.hidden) renderSuggestions();
+    }
+
+    function renderSuggestions() {
+      const term = entry.value.trim().toLowerCase();
+      const buttons = [];
+      function option(label, name) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.addEventListener("click", () => {
+          if (!add(name)) return;
+          entry.value = "";
+          entry.focus();
+          suggestions.hidden = true;
+        });
+        buttons.push(button);
       }
-      picker.disabled = picker.options.length < 2;
+      for (const name of available) {
+        if (!tags.includes(name) && name.includes(term)) option(name, name);
+      }
+      if (term && !available.has(term) && !tags.includes(term) && term.length <= 48 && !/[,;]/.test(term)) {
+        option(`Add “${term}”`, term);
+      }
+      if (!buttons.length) {
+        const empty = document.createElement("p");
+        empty.textContent = term ? "No matching tags" : "No more saved tags";
+        suggestions.replaceChildren(empty);
+      } else {
+        suggestions.replaceChildren(...buttons);
+      }
     }
 
     function add(valueToAdd) {
@@ -66,27 +93,50 @@
     function commit() {
       if (!add(entry.value)) return false;
       entry.value = "";
+      if (!suggestions.hidden) renderSuggestions();
       return true;
     }
 
+    function showSuggestions() {
+      suggestions.hidden = false;
+      renderSuggestions();
+    }
+
+    editor.addEventListener("keydown", event => {
+      if (event.isComposing) return;
+      if (event.key === "Escape" && !suggestions.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        entry.focus();
+        suggestions.hidden = true;
+      }
+      if (["ArrowDown", "ArrowUp"].includes(event.key) && !suggestions.hidden &&
+          (event.target === entry || suggestions.contains(event.target))) {
+        const options = [...suggestions.querySelectorAll("button")];
+        if (!options.length) return;
+        event.preventDefault();
+        const index = options.indexOf(event.target);
+        if (event.key === "ArrowDown") options[index + 1]?.focus();
+        else if (index <= 0) entry.focus();
+        else options[index - 1].focus();
+      }
+    });
+    editor.addEventListener("focusout", event => {
+      if (!editor.contains(event.relatedTarget)) suggestions.hidden = true;
+    });
+    entry.addEventListener("focus", showSuggestions);
+    entry.addEventListener("click", showSuggestions);
     entry.addEventListener("keydown", event => {
       if (event.isComposing || !["Enter", ",", ";"].includes(event.key)) return;
       if (event.key === "Enter" && !entry.value.trim()) return;
       event.preventDefault();
-      commit();
+      if (commit()) showSuggestions();
     });
     entry.addEventListener("input", event => {
       if (event.isComposing) return;
       if (/[;,]/.test(entry.value)) commit();
       else error.hidden = true;
-    });
-    entry.addEventListener("blur", () => {
-      if (entry.value.trim()) commit();
-    });
-    picker.addEventListener("change", () => {
-      if (picker.value) add(picker.value);
-      picker.value = "";
-      entry.focus();
+      showSuggestions();
     });
 
     value.type = "hidden";
@@ -103,6 +153,7 @@
       reset() {
         tags = initialTags;
         entry.value = "";
+        suggestions.hidden = true;
         error.hidden = true;
         render();
       }

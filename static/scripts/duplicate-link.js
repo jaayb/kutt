@@ -38,6 +38,8 @@ linksPage.addEventListener("click", event => {
   }
 
   fields.domain.dispatchEvent(new Event("change"));
+  const dialog = form.closest("dialog");
+  if (dialog && !dialog.open) dialog.showModal();
   form.scrollIntoView({ block: "nearest" });
   fields.target.focus({ preventScroll: true });
 });

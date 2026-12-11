@@ -2,10 +2,37 @@ const knex = require("../knex");
 const catalog = require("../queries/catalog.queries");
 const { CustomError } = require("../utils");
 
+const sections = {
+  folder: { route: "folders", title: "Folders", label: "folder", removePrompt: "Remove this folder? Its links will remain available." },
+  tag: { route: "tags", title: "Tags", label: "tag", removePrompt: "Remove this tag from the library and all links that use it?" },
+  preset: { route: "utm-templates", title: "UTM Templates", label: "template", removePrompt: "Remove this template? Existing links will keep their UTMs." }
+};
+
 async function page(req, res) {
+  const section = req.params.section || "tags";
+  const kind = Object.keys(sections).find(key => sections[key].route === section);
+  if (!kind) return res.sendStatus(404);
+
   res.setHeader("Cache-Control", "private, no-store");
-  const [options, managedTags] = await Promise.all([catalog.options(req.user.id), catalog.tagUsage(req.user.id)]);
-  return res.render("catalog", { title: "Link organization", ...options, managedTags });
+  const userId = req.user.id;
+  let entries;
+  if (kind === "tag") {
+    entries = await catalog.tagUsage(userId);
+  } else if (kind === "folder") {
+    const [folders, totals] = await Promise.all([
+      catalog.foldersFor(userId).select("id", "name"),
+      knex("links").where({ user_id: userId }).whereNotNull("folder_id")
+        .select("folder_id").count({ total: "*" }).groupBy("folder_id")
+    ]);
+    const countByFolder = new Map(totals.map(row => [row.folder_id, Number(row.total)]));
+    entries = folders.map(folder => ({
+      ...folder, total: countByFolder.get(folder.id) || 0, href: `/dashboard/links?folder=${folder.id}`
+    }));
+  } else {
+    entries = await knex("utm_presets").where({ user_id: userId }).orderBy("name");
+  }
+
+  return res.render("catalog", { ...sections[kind], entries, kind });
 }
 
 async function save(req, res) {
@@ -49,7 +76,7 @@ async function save(req, res) {
     }
     throw error;
   }
-  if (req.isHTML) return res.set("HX-Redirect", "/manage/links").end();
+  if (req.isHTML) return res.set("HX-Redirect", "/manage/links/" + sections[kind].route).end();
   return res.json(await catalog.options(user_id));
 }
 

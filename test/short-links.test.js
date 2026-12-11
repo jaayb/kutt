@@ -309,7 +309,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.ok(dashboardHtml.indexOf('aria-label="Dashboard"') < dashboardHtml.indexOf('aria-label="Links"'));
   const homepage = await (await request("/dashboard/links", { headers: { Accept: "text/html" } })).text();
   assert.match(homepage, /<h1>Links<\/h1>/);
-  assert.match(homepage, /value="go\.example\.com" selected/);
+  assert.match(homepage, /value="go\.example\.com" data-short-base="https?:\/\/go\.example\.com\/" selected/);
+  assert.match(homepage, /data-shortener-previews/);
   assert.match(homepage, /name="duplicate_link_source"/);
   const table = await (await request("/api/v2/links", { headers: { Accept: "text/html" } })).text();
   assert.match(table, /aria-label="Duplicate link"/);
@@ -508,6 +509,15 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.deepEqual(await redirect({ Host: "go.renamed.example.org" }), { status: 302, location: target });
   const renamedLinks = await (await request("/api/v2/links")).json();
   assert(renamedLinks.data.some(item => item.id === link.id && item.link.includes("go.renamed.example.org/CaseSlug")));
+  const createdPreview = await request("/api/links", {
+    headers: { Accept: "text/html", "HX-Request": "true" },
+    body: { target: "https://example.org/preview", description: "Preview description" }
+  });
+  assert.equal(createdPreview.status, 200);
+  const previewHtml = await createdPreview.text();
+  assert.match(previewHtml, /data-created-url="https?:\/\/short\.example\.com\/[a-z0-9_-]+"/i);
+  assert.match(previewHtml, /data-created-target="https:\/\/example\.org\/preview"/);
+  assert.match(previewHtml, /data-created-description="Preview description"/);
   const logout = await request("/logout");
   assert.equal(logout.status, 302);
   assert.equal(logout.headers.get("location"), "/login");

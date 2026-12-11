@@ -23,6 +23,7 @@ function viewTemplate(template) {
 
 function config(req, res, next) {
   res.locals.default_domain = env.DEFAULT_DOMAIN;
+  res.locals.default_short_base = utils.getShortURL("").url;
   res.locals.site_name = env.SITE_NAME;
   res.locals.contact_email = env.CONTACT_EMAIL;
   res.locals.server_ip_address = env.SERVER_IP_ADDRESS;
@@ -45,6 +46,7 @@ async function user(req, res, next) {
     const domains = await query.domain.get({ user_id: user.id });
     res.locals.domains = domains.map(domain => ({
       ...utils.sanitize.domain(domain),
+      shortBase: utils.getShortURL("", domain.address).url,
       isLinkDefault: !domain.banned && domain.address === user.default_link_domain
     }));
     res.locals.selected_link_domain = domains.find(domain => !domain.banned && domain.address === user.default_link_domain)?.address;

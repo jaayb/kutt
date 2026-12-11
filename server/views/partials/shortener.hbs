@@ -32,6 +32,7 @@
     hx-swap="outerHTML" 
     autocomplete="off"
   >
+    <div class="shortener-fields">
     {{#if user}}
       <input type="hidden" name="duplicate_link_source" value="{{duplicate_link_source}}">
       <div class="duplicate-status" {{#unless duplicate_link_source}}hidden{{/unless}}>
@@ -40,20 +41,23 @@
       </div>
     {{/if}}
     <div class="target-wrapper {{#if errors.target}}error{{/if}}">
+      {{#if user}}<label for="target">Destination URL</label>{{/if}}
       <input
         id="target"
         name="target"
         type="text"
         placeholder="Paste your long URL"
-        aria-label="target"
-        autofocus="true"
+        {{#unless user}}aria-label="Destination URL"{{/unless}}
+        autofocus
         data-lpignore="true"
         {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
       />
-      <button type="submit" class="submit" aria-label="Create short link" title="Create short link">
-        {{> icons/send}}
-        {{> icons/spinner}}
-      </button>
+      {{#unless user}}
+        <button type="submit" class="submit" aria-label="Create short link" title="Create short link">
+          {{> icons/send}}
+          {{> icons/spinner}}
+        </button>
+      {{/unless}}
       {{#if errors.target}}<p class="error">{{errors.target}}</p>{{/if}}
       {{#unless errors}}
         {{#if error}}
@@ -61,6 +65,9 @@
         {{/if}}
       {{/unless}}
     </div>
+    {{#if user}}
+      <input name="show_advanced" type="checkbox" checked hidden>
+    {{else}}
     <label id="advanced" class="checkbox">
       <input 
         name="show_advanced" 
@@ -70,7 +77,8 @@
       />
       Show advanced options
     </label>
-    <section id="advanced-options" class="{{#unless show_advanced}}hidden{{/unless}}">
+    {{/if}}
+    <section id="advanced-options" class="{{#unless user}}{{#unless show_advanced}}hidden{{/unless}}{{/unless}}">
       <div class="advanced-input-wrapper">
         <label class="{{#if errors.domain}}error{{/if}}">
           Domain:
@@ -84,9 +92,9 @@
               elm.textContent = event.target.selectedOptions[0].textContent + '/';
             "
           >
-            <option value="" {{#unless selected_link_domain}}selected{{/unless}}>{{default_domain}}</option>
+            <option value="" data-short-base="{{default_short_base}}" {{#unless selected_link_domain}}selected{{/unless}}>{{default_domain}}</option>
             {{#each domains}}
-              {{#unless banned}}<option value="{{address}}" {{#if isLinkDefault}}selected{{/if}}>{{address}}</option>{{/unless}}
+              {{#unless banned}}<option value="{{address}}" data-short-base="{{shortBase}}" {{#if isLinkDefault}}selected{{/if}}>{{address}}</option>{{/unless}}
             {{/each}}
           </select>
           {{#if errors.domain}}<p class="error">{{errors.domain}}</p>{{/if}}
@@ -104,7 +112,7 @@
           {{#if errors.customurl}}<p class="error">{{errors.customurl}}</p>{{/if}}
         </label>
         <label class="{{#if errors.password}}error{{/if}}">
-          Password:
+          Password <span class="creator-optional">(optional)</span>
           <input 
             type="password" 
             id="password" 
@@ -150,5 +158,31 @@
         </div>
       {{/if}}
     </section>
+    </div>
+    {{#if user}}
+      <div class="shortener-previews" data-shortener-previews
+        data-created-url="{{url}}" data-created-target="{{createdTarget}}"
+        data-created-description="{{createdDescription}}">
+        <section class="shortener-preview shortener-preview-link" aria-labelledby="shortener-link-preview-title">
+          <h3 id="shortener-link-preview-title">Link preview</h3>
+          <p data-preview-empty>Enter a destination URL to preview it.</p>
+          <div class="shortener-preview-card" hidden>
+            <strong data-preview-host></strong>
+            <p data-preview-description hidden></p>
+            <p data-preview-target></p>
+            <p class="shortener-preview-url" data-preview-short-url hidden></p>
+          </div>
+        </section>
+        <section class="shortener-preview shortener-preview-qr" aria-labelledby="shortener-qr-title">
+          <h3 id="shortener-qr-title">QR code</h3>
+          <div data-preview-qr role="img" aria-label="Short link QR code" hidden></div>
+          <p data-preview-qr-note>The QR code appears after you create a link.</p>
+        </section>
+      </div>
+      <footer class="link-creator-actions">
+        <button type="button" class="report-action" data-close-link-creator>Close</button>
+        <button type="submit" class="primary" hx-disabled-elt="this">Create short link</button>
+      </footer>
+    {{/if}}
   </form>
 </main>
