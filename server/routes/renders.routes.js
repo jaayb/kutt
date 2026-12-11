@@ -75,7 +75,7 @@ router.get(
 
 router.get("/admin/domains",
   asyncHandler(auth.sessionPage), asyncHandler(auth.admin), asyncHandler(locals.user),
-  (req, res) => res.render("admin", { title: "Domains", showDomains: true })
+  (req, res) => res.set("Referrer-Policy", "same-origin").render("admin", { title: "Domains", showDomains: true })
 );
 router.get("/admin/domains/help",
   asyncHandler(auth.sessionPage), asyncHandler(auth.admin), asyncHandler(locals.user),
@@ -91,7 +91,7 @@ router.post("/admin/domains/new",
   (req, res, next) => {
     Object.assign(res.locals, {
       title: "Domains", showDomains: true, openDomainAdd: true,
-      address: req.body.address, homepage: req.body.homepage
+      address: req.body.address, homepage: req.body.homepage, missing_redirect: req.body.missing_redirect
     });
     next();
   },

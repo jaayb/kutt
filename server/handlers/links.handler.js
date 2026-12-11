@@ -700,7 +700,7 @@ async function recentClickPage(userId, link, parameters, start) {
       partial: "/api/links/" + link.uuid + "/stats?section=recent-clicks&" + params
     };
   };
-  return { recentClicks: rows, linkRecent: true, ...clickPager(page, hasNext, linkFor) };
+  return { recentClicks: rows, linkRecent: true, ...clickPager(page, hasNext, linkFor, rows.length) };
 }
 
 async function stats(req, res) {

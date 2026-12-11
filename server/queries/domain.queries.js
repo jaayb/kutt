@@ -66,6 +66,7 @@ async function add(params) {
     const data = {
       address: params.address,
       homepage: params.homepage,
+      ...(params.missing_redirect !== undefined && { missing_redirect: params.missing_redirect }),
       user_id: params.user_id,
       banned: !!params.banned,
       banned_by_id: params.banned_by_id

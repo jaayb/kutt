@@ -1,40 +1,44 @@
-<section{{#if linkRecent}} id="recent-link-clicks" aria-label="Recent clicks"{{/if}} class="click-stream{{#if pageSizes}} click-stream-paged{{/if}}">
-  {{#if pageSizes}}{{> click_stream_pager position="top"}}{{/if}}
-  {{#if recentClicks.length}}
-    <div class="click-stream-table" tabindex="0" role="region" aria-label="Recent clicks">
-      <table>
-        <thead>
-          <tr>
-            {{#if showLink}}<th scope="col" class="click-short-link">Short link</th>{{/if}}
-            <th scope="col">Time</th><th scope="col">Referrer</th><th scope="col">UTM tags</th>
-            <th scope="col">Location</th><th scope="col">Browser</th><th scope="col">OS</th>
-            <th scope="col">Method</th><th scope="col">Visitor type</th><th scope="col">IP address</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{#each recentClicks}}
-            <tr>
-              {{#if ../showLink}}<td><a href="/stats?id={{linkUuid}}">{{shortLink}}</a></td>{{/if}}
-              <td><time datetime="{{clicked_at}}">{{display_time}}</time></td>
-              <td class="click-referrer">{{#if referrer}}{{referrer}}{{else}}Direct / unavailable{{/if}}</td>
-              <td class="click-utms">
-                {{#if utm_source}}<div>Source: {{utm_source}}</div>{{/if}}
-                {{#if utm_medium}}<div>Medium: {{utm_medium}}</div>{{/if}}
-                {{#if utm_campaign}}<div>Campaign: {{utm_campaign}}</div>{{/if}}
-                {{#if utm_content}}<div>Content: {{utm_content}}</div>{{/if}}
-                {{#if utm_term}}<div>Term: {{utm_term}}</div>{{/if}}
-              </td>
-              <td>{{#if location}}{{location}}{{else}}—{{/if}}</td>
-              <td>{{browser}}</td><td>{{os}}</td><td>{{method}}</td>
-              <td>{{trafficLabel}}</td>
-              <td>{{#if ip_address}}{{ip_address}}{{else}}—{{/if}}</td>
-            </tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </div>
-  {{else}}
-    <p>No recorded redirects match this view.</p>
-  {{/if}}
-  {{#if pageSizes}}{{> click_stream_pager position="bottom"}}{{/if}}
+<section{{#if linkRecent}} id="recent-link-clicks" aria-label="Recent clicks"{{/if}} class="click-stream click-stream-paged">
+  <div class="activity-list-frame">
+    {{#if recentClicks.length}}
+      <ul class="activity-list" aria-label="{{#if linkRecent}}Recent clicks{{else}}Recorded redirects{{/if}}">
+        {{#each recentClicks}}
+          <li class="activity-row">
+            <div class="activity-identity">
+              {{#if ../showLink}}
+                <a class="activity-title" href="/stats?id={{linkUuid}}">{{shortLink}}</a>
+                <div class="activity-meta"><span>{{#if referrer}}{{referrer}}{{else}}Direct / unavailable{{/if}}</span><time datetime="{{clicked_at}}">{{display_time}} UTC</time></div>
+              {{else}}
+                <strong class="activity-title">{{#if referrer}}{{referrer}}{{else}}Direct / unavailable{{/if}}</strong>
+                <div class="activity-meta"><time datetime="{{clicked_at}}">{{display_time}} UTC</time></div>
+              {{/if}}
+            </div>
+            <div class="activity-badges">
+              <span class="activity-badge">{{trafficLabel}}</span>
+              {{#if location}}<span class="activity-badge">{{location}}</span>{{/if}}
+            </div>
+            <div>
+              <button type="button" class="link-actions-trigger" popovertarget="click-details-{{@index}}" aria-label="Click details for {{display_time}} UTC">⋯</button>
+              <div class="links-popover click-details-popover" id="click-details-{{@index}}" popover="auto" data-workspace-popover>
+                <dl>
+                  <div><dt>Browser</dt><dd>{{browser}}</dd></div>
+                  <div><dt>OS</dt><dd>{{os}}</dd></div>
+                  <div><dt>Method</dt><dd>{{method}}</dd></div>
+                  <div><dt>IP address</dt><dd>{{#if ip_address}}{{ip_address}}{{else}}—{{/if}}</dd></div>
+                  {{#if utm_source}}<div><dt>Source</dt><dd>{{utm_source}}</dd></div>{{/if}}
+                  {{#if utm_medium}}<div><dt>Medium</dt><dd>{{utm_medium}}</dd></div>{{/if}}
+                  {{#if utm_campaign}}<div><dt>Campaign</dt><dd>{{utm_campaign}}</dd></div>{{/if}}
+                  {{#if utm_content}}<div><dt>Content</dt><dd>{{utm_content}}</dd></div>{{/if}}
+                  {{#if utm_term}}<div><dt>Term</dt><dd>{{utm_term}}</dd></div>{{/if}}
+                </dl>
+              </div>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <div class="links-list-empty"><strong>No matching clicks</strong><p>Recorded redirects appear here when they match this view.</p></div>
+    {{/if}}
+  </div>
+  {{> click_stream_pager}}
 </section>

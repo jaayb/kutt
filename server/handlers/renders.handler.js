@@ -301,7 +301,7 @@ async function clickStream(req, res) {
     overviewUrl: "/?" + new URLSearchParams(params),
     exportUrl: reportUrl(params, { view: "clicks", export: "csv" }),
     pageSize: page.size,
-    ...clickPager(page, hasNext, pageLink)
+    ...clickPager(page, hasNext, pageLink, rows.length)
   });
 }
 

@@ -11,9 +11,10 @@ function readClickPage({ page, limit }) {
   return { number, size };
 }
 
-function clickPager({ number, size }, hasNext, link) {
+function clickPager({ number, size }, hasNext, link, rowCount) {
   return {
-    pageSizes: sizes.map(option => ({ size: option, selected: option === size, ...link(1, option) })),
+    pageFirst: (number - 1) * size + 1,
+    pageLast: rowCount ? (number - 1) * size + rowCount : 0,
     previousPage: number > 1 && link(number - 1, size),
     nextPage: hasNext && number < maxPage && link(number + 1, size)
   };

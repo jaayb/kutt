@@ -1,10 +1,7 @@
-<tr id="tr-{{id}}" {{#if swap_oob}}hx-swap-oob="true"{{/if}}>
-  <td class="domains-id">
-    {{id}}
-  </td>
-  <td class="domains-address right-fade">
-    {{address}}
-    <p class="description">
+<tr class="activity-row" id="tr-{{id}}" {{#if swap_oob}}hx-swap-oob="true"{{/if}}>
+  <td class="activity-identity">
+    <a class="activity-title" href="/admin/domains/{{uuid}}">{{address}}</a>
+    <div class="activity-meta">
       by&nbsp;
       {{~#if user_id~}}
         <a 
@@ -50,25 +47,17 @@
           System
         </a>
       {{~/if~}}
-      &nbsp;{{~#if description~}}· {{description}}{{~/if}}
-    </p>
+    </div>
+    <div class="activity-meta">
+      <span>{{#if homepage}}{{homepage}}{{else}}No homepage redirect{{/if}}</span>
+      <span>{{relative_created_at}}</span>
+    </div>
   </td>
-  <td class="domains-homepage right-fade">
-    {{#if homepage}}
-      {{homepage}}
-    {{else}}
-      No homepage
-    {{/if}}
-  </td>
-  <td class="domains-created-at">
-    {{relative_created_at}}
-  </td>
-  <td class="domains-links-count">
-    {{#ifEquals links_count '0'}}
-      {{links_count}}
-    {{else}}
+  <td class="activity-badges">
+    {{#if banned}}<span class="activity-badge domain-banned-badge">Banned</span>{{else}}<span class="activity-badge">Available</span>{{/if}}
+    {{#ifEquals links_count "0"}}<span class="activity-badge">0 links</span>{{else}}
       <a
-        data-tooltip="View links"
+        class="activity-badge"
         aria-label="View links"
         hx-get="/api/links/admin"
         hx-target="closest table"
@@ -78,14 +67,9 @@
         hx-indicator="closest table"
         onclick="setTab(event, 'tab-links')"
       >
-        {{links_count}}
+        {{links_count}} {{#ifEquals links_count "1"}}link{{else}}links{{/ifEquals}}
       </a>
     {{/ifEquals}}
   </td>
   {{> admin/domains/actions}}
-</tr>
-<tr class="edit">
-  <td class="loading">
-    {{> icons/spinner}}
-  </td>
 </tr>

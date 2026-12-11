@@ -1,4 +1,4 @@
-<table aria-label="Domains" tabindex="0"
+<table class="domain-list-table" aria-label="Domains" tabindex="0"
   hx-get="/api/domains/admin"
   hx-target="tbody"
   hx-swap="outerHTML" 
@@ -7,7 +7,7 @@
   hx-include=".domains-controls"
   hx-params="not total"
   hx-sync="this:replace"
-  hx-select-oob="#total,#category-total" 
+  hx-select-oob="#total,#skip,#category-total"
   hx-trigger="
     {{#if onload}}load once,{{/if}}
     reloadMainTable from:body,

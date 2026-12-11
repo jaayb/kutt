@@ -1,10 +1,12 @@
-<td class="actions domains-actions">
+<td class="domain-list-actions">
+  <button type="button" class="link-actions-trigger" popovertarget="domain-actions-{{id}}" aria-label="Actions for {{address}}">⋯</button>
+  <div class="links-popover link-actions-menu" id="domain-actions-{{id}}" popover="auto" data-workspace-popover>
   <a class="button action edit" href="/admin/domains/{{uuid}}" aria-label="Edit {{address}}" title="Edit domain">
-    {{> icons/pencil}}
+    {{> icons/pencil}} Edit
   </a>
   {{#if banned}}
     <button class="action banned" disabled="true" data-tooltip="Banned">
-      {{> icons/stop}}
+      {{> icons/stop}} Banned
     </button>
   {{/if}}
   {{#unless banned}}
@@ -17,7 +19,7 @@
       hx-indicator="#admin-table-dialog" 
       hx-vals='{"id":"{{id}}"}'
     >
-      {{> icons/stop}}
+      {{> icons/stop}} Ban
     </button>
   {{/unless}}
   <button 
@@ -29,6 +31,7 @@
     hx-indicator="#admin-table-dialog" 
     hx-vals='{"id":"{{id}}"}'
   >
-    {{> icons/trash}}
+    {{> icons/trash}} Delete
   </button>
+  </div>
 </td>

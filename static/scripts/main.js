@@ -181,7 +181,7 @@ function updateLinksNav() {
   const skip = parseInt(skipElm.value);
   const limit = parseInt(limitElm.value);
   const count = document.getElementById("links-page-count");
-  if (count) count.textContent = total > 0 ? `Showing ${skip + 1}–${Math.min(skip + limit, total)} of ${total} links` : "Showing 0 links";
+  if (count) count.textContent = total > 0 ? `Showing ${skip + 1}–${Math.min(skip + limit, total)} of ${total} ${count.dataset.itemLabel}` : `Showing 0 ${count.dataset.itemLabel}`;
   document.querySelectorAll(".pagination .next").forEach(elm => {
     elm.disabled = total <= skip + limit;
   });

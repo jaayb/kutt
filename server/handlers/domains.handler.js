@@ -132,15 +132,17 @@ async function getAdmin(req, res) {
     query.domain.totalAdmin(match, { search, user, links })
   ]);
 
-  const domains = data.map(utils.sanitize.domain_admin);
-
   if (req.isHTML) {
+    const newSkip = !data.length && skip > 0 && limit > 0 ? Math.max(0, Math.floor((total - 1) / limit) * limit) : skip;
+    const page = newSkip !== skip && total
+      ? await query.domain.getAdmin(match, { limit, search, user, links, skip: newSkip })
+      : data;
     res.render("partials/admin/domains/table", {
       total,
       total_formatted: total.toLocaleString("en-US"),
       limit,
-      skip,
-      table_domains: domains,
+      skip: newSkip,
+      table_domains: page.map(utils.sanitize.domain_admin),
     })
     return;
   }
@@ -149,7 +151,7 @@ async function getAdmin(req, res) {
     total,
     limit,
     skip,
-    data: domains,
+    data: data.map(utils.sanitize.domain_admin),
   });
 }
 
@@ -208,7 +210,8 @@ async function ban(req, res) {
 async function addAdminPage(req, res) {
   const address = req.body.address.toLowerCase();
   const homepage = redirectUrl(req.body.homepage || "", address);
-  const domain = await query.domain.add({ address, homepage, user_id: req.user.id });
+  const missing_redirect = redirectUrl(req.body.missing_redirect || "", address);
+  const domain = await query.domain.add({ address, homepage, missing_redirect, user_id: req.user.id });
   return res.redirect(303, detailsPath(domain));
 }
 

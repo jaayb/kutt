@@ -1,5 +1,5 @@
 <nav class="links-list-pager pagination" aria-label="Link pages">
-  <p id="links-page-count" role="status">Loading links…</p>
+  <p id="links-page-count" data-item-label="{{#if itemLabel}}{{itemLabel}}{{else}}links{{/if}}" role="status">Loading links…</p>
   <div>
     <button type="button" class="nav prev report-action" onclick="setLinksSkip(event, 'prev')" disabled>Previous</button>
     <button type="button" class="nav next report-action" onclick="setLinksSkip(event, 'next')" disabled>Next</button>

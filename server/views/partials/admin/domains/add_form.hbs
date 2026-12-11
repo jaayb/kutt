@@ -11,10 +11,16 @@
         <input name="address" type="text" value="{{address}}" placeholder="go.example.com" required autofocus>
       </label>
       {{#if errors.address}}<p class="error" role="alert">{{errors.address}}</p>{{/if}}
-      <label>Homepage redirect (optional)
-        <input name="homepage" type="url" value="{{homepage}}" placeholder="https://example.com/">
-      </label>
-      {{#if errors.homepage}}<p class="error" role="alert">{{errors.homepage}}</p>{{/if}}
+      <details class="domain-add-redirects" {{#if homepage}}open{{else}}{{#if missing_redirect}}open{{/if}}{{/if}}>
+        <summary>Optional redirects</summary>
+        <label>Homepage redirect
+          <input name="homepage" type="url" value="{{homepage}}" placeholder="https://example.com/">
+        </label>
+        {{#if errors.homepage}}<p class="error" role="alert">{{errors.homepage}}</p>{{/if}}
+        <label>Missing-link redirect
+          <input name="missing_redirect" type="url" value="{{missing_redirect}}" placeholder="https://example.com/404">
+        </label>
+      </details>
       {{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
     </div>
     <footer class="catalog-dialog-actions workspace-modal-actions">

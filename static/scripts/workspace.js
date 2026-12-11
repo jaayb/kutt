@@ -83,3 +83,31 @@ if (domainAddModal) {
     }
   });
 }
+
+function positionWorkspacePopover(popover) {
+  const trigger = workspace.querySelector(`[popovertarget="${CSS.escape(popover.id)}"]`);
+  if (!trigger) return;
+  const anchor = trigger.getBoundingClientRect();
+  const panel = popover.getBoundingClientRect();
+  const margin = 8;
+  const horizontal = popover.classList.contains("links-folder-menu") ? anchor.left : anchor.right - panel.width;
+  popover.style.left = Math.max(margin, Math.min(horizontal, innerWidth - panel.width - margin)) + "px";
+  const above = anchor.top - panel.height - margin;
+  const below = anchor.bottom + margin;
+  popover.style.top = (below + panel.height > innerHeight && above >= margin ? above
+    : Math.max(margin, Math.min(below, innerHeight - panel.height - margin))) + "px";
+}
+
+workspace.addEventListener("toggle", event => {
+  if (event.newState === "open" && event.target.matches("[data-workspace-popover]")) positionWorkspacePopover(event.target);
+}, true);
+workspace.addEventListener("click", event => {
+  const action = event.target.closest(".link-actions-menu :is(a, button)");
+  if (action) action.closest("[popover]:popover-open")?.hidePopover();
+});
+function repositionWorkspacePopover() {
+  const open = workspace.querySelector("[data-workspace-popover]:popover-open");
+  if (open) positionWorkspacePopover(open);
+}
+window.addEventListener("resize", repositionWorkspacePopover);
+window.addEventListener("scroll", repositionWorkspacePopover, { capture: true, passive: true });
