@@ -65,9 +65,7 @@
         {{/if}}
       {{/unless}}
     </div>
-    {{#if user}}
-      <input name="show_advanced" type="checkbox" checked hidden>
-    {{else}}
+    {{#unless user}}
     <label id="advanced" class="checkbox">
       <input 
         name="show_advanced" 
@@ -77,7 +75,7 @@
       />
       Show advanced options
     </label>
-    {{/if}}
+    {{/unless}}
     <section id="advanced-options" class="{{#unless user}}{{#unless show_advanced}}hidden{{/unless}}{{/unless}}">
       <div class="advanced-input-wrapper">
         <label class="{{#if errors.domain}}error{{/if}}">

@@ -14,7 +14,6 @@ linksPage.addEventListener("click", event => {
   const form = document.getElementById("shortener-form");
   const source = form.elements.duplicate_link_source;
   const status = form.querySelector(".duplicate-status");
-  const advanced = form.querySelector("#advanced-options");
   const fields = form.elements;
 
   if (duplicate) {
@@ -25,8 +24,6 @@ linksPage.addEventListener("click", event => {
     fields.customurl.value = "";
     fields.password.value = "";
     fields.expire_in.value = "";
-    fields.show_advanced.checked = true;
-    advanced.classList.remove("hidden");
     setCopyPassword(form, duplicate.dataset.protected === "true");
     source.value = duplicate.dataset.duplicateLink;
     status.hidden = false;
@@ -35,7 +32,6 @@ linksPage.addEventListener("click", event => {
     source.value = "";
     status.hidden = true;
     setCopyPassword(form, false);
-    advanced.classList.toggle("hidden", !fields.show_advanced.checked);
   }
 
   fields.domain.dispatchEvent(new Event("change"));
