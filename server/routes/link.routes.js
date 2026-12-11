@@ -10,6 +10,7 @@ const catalog = require("../handlers/catalog.handler");
 const auth = require("../handlers/auth.handler");
 const { importLinks } = require("../handlers/import.handler");
 const env = require("../env");
+const preview = require("../handlers/link-preview.handler");
 
 const router = Router();
 
@@ -51,6 +52,19 @@ router.post(
   validators.createLink,
   asyncHandler(helpers.verify),
   asyncHandler(link.create)
+);
+
+router.get(
+  "/draft-slug",
+  asyncHandler(auth.session),
+  asyncHandler(link.draftSlug)
+);
+
+router.post(
+  "/preview",
+  asyncHandler(auth.session),
+  helpers.rateLimit({ window: 60, limit: 30 }),
+  asyncHandler(preview.preview)
 );
 
 router.post(

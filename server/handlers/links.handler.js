@@ -129,6 +129,18 @@ async function getAdmin(req, res) {
   });
 };
 
+async function draftSlug(req, res) {
+  const address = req.query.domain || undefined;
+  let domain;
+  if (address !== undefined) {
+    domain = typeof address === "string" && await query.domain.find({ address, user_id: req.user.id });
+    if (!domain || domain.banned) throw new CustomError("Domain is unavailable.", 404);
+  }
+  const slug = await utils.generateId(query, domain?.id ?? null);
+  res.set("Cache-Control", "private, no-store");
+  return res.json({ slug });
+}
+
 async function create(req, res) {
   const { reuse, password, customurl, description, target, expire_in } = req.body;
   const duplicateId = req.body.duplicate_link_source;
@@ -770,6 +782,7 @@ module.exports = {
   exportLinks,
   ban,
   create,
+  draftSlug,
   edit,
   editAdmin,
   get,

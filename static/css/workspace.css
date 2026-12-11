@@ -1405,3 +1405,49 @@ tbody tr:not(.edit):hover {
 }
 .catalog-colors input:checked + span { border-color: var(--tag-ink); font-weight: 650; }
 .catalog-colors input:focus-visible + span { outline: 2px solid var(--workspace-ring); outline-offset: 2px; }
+
+.link-creator #advanced-options > .advanced-input-wrapper:first-child {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.link-creator #advanced-options > .shortener-description { grid-template-columns: minmax(0, 1fr); }
+.link-creator-options { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-inline-end: auto; }
+.link-creator .creator-options { display: grid; gap: 0.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.link-creator :is(.creator-options details, #creator-utm) { min-width: 0; }
+.link-creator :is(.creator-options details, #creator-utm):not([open]) { display: none; }
+.link-creator :is(.creator-options details, #creator-utm)[open] {
+  padding: 0.65rem;
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-radius);
+}
+.link-creator #creator-utm { grid-column: 1 / -1; }
+.link-creator .shortener-preview-card { padding: 0; border: 0; }
+.shortener-preview-card [data-preview-image]:not([hidden]) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.9;
+  object-fit: cover;
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-radius);
+  margin-bottom: 0.6rem;
+}
+.shortener-preview-card [data-preview-host]:not([hidden]) { display: block; font-size: 0.75rem; color: var(--workspace-muted); }
+.shortener-preview-card [data-preview-title]:not([hidden]) { display: block; margin-top: 0.25rem; line-height: 1.35; }
+.shortener-preview-card [data-preview-target]:not([hidden]) { display: block; margin-top: 0.45rem; font-size: 0.8rem; }
+@media (max-width: 500px) {
+  .link-creator-options { flex: 1 0 100%; }
+}
+
+.domain-add-modal { width: min(38rem, calc(100% - 2rem)); }
+.domain-add-modal .domain-settings-form { display: block; width: 100%; margin: 0; }
+.domain-add-modal .catalog-dialog-fields { display: grid; gap: 0.75rem; }
+.domain-add-modal .catalog-dialog-fields > p { margin: 0; }
+.domain-add-modal :is(input[type="text"], input[type="url"]) {
+  width: 100%;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--workspace-input);
+  border-radius: var(--workspace-radius);
+  box-shadow: none;
+}
+.workspace .domain-modal-close { padding: 0.4rem; border: 0; background: transparent; box-shadow: none; }
+.workspace .domain-modal-close svg { width: 1rem; height: 1rem; }

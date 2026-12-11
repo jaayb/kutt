@@ -83,14 +83,16 @@ router.get("/admin/domains/help",
 );
 router.get("/admin/domains/new",
   asyncHandler(auth.sessionPage), asyncHandler(auth.admin), asyncHandler(locals.user),
-  (req, res) => res.set("Referrer-Policy", "same-origin").render("domain_add", { title: "Add domain" })
+  (req, res) => res.set("Referrer-Policy", "same-origin").render("admin", { title: "Domains", showDomains: true, openDomainAdd: true })
 );
 router.post("/admin/domains/new",
   asyncHandler(auth.sessionPage), asyncHandler(auth.admin), asyncHandler(locals.user),
-  domains.domainForm, locals.viewTemplate("domain_add"), validators.addDomainAdmin,
+  domains.domainForm, locals.viewTemplate("admin"), validators.addDomainAdmin,
   (req, res, next) => {
-    res.locals.address = req.body.address;
-    res.locals.homepage = req.body.homepage;
+    Object.assign(res.locals, {
+      title: "Domains", showDomains: true, openDomainAdd: true,
+      address: req.body.address, homepage: req.body.homepage
+    });
     next();
   },
   asyncHandler(helpers.verify), asyncHandler(domains.addAdminPage)

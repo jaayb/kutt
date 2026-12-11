@@ -1,4 +1,6 @@
 (() => {
+  const previews = new WeakMap();
+  const suggestions = new WeakSet();
   function webUrl(input) {
     const value = input.trim();
     if (!value) return;
@@ -19,6 +21,64 @@
     element.hidden = !value;
   }
 
+  function updateDestination(panel, destination) {
+    const url = destination?.href;
+    if (previews.get(panel)?.url === url) return;
+    const previous = previews.get(panel);
+    if (previous) {
+      clearTimeout(previous.timer);
+      previous.controller.abort();
+    }
+    const picture = panel.querySelector("[data-preview-image]");
+    picture.hidden = true;
+    picture.removeAttribute("src");
+    setText(panel, "[data-preview-title]", "");
+    setText(panel, "[data-preview-site-description]", "");
+    const controller = new AbortController();
+    const state = { url, controller };
+    previews.set(panel, state);
+    if (!url) return;
+    state.timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/v2/links/preview", {
+          method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ url }), signal: controller.signal
+        });
+        if (!response.ok) return;
+        const details = await response.json();
+        if (previews.get(panel) !== state) return;
+        setText(panel, "[data-preview-title]", details.title || "");
+        setText(panel, "[data-preview-site-description]", details.description || "");
+        if (details.image) {
+          picture.src = details.image;
+          picture.hidden = false;
+        }
+      } catch {
+        // The destination link remains available if preview metadata cannot be loaded.
+      }
+    }, 400);
+  }
+
+  async function suggestSlug(form) {
+    const field = form.elements.customurl;
+    if (field.value || suggestions.has(form)) return;
+    suggestions.add(form);
+    try {
+      const query = new URLSearchParams({ domain: form.elements.domain.value });
+      const response = await fetch("/api/v2/links/draft-slug?" + query, { headers: { Accept: "application/json" } });
+      if (!response.ok) return;
+      const { slug } = await response.json();
+      if (!field.value && form.closest("dialog")?.open) {
+        field.value = slug;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    } catch {
+      // The server can still assign a slug when the user submits the form.
+    } finally {
+      suggestions.delete(form);
+    }
+  }
+
   function update(form, changed) {
     const panel = form.querySelector("[data-shortener-previews]");
     if (!panel) return;
@@ -37,9 +97,13 @@
     const slug = customurl.value.trim();
     const base = domain.selectedOptions[0]?.dataset.shortBase;
     const draft = base && /^[\w-]{1,64}$/.test(slug) ? base + slug : "";
-    const shortUrl = destination ? created || draft : "";
+    const shortUrl = created || draft;
     setText(panel, "[data-preview-host]", destination?.hostname || "");
     setText(panel, "[data-preview-target]", destination?.href || "");
+    const targetLink = panel.querySelector("[data-preview-target]");
+    if (destination) targetLink.href = destination.href;
+    else targetLink.removeAttribute("href");
+    if (form.closest("dialog")?.open) updateDestination(panel, destination);
     setText(panel, "[data-preview-description]", panel.dataset.createdDescription || description.value.trim());
     setText(panel, "[data-preview-short-url]", shortUrl);
 
@@ -74,13 +138,28 @@
   }
 
   const dialog = document.getElementById("link-creator");
-  document.querySelector("[data-open-link-creator]")?.addEventListener("click", () => dialog.showModal());
+  document.querySelector("[data-open-link-creator]")?.addEventListener("click", () => {
+    dialog.showModal();
+    const form = dialog.querySelector("form");
+    update(form);
+    suggestSlug(form);
+  });
+  dialog?.addEventListener("creator:suggest-slug", event => suggestSlug(event.target));
   dialog?.addEventListener("click", event => {
     if (event.target.closest("[data-close-link-creator]")) dialog.close();
+    const option = event.target.closest("[data-creator-option]");
+    if (!option) return;
+    const details = document.getElementById(option.dataset.creatorOption);
+    details.open = !details.open;
+    if (details.open) {
+      details.scrollIntoView({ block: "nearest" });
+      details.querySelector("input, select")?.focus({ preventScroll: true });
+    }
   });
   dialog?.addEventListener("close", () => {
     const form = dialog.querySelector("form");
     const panel = form.querySelector("[data-shortener-previews]");
+    updateDestination(panel, undefined);
     if (!panel.dataset.createdUrl) return;
     form.reset();
     dialog.querySelector("#shorturl").replaceChildren();

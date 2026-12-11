@@ -3,6 +3,7 @@ const linksPage = document.querySelector(".links-page");
 function setCopyPassword(form, needsPassword) {
   form.elements.password.required = needsPassword;
   form.querySelector("#duplicate-password-hint").hidden = !needsPassword;
+  if (needsPassword) form.querySelector("#creator-password").open = true;
 }
 
 linksPage.addEventListener("click", event => {
@@ -40,6 +41,7 @@ linksPage.addEventListener("click", event => {
   fields.domain.dispatchEvent(new Event("change"));
   const dialog = form.closest("dialog");
   if (dialog && !dialog.open) dialog.showModal();
+  if (duplicate) form.dispatchEvent(new Event("creator:suggest-slug", { bubbles: true }));
   form.scrollIntoView({ block: "nearest" });
   fields.target.focus({ preventScroll: true });
 });

@@ -105,12 +105,30 @@
             type="text" 
             id="customurl" 
             name="customurl" 
-            placeholder="Custom address..." 
+            placeholder="Short code"
             {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
             autocomplete="off" 
           />
           {{#if errors.customurl}}<p class="error">{{errors.customurl}}</p>{{/if}}
         </label>
+      </div>
+      <div class="advanced-input-wrapper shortener-description">
+        <label class="description {{#if errors.description}}error{{/if}}">
+          Description:
+          <textarea
+            id="description"
+            name="description"
+            placeholder="Description..."
+            rows="1"
+            maxlength="2040"
+            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
+          ></textarea>
+          {{#if errors.description}}<p class="error">{{errors.description}}</p>{{/if}}
+        </label>
+      </div>
+      <div class="{{#if user}}creator-options{{else}}advanced-input-wrapper{{/if}}">
+        {{#if user}}<details id="creator-password" {{#if errors.password}}open{{else}}{{#if duplicate_password_required}}open{{/if}}{{/if}}>
+          <summary>Password</summary>{{/if}}
         <label class="{{#if errors.password}}error{{/if}}">
           Password <span class="creator-optional">(optional)</span>
           <input 
@@ -126,8 +144,9 @@
           <small id="duplicate-password-hint" {{#unless duplicate_created}}hx-preserve="true"{{/unless}} {{#unless duplicate_password_required}}hidden{{/unless}}>Choose a new password for the copy.</small>
           {{#if errors.password}}<p class="error">{{errors.password}}</p>{{/if}}
         </label>
-      </div>
-      <div class="advanced-input-wrapper">
+        {{#if user}}</details>
+        <details id="creator-expiration" {{#if errors.expire_in}}open{{/if}}>
+          <summary>Expiration</summary>{{/if}}
         <label class="expire-in {{#if errors.expire_in}}error{{/if}}">
           Expire in:
           <input 
@@ -139,22 +158,11 @@
           />
           {{#if errors.expire_in}}<p class="error">{{errors.expire_in}}</p>{{/if}}
         </label>
-        <label class="description {{#if errors.description}}error{{/if}}">
-          Description:
-          <textarea
-            id="description"
-            name="description"
-            placeholder="Description..."
-            rows="1"
-            maxlength="2040"
-            {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
-          ></textarea>
-          {{#if errors.description}}<p class="error">{{errors.description}}</p>{{/if}}
-        </label>
+        {{#if user}}</details>{{/if}}
       </div>
       {{#if user}}
         <div class="advanced-input-wrapper">
-          {{> links/organization_fields folders=catalog.folders presets=catalog.presets savedTags=catalog.tags fieldId="create" }}
+          {{> links/organization_fields folders=catalog.folders presets=catalog.presets savedTags=catalog.tags fieldId="create" creator=true }}
         </div>
       {{/if}}
     </section>
@@ -167,9 +175,12 @@
           <h3 id="shortener-link-preview-title">Link preview</h3>
           <p data-preview-empty>Enter a destination URL to preview it.</p>
           <div class="shortener-preview-card" hidden>
+            <img data-preview-image hidden alt="" decoding="async">
             <strong data-preview-host></strong>
+            <strong data-preview-title hidden></strong>
+            <p data-preview-site-description hidden></p>
             <p data-preview-description hidden></p>
-            <p data-preview-target></p>
+            <a data-preview-target target="_blank" rel="noopener noreferrer"></a>
             <p class="shortener-preview-url" data-preview-short-url hidden></p>
           </div>
         </section>
@@ -180,6 +191,11 @@
         </section>
       </div>
       <footer class="link-creator-actions workspace-modal-actions">
+        <div class="link-creator-options">
+          {{#if catalog.presets.length}}<button type="button" class="report-action" data-creator-option="creator-utm">UTM</button>{{/if}}
+          <button type="button" class="report-action" data-creator-option="creator-password">Password</button>
+          <button type="button" class="report-action" data-creator-option="creator-expiration">Expiration</button>
+        </div>
         <button type="button" class="report-action" data-close-link-creator>Close</button>
         <button type="submit" class="primary" hx-disabled-elt="this">Create short link</button>
       </footer>

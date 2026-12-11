@@ -4,6 +4,23 @@
     {{#each folders}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
   </select>
 </label>
+<label>Conversion tracking
+  <select name="track_conversions" id="organization-conversions-{{fieldId}}" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
+    <option value="off">Off</option>
+    <option value="on" {{#if track_conversions}}selected{{/if}}>On</option>
+  </select>
+</label>
+{{#if presets.length}}
+  {{#if creator}}<details id="creator-utm"><summary>UTM template</summary>{{/if}}
+  <label>UTM template
+    <select data-utm-preset>
+      <option value="">Choose a template</option>
+      {{#each presets}}<option value="{{json this}}">{{name}}</option>{{/each}}
+    </select>
+    <span class="utm-preset-status" role="status"></span>
+  </label>
+  {{#if creator}}</details>{{/if}}
+{{/if}}
 <div class="tag-editor" id="tag-editor-{{fieldId}}" data-tag-editor {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
   <label data-tag-label for="organization-tags-{{fieldId}}">Tags</label>
   <input name="tags" id="organization-tags-{{fieldId}}" data-tag-value type="text" value="{{tagInput}}" maxlength="1200"
@@ -26,18 +43,3 @@
     <p class="tag-editor-error" data-tag-error role="alert" hidden></p>
   </div>
 </div>
-<label>Conversion tracking
-  <select name="track_conversions" id="organization-conversions-{{fieldId}}" {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
-    <option value="off">Off</option>
-    <option value="on" {{#if track_conversions}}selected{{/if}}>On</option>
-  </select>
-</label>
-{{#if presets.length}}
-  <label>UTM template
-    <select data-utm-preset>
-      <option value="">Choose a template</option>
-      {{#each presets}}<option value="{{json this}}">{{name}}</option>{{/each}}
-    </select>
-    <span class="utm-preset-status" role="status"></span>
-  </label>
-{{/if}}

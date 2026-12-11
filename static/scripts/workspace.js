@@ -64,3 +64,22 @@ window.addEventListener("hashchange", () => {
   updateNavigation();
 });
 updateNavigation();
+
+const domainAddModal = document.getElementById("domain-add-modal");
+if (domainAddModal) {
+  workspace.addEventListener("click", event => {
+    const open = event.target.closest("[data-open-domain]");
+    if (open && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      if (!domainAddModal.open) domainAddModal.showModal();
+    }
+    if (event.target.closest("[data-close-domain]")) domainAddModal.close();
+  });
+  if (domainAddModal.hasAttribute("data-open-on-load")) domainAddModal.showModal();
+  domainAddModal.addEventListener("close", () => {
+    if (location.pathname === "/admin/domains/new") {
+      history.replaceState(null, "", "/admin/domains");
+      updateNavigation();
+    }
+  });
+}

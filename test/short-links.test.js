@@ -477,8 +477,11 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(expiringStats, /class="stats-header-actions">\s*<a class="report-action"[^>]+>All links<\/a>\s*<p class="stats-expiration">Expiration <time datetime="[\dTZ:.-]+">[\d: -]+ UTC<\/time>/);
   const domainParams = { headers: { Accept: "text/html", Origin: "http://127.0.0.1:" + port } };
   const addPage = await (await request("/admin/domains/new", domainParams)).text();
-  assert.match(addPage, /<h1>Add domain<\/h1>/);
-  assert.doesNotMatch(addPage, /name="banned"/);
+  assert.match(addPage, /<h1>Domains<\/h1>/);
+  const addDialog = addPage.match(/<dialog[^>]*id="domain-add-modal"[\s\S]*?<\/dialog>/)[0];
+  assert.match(addDialog, /data-open-on-load/);
+  assert.match(addDialog, /<h2 id="domain-add-title">Add domain<\/h2>/);
+  assert.doesNotMatch(addDialog, /name="banned"/);
   const added = await request("/admin/domains/new", {
     ...domainParams, body: { address: "go.fallback.example.org", homepage: "https://example.org/home" }
   });
@@ -514,6 +517,14 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.deepEqual(await redirect({ Host: "go.renamed.example.org" }), { status: 302, location: target });
   const renamedLinks = await (await request("/api/v2/links")).json();
   assert(renamedLinks.data.some(item => item.id === link.id && item.link.includes("go.renamed.example.org/CaseSlug")));
+  const draft = await request("/api/v2/links/draft-slug?domain=go.renamed.example.org");
+  assert.equal(draft.status, 200);
+  assert.match((await draft.json()).slug, /^[a-z0-9]{6}$/i);
+  assert.equal((await request("/api/v2/links/draft-slug?domain=unowned.example.org")).status, 404);
+  for (const url of ["http://127.0.0.1", "http://169.254.169.254", "file:///tmp/preview"]) {
+    const blockedPreview = await request("/api/v2/links/preview", { body: { url } });
+    assert.deepEqual(await blockedPreview.json(), {});
+  }
   const createdPreview = await request("/api/links", {
     headers: { Accept: "text/html", "HX-Request": "true" },
     body: { target: "https://example.org/preview", description: "Preview description" }
