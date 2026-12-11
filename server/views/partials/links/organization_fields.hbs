@@ -11,15 +11,13 @@
   </select>
 </label>
 {{#if presets.length}}
-  {{#if creator}}<details id="creator-utm"><summary>UTM template</summary>{{/if}}
-  <label>UTM template
+  <label class="utm-preset">UTM template
     <select data-utm-preset>
       <option value="">Choose a template</option>
       {{#each presets}}<option value="{{json this}}">{{name}}</option>{{/each}}
     </select>
     <span class="utm-preset-status" role="status"></span>
   </label>
-  {{#if creator}}</details>{{/if}}
 {{/if}}
 <div class="tag-editor" id="tag-editor-{{fieldId}}" data-tag-editor {{#unless duplicate_created}}hx-preserve="true"{{/unless}}>
   <div class="tag-picker-heading">

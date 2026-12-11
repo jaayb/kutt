@@ -3,7 +3,6 @@ const linksPage = document.querySelector(".links-page");
 function setCopyPassword(form, needsPassword) {
   form.elements.password.required = needsPassword;
   form.querySelector("#duplicate-password-hint").hidden = !needsPassword;
-  if (needsPassword) form.querySelector("#creator-password").open = true;
 }
 
 linksPage.addEventListener("click", event => {

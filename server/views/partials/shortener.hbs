@@ -124,16 +124,14 @@
           {{#if errors.description}}<p class="error">{{errors.description}}</p>{{/if}}
         </label>
       </div>
-      <div class="{{#if user}}creator-options{{else}}advanced-input-wrapper{{/if}}">
-        {{#if user}}<details id="creator-password" {{#if errors.password}}open{{else}}{{#if duplicate_password_required}}open{{/if}}{{/if}}>
-          <summary>Password</summary>{{/if}}
+      <div class="advanced-input-wrapper shortener-credentials">
         <label class="{{#if errors.password}}error{{/if}}">
-          Password <span class="creator-optional">(optional)</span>
+          Password
           <input 
             type="password" 
             id="password" 
             name="password" 
-            placeholder="Password..." 
+            placeholder="Optional"
             {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
             autocomplete="new-password"
             aria-describedby="duplicate-password-hint"
@@ -142,25 +140,21 @@
           <small id="duplicate-password-hint" {{#unless duplicate_created}}hx-preserve="true"{{/unless}} {{#unless duplicate_password_required}}hidden{{/unless}}>Choose a new password for the copy.</small>
           {{#if errors.password}}<p class="error">{{errors.password}}</p>{{/if}}
         </label>
-        {{#if user}}</details>
-        <details id="creator-expiration" {{#if errors.expire_in}}open{{/if}}>
-          <summary>Expiration</summary>{{/if}}
         <label class="expire-in {{#if errors.expire_in}}error{{/if}}">
-          Expire in:
+          Expires in
           <input 
             type="text" 
             id="expire_in" 
             name="expire_in" 
-            placeholder="2 minutes/hours/days" 
+            placeholder="For example, 7 days"
             {{#unless duplicate_created}}hx-preserve="true"{{/unless}}
           />
           {{#if errors.expire_in}}<p class="error">{{errors.expire_in}}</p>{{/if}}
         </label>
-        {{#if user}}</details>{{/if}}
       </div>
       {{#if user}}
         <div class="advanced-input-wrapper">
-          {{> links/organization_fields folders=catalog.folders presets=catalog.presets savedTags=catalog.tags fieldId="create" creator=true tagPopover=true }}
+          {{> links/organization_fields folders=catalog.folders presets=catalog.presets savedTags=catalog.tags fieldId="create" tagPopover=true }}
         </div>
       {{/if}}
     </section>
@@ -168,11 +162,6 @@
     {{#if user}}
       {{> links/preview previewId="create"}}
       <footer class="link-creator-actions workspace-modal-actions">
-        <div class="link-creator-options">
-          {{#if catalog.presets.length}}<button type="button" class="report-action" data-creator-option="creator-utm">UTM</button>{{/if}}
-          <button type="button" class="report-action" data-creator-option="creator-password">Password</button>
-          <button type="button" class="report-action" data-creator-option="creator-expiration">Expiration</button>
-        </div>
         <button type="button" class="report-action" data-close-link-creator>Close</button>
         <button type="submit" class="primary" hx-disabled-elt="this">Create short link</button>
       </footer>

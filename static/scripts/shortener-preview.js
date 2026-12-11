@@ -166,14 +166,6 @@
   dialog?.addEventListener("creator:suggest-slug", event => suggestSlug(event.target));
   dialog?.addEventListener("click", event => {
     if (event.target.closest("[data-close-link-creator]")) dialog.close();
-    const option = event.target.closest("[data-creator-option]");
-    if (!option) return;
-    const details = document.getElementById(option.dataset.creatorOption);
-    details.open = !details.open;
-    if (details.open) {
-      details.scrollIntoView({ block: "nearest" });
-      details.querySelector("input, select")?.focus({ preventScroll: true });
-    }
   });
   dialog?.addEventListener("close", () => {
     const form = dialog.querySelector("form");

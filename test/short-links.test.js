@@ -317,7 +317,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(homepage, /value="go\.example\.com" data-short-base="https?:\/\/go\.example\.com\/" selected/);
   assert.match(homepage, /data-shortener-previews/);
   assert.match(homepage, /name="duplicate_link_source"/);
-  assert.doesNotMatch(homepage, /name="show_advanced"/);
+  assert.doesNotMatch(homepage, /name="show_advanced"|data-creator-option/);
+  assert.match(homepage, /class="advanced-input-wrapper shortener-credentials"/);
   const table = await (await request("/api/v2/links", { headers: { Accept: "text/html" } })).text();
   assert.match(table, /aria-label="Duplicate link"/);
   assert.equal((await request("/api/v2/users/default-link-domain", {
