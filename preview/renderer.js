@@ -8,6 +8,13 @@ const cacheLifetime = 30 * 60 * 1000;
 const imageLimit = 512 * 1024;
 let pending;
 
+function removeCached(key) {
+  const item = cache.get(key);
+  if (!item) return;
+  clearTimeout(item.timer);
+  cache.delete(key);
+}
+
 async function capture(url) {
   const proxy = await startProxy();
   let browser;
@@ -82,7 +89,7 @@ const server = http.createServer(async (req, res) => {
       sendImage(res, existing.image);
       return;
     }
-    cache.delete(key);
+    removeCached(key);
 
     if (pending && pending.key !== key) {
       res.writeHead(503).end();
@@ -91,8 +98,9 @@ const server = http.createServer(async (req, res) => {
     if (!pending) {
       const result = capture(key).then(image => {
         if (!image || image.length > imageLimit) return;
-        cache.set(key, { image, expires: Date.now() + cacheLifetime });
-        if (cache.size > cacheLimit) cache.delete(cache.keys().next().value);
+        const timer = setTimeout(() => cache.delete(key), cacheLifetime).unref();
+        cache.set(key, { image, timer, expires: Date.now() + cacheLifetime });
+        if (cache.size > cacheLimit) removeCached(cache.keys().next().value);
         return image;
       }).catch(() => undefined).finally(() => { pending = undefined; });
       pending = { key, result };
