@@ -1,21 +1,33 @@
-<div class="shortener-previews" data-shortener-previews
+<div class="shortener-previews" data-shortener-previews {{#if browserPreview}}data-browser-preview{{/if}}
   data-saved-url="{{savedUrl}}" data-created-url="{{url}}" data-created-target="{{createdTarget}}"
   data-created-description="{{createdDescription}}">
   <section class="shortener-preview shortener-preview-link" aria-labelledby="link-preview-title-{{previewId}}">
     <h3 id="link-preview-title-{{previewId}}">Link preview</h3>
     <p data-preview-empty>Enter a destination URL to preview it.</p>
     <div class="shortener-preview-card" hidden>
-      <img data-preview-image hidden alt="" decoding="async">
-      <strong data-preview-host></strong>
-      <strong data-preview-title hidden></strong>
-      <p data-preview-site-description hidden></p>
-      <p data-preview-description hidden></p>
-      <a data-preview-target target="_blank" rel="noopener noreferrer"></a>
-      <p class="shortener-preview-url" data-preview-short-url hidden></p>
+      {{#if browserPreview}}
+        <div class="destination-screenshot">
+          <img data-preview-image hidden alt="Screenshot of the destination page" decoding="async">
+          <p data-preview-status role="status"></p>
+        </div>
+        <a data-preview-target target="_blank" rel="noopener noreferrer">Open destination ↗</a>
+      {{else}}
+        <img data-preview-image hidden alt="" decoding="async">
+        <strong data-preview-host></strong>
+        <strong data-preview-title hidden></strong>
+        <p data-preview-site-description hidden></p>
+        <p data-preview-description hidden></p>
+        <a data-preview-target target="_blank" rel="noopener noreferrer"></a>
+        <p class="shortener-preview-url" data-preview-short-url hidden></p>
+      {{/if}}
     </div>
   </section>
   <section class="shortener-preview shortener-preview-qr" aria-labelledby="link-qr-title-{{previewId}}">
     <h3 id="link-qr-title-{{previewId}}">QR code</h3>
+    {{#if browserPreview}}
+      <button type="button" class="report-action qr-preview-edit" data-qr-editor data-url="{{savedUrl}}"
+        aria-label="Edit QR code" title="Edit QR code">{{> icons/pencil}}</button>
+    {{/if}}
     <div data-preview-qr role="img" aria-label="Short link QR code" hidden></div>
     <p data-preview-qr-note>The QR code appears after you create a link.</p>
   </section>

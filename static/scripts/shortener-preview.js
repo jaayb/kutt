@@ -33,8 +33,12 @@
     const picture = panel.querySelector("[data-preview-image]");
     picture.hidden = true;
     picture.removeAttribute("src");
-    setText(panel, "[data-preview-title]", "");
-    setText(panel, "[data-preview-site-description]", "");
+    const browserPreview = panel.hasAttribute("data-browser-preview");
+    if (browserPreview) setText(panel, "[data-preview-status]", url ? "Capturing page…" : "");
+    else {
+      setText(panel, "[data-preview-title]", "");
+      setText(panel, "[data-preview-site-description]", "");
+    }
     const controller = new AbortController();
     const state = { url, controller };
     previews.set(panel, state);
@@ -43,22 +47,31 @@
       try {
         const response = await fetch("/api/v2/links/preview", {
           method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ url }), signal: controller.signal
+          body: JSON.stringify({ url, ...(browserPreview && { render: "browser" }) }), signal: controller.signal
         });
         if (!response.ok) return;
         const details = await response.json();
         if (previews.get(panel) !== state) return;
-        setText(panel, "[data-preview-title]", details.title || "");
-        setText(panel, "[data-preview-site-description]", details.description || "");
+        if (!browserPreview) {
+          setText(panel, "[data-preview-title]", details.title || "");
+          setText(panel, "[data-preview-site-description]", details.description || "");
+        }
         if (details.image) {
           picture.src = details.image;
           await picture.decode();
-          if (previews.get(panel) === state) picture.hidden = false;
+          if (previews.get(panel) === state) {
+            picture.hidden = false;
+            if (browserPreview) setText(panel, "[data-preview-status]", "");
+          }
         }
       } catch {
-        // The destination link remains available if preview metadata cannot be loaded.
+        // The destination link remains available if the preview cannot be loaded.
+      } finally {
+        if (browserPreview && picture.hidden && previews.get(panel) === state) {
+          setText(panel, "[data-preview-status]", "Screenshot unavailable.");
+        }
       }
-    }, 400);
+    }, browserPreview ? 900 : 400);
   }
 
   async function suggestSlug(form) {
@@ -100,14 +113,16 @@
     const base = domain?.selectedOptions[0]?.dataset.shortBase || form.dataset.shortBase;
     const draft = base && /^[\w-]{1,64}$/.test(slug) ? base + slug : "";
     const shortUrl = created || draft;
-    setText(panel, "[data-preview-host]", destination?.hostname || "");
-    setText(panel, "[data-preview-target]", destination?.href || "");
+    if (!address) {
+      setText(panel, "[data-preview-host]", destination?.hostname || "");
+      setText(panel, "[data-preview-target]", destination?.href || "");
+      setText(panel, "[data-preview-description]", panel.dataset.createdDescription || description.value.trim());
+      setText(panel, "[data-preview-short-url]", shortUrl);
+    }
     const targetLink = panel.querySelector("[data-preview-target]");
     if (destination) targetLink.href = destination.href;
     else targetLink.removeAttribute("href");
     if (address || form.closest("dialog")?.open) updateDestination(panel, destination);
-    setText(panel, "[data-preview-description]", panel.dataset.createdDescription || description.value.trim());
-    setText(panel, "[data-preview-short-url]", shortUrl);
 
     const qr = panel.querySelector("[data-preview-qr]");
     if ((qr.dataset.url || "") !== shortUrl) {
@@ -118,10 +133,13 @@
           text: shortUrl, width: 128, height: 128, correctLevel: QRCode.CorrectLevel.M
         });
         qr.dataset.url = shortUrl;
+        if (address) qr.dispatchEvent(new CustomEvent("qr:preview", { bubbles: true }));
       }
     }
 
     qr.hidden = !shortUrl;
+    const editQr = panel.querySelector(".qr-preview-edit");
+    if (editQr) editQr.disabled = !shortUrl || shortUrl !== panel.dataset.savedUrl;
     const qrNote = created || (shortUrl && shortUrl === panel.dataset.savedUrl) ? "" :
       shortUrl ? "Draft. Save the link before sharing." : "Enter a short-link slug to preview its QR code.";
     setText(panel, "[data-preview-qr-note]", qrNote);

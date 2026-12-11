@@ -83,6 +83,7 @@
       <h2>Recent clicks</h2>
       <p>Recorded redirects from the last 30 days. Times are UTC. <a href="{{clickStreamUrl}}">Open click stream</a></p>
     </div>
+    <div class="click-stream-display-toolbar">{{> display_picker view="clicks"}}</div>
     {{> click_stream}}
     {{> conversions}}
   {{/if}}

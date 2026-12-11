@@ -118,19 +118,17 @@ window.addEventListener("scroll", repositionWorkspacePopover, { capture: true, p
 
 const rowDisplay = workspace.querySelector("[data-row-display]");
 if (rowDisplay) {
-  const options = [...rowDisplay.querySelectorAll("[data-display-option]")];
   const key = "kutt.row-display." + rowDisplay.dataset.rowDisplay;
+  let preferences = {};
   try {
-    const saved = JSON.parse(localStorage.getItem(key) || "{}");
-    for (const option of options) {
-      if (typeof saved?.[option.value] === "boolean") option.checked = saved[option.value];
-    }
+    preferences = JSON.parse(localStorage.getItem(key) || "{}") || {};
   } catch {
     // Use the default field choices when browser storage is unavailable.
   }
 
   function applyRowDisplay() {
-    for (const option of options) {
+    for (const option of rowDisplay.querySelectorAll("[data-display-option]")) {
+      if (typeof preferences[option.value] === "boolean") option.checked = preferences[option.value];
       for (const field of rowDisplay.querySelectorAll(`[data-display-field="${CSS.escape(option.value)}"]`)) {
         field.hidden = !option.checked;
       }
@@ -138,10 +136,11 @@ if (rowDisplay) {
   }
 
   rowDisplay.addEventListener("change", event => {
-    if (!options.includes(event.target)) return;
+    if (!event.target.matches("[data-display-option]")) return;
+    preferences = { ...preferences, [event.target.value]: event.target.checked };
     applyRowDisplay();
     try {
-      localStorage.setItem(key, JSON.stringify(Object.fromEntries(options.map(option => [option.value, option.checked]))));
+      localStorage.setItem(key, JSON.stringify(preferences));
     } catch {
       // The choices still apply to the current view.
     }

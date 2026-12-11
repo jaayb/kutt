@@ -1,34 +1,22 @@
-const { Resolver } = require("node:dns").promises;
-const { BlockList, isIP } = require("node:net");
 const http = require("node:http");
 const https = require("node:https");
 const { Parser } = require("htmlparser2");
 const env = require("../env");
 
-const blocked = new BlockList();
-for (const [network, bits] of [
-  ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
-  ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
-  ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24],
-  ["203.0.113.0", 24], ["224.0.0.0", 3]
-]) blocked.addSubnet(network, bits);
-blocked.addAddress("168.63.129.16");
+const publicIPv4 = require("../utils/public-ipv4");
 
 const imageTypes = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/avif"]);
 
 async function readPublic(url, signal, acceptedTypes, maxBytes, redirects = 3) {
   if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.port) return;
-  // Resolve public IPv4 addresses once, then pin the connection to the checked address.
-  const resolver = new Resolver({ timeout: 1000, tries: 1 });
-  if (env.LINK_PREVIEW_DNS_SERVER) resolver.setServers([env.LINK_PREVIEW_DNS_SERVER]);
-  const addresses = isIP(url.hostname) === 4 ? [url.hostname] : await resolver.resolve4(url.hostname);
-  if (!addresses.length || addresses.some(address => blocked.check(address))) return;
+  const address = await publicIPv4(url.hostname, env.LINK_PREVIEW_DNS_SERVER);
+  if (!address) return;
 
   const transport = url.protocol === "https:" ? https : http;
   const response = await new Promise((resolve, reject) => {
     transport.get(url, {
       signal, agent: false, family: 4,
-      lookup: (_host, _options, done) => done(null, addresses[0], 4),
+      lookup: (_host, _options, done) => done(null, address, 4),
       headers: { Accept: [...acceptedTypes].join(", "), "User-Agent": "Kutt Link Preview" }
     }, resolve).on("error", reject);
   });
@@ -81,10 +69,38 @@ function metadata(html) {
   };
 }
 
+async function screenshot(value, res) {
+  const url = URL.parse(value);
+  if (!env.LINK_SCREENSHOT_SERVICE || !url || !["http:", "https:"].includes(url.protocol) ||
+      url.username || url.password || url.port) return res.json({});
+
+  try {
+    const renderer = new URL("/capture", env.LINK_SCREENSHOT_SERVICE);
+    const response = await fetch(renderer, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: url.href,
+      redirect: "error",
+      signal: AbortSignal.timeout(16_000)
+    });
+    const size = Number(response.headers.get("content-length"));
+    if (response.status !== 200 || response.headers.get("content-type") !== "image/jpeg" ||
+        size <= 0 || size > 512 * 1024) {
+      await response.body?.cancel();
+      return res.json({});
+    }
+    const picture = Buffer.from(await response.arrayBuffer());
+    return res.json({ image: `data:image/jpeg;base64,${picture.toString("base64")}` });
+  } catch {
+    return res.json({});
+  }
+}
+
 async function preview(req, res) {
   res.set("Cache-Control", "private, no-store");
   const value = req.body?.url;
   if (!req.is("application/json") || typeof value !== "string" || value.length > 2040) return res.sendStatus(400);
+  if (req.body.render === "browser") return screenshot(value, res);
   const signal = AbortSignal.timeout(4500);
   try {
     const page = await readPublic(URL.parse(value), signal, new Set(["text/html", "application/xhtml+xml"]), 512 * 1024);

@@ -464,7 +464,9 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const recentSection = pagedLinkHtml.match(/<section id="recent-link-clicks"[\s\S]*?<\/section>/)[0];
   assert.equal((recentSection.match(/<time datetime=/g) || []).length, 10);
   assert.equal((recentSection.match(/class="links-list-pager click-stream-list-pager"/g) || []).length, 1);
-  assert.match(recentSection, /id="click-details-/);
+  assert.doesNotMatch(recentSection, /id="click-details-/);
+  assert.match(pagedLinkHtml, /popovertarget="clicks-display"/);
+  assert.match(recentSection, /data-display-field="utm" hidden>Content: click-21/);
   assert.match(recentSection, /hx-get="[^"]+section[^"]+recent-clicks/);
   const pagedRecent = await request(linkStatsPath + "?section=recent-clicks&click_page=2&click_limit=20", htmlHeaders);
   assert.equal(pagedRecent.status, 200);

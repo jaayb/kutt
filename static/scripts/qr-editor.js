@@ -2,7 +2,6 @@
   const dialog = document.getElementById("link-qr-editor");
   const form = dialog.querySelector("form");
   const canvas = dialog.querySelector("canvas");
-  const context = canvas.getContext("2d");
   const status = dialog.querySelector("[data-qr-status]");
   const download = dialog.querySelector("[data-qr-download]");
   const copy = dialog.querySelector("[data-qr-copy]");
@@ -25,7 +24,7 @@
     return 1.05 / (0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2] + 0.05);
   }
 
-  function shape(x, y, size, kind, radius) {
+  function shape(context, x, y, size, kind, radius) {
     if (kind === "square") {
       context.fillRect(x, y, size, size);
       return;
@@ -36,8 +35,8 @@
     context.fill();
   }
 
-  function draw() {
-    const { dots, border, center, dotColor, markerColor } = style();
+  function renderCode(canvas, matrix, { dots, border, center, dotColor, markerColor }) {
+    const context = canvas.getContext("2d");
     const cell = 12;
     const quiet = 4 * cell;
     const count = matrix.getModuleCount();
@@ -52,7 +51,7 @@
       for (let col = 0; col < count; col++) {
         if (!matrix.isDark(row, col)) continue;
         const finder = (row < 7 && (col < 7 || col >= count - 7)) || (col < 7 && row >= count - 7);
-        if (!finder) shape(quiet + col * cell, quiet + row * cell, cell, dots, cell * 0.2);
+        if (!finder) shape(context, quiet + col * cell, quiet + row * cell, cell, dots, cell * 0.2);
       }
     }
 
@@ -60,14 +59,19 @@
       const x = quiet + col * cell;
       const y = quiet + row * cell;
       context.fillStyle = markerColor;
-      shape(x, y, 7 * cell, border, 1.25 * cell);
+      shape(context, x, y, 7 * cell, border, 1.25 * cell);
       context.fillStyle = "#fff";
-      shape(x + cell, y + cell, 5 * cell, border, cell * 0.6);
+      shape(context, x + cell, y + cell, 5 * cell, border, cell * 0.6);
       context.fillStyle = markerColor;
-      shape(x + 2 * cell, y + 2 * cell, 3 * cell, center);
+      shape(context, x + 2 * cell, y + 2 * cell, 3 * cell, center);
     }
 
-    const readable = contrast(dotColor) >= 4.5 && contrast(markerColor) >= 4.5;
+  }
+
+  function draw() {
+    const styles = style();
+    renderCode(canvas, matrix, styles);
+    const readable = contrast(styles.dotColor) >= 4.5 && contrast(styles.markerColor) >= 4.5;
     status.textContent = readable ? "" : "Choose darker colors to keep the QR code readable.";
     download.disabled = copy.disabled = save.disabled = !readable;
   }
@@ -78,31 +82,53 @@
     const link = dialog.querySelector("[data-qr-link]");
     link.href = url;
     link.textContent = url;
-    try {
-      const saved = JSON.parse(localStorage.getItem("kutt.qr:" + url) || "{}");
-      for (const [key, values] of Object.entries(options)) {
-        if (values.includes(saved[key])) form.elements[key].value = saved[key];
-      }
-      for (const key of ["dotColor", "markerColor"]) {
-        if (/^#[0-9a-f]{6}$/i.test(saved[key])) form.elements[key].value = saved[key];
-      }
-    } catch {
-      // The editor works with default styles when browser storage is unavailable.
-    }
-
-    // Use the bundled encoder's matrix and render it in integer-size cells with a four-cell quiet zone.
-    matrix = new QRCode(document.createElement("div"), { text: url, correctLevel: QRCode.CorrectLevel.H })._oQRCode;
+    for (const [key, value] of Object.entries(savedStyle(url))) form.elements[key].value = value;
+    matrix = makeMatrix(url);
     draw();
     dialog.showModal();
   }
 
-  document.querySelector(".links-page").addEventListener("click", event => {
-    const opener = event.target.closest("[data-qr-editor]");
-    if (opener) {
-      open(opener);
-      const trigger = document.querySelector(`[popovertarget="${CSS.escape(opener.closest("[popover]").id)}"]`);
-      dialog.addEventListener("close", () => trigger?.focus(), { once: true });
+  function makeMatrix(url) {
+    return new QRCode(document.createElement("div"), { text: url, correctLevel: QRCode.CorrectLevel.H })._oQRCode;
+  }
+
+  function savedStyle(url) {
+    const styles = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem("kutt.qr:" + url) || "{}");
+      for (const [key, values] of Object.entries(options)) {
+        if (values.includes(saved[key])) styles[key] = saved[key];
+      }
+      for (const key of ["dotColor", "markerColor"]) {
+        if (/^#[0-9a-f]{6}$/i.test(saved[key])) styles[key] = saved[key];
+      }
+    } catch {
+      // Defaults remain available when browser storage is unavailable.
     }
+    return styles;
+  }
+
+  function updateThumbnail(thumbnail) {
+    const styles = savedStyle(thumbnail.dataset.url);
+    if (!Object.keys(styles).length) return;
+    const preview = document.createElement("canvas");
+    renderCode(preview, makeMatrix(thumbnail.dataset.url), {
+      dots: "square", border: "square", center: "square",
+      dotColor: "#000000", markerColor: "#000000", ...styles
+    });
+    preview.style.width = "128px";
+    preview.style.height = "128px";
+    thumbnail.replaceChildren(preview);
+  }
+
+  document.addEventListener("qr:preview", event => updateThumbnail(event.target));
+  document.addEventListener("click", event => {
+    const opener = event.target.closest("[data-qr-editor]");
+    if (!opener) return;
+    const menu = opener.closest("[popover]");
+    const trigger = menu ? document.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`) : opener;
+    open(opener);
+    dialog.addEventListener("close", () => trigger?.focus(), { once: true });
   });
   dialog.addEventListener("click", event => {
     if (event.target.closest("[data-qr-close]")) dialog.close();
@@ -117,6 +143,9 @@
     if (save.disabled) return;
     try {
       localStorage.setItem("kutt.qr:" + url, JSON.stringify(style()));
+      for (const thumbnail of document.querySelectorAll("[data-preview-qr][data-url]")) {
+        if (thumbnail.dataset.url === url) updateThumbnail(thumbnail);
+      }
       dialog.close();
     } catch {
       status.textContent = "This browser could not save the style. You can still download the QR code.";

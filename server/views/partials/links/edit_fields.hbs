@@ -84,13 +84,15 @@
     Close
   </button>
   {{/unless}}
-  <button type="submit" class="primary">
+  <button type="submit" class="primary" {{#if editorPage}}hx-disabled-elt="this"{{/if}}>
+    {{#unless editorPage}}
     <span class="reload">
       {{> icons/reload}}
     </span>
     <span class="loader">
       {{> icons/spinner}}
     </span>
+    {{/unless}}
     Save changes
   </button>
 </div>
