@@ -34,7 +34,7 @@ jobs:
       - name: Build and test screenshot image
         run: |
           docker build --platform linux/amd64 --file preview/Dockerfile --tag "$PREVIEW_IMAGE" .
-          docker run --rm "$PREVIEW_IMAGE" sh -ec 'node --check preview/renderer.js && test -x /usr/bin/chromium-browser'
+          docker run --rm "$PREVIEW_IMAGE" sh -ec 'node --check preview/renderer.js && /usr/local/bin/chromium-offline --headless --no-sandbox --disable-dev-shm-usage --dump-dom "data:text/html,offline" | grep -q offline'
       - name: Publish images
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}

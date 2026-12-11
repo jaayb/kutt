@@ -1,6 +1,6 @@
 const http = require("node:http");
 const { chromium } = require("playwright-core");
-const startProxy = require("./proxy");
+const loadResources = require("./resources");
 
 const cache = new Map();
 const cacheLimit = 24;
@@ -16,35 +16,54 @@ function removeCached(key) {
 }
 
 async function capture(url) {
-  const proxy = await startProxy();
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 10_500);
   let browser;
   try {
     browser = await chromium.launch({
-      executablePath: process.env.LINK_SCREENSHOT_CHROMIUM || "/usr/bin/chromium-browser",
-      proxy: { server: proxy.url, bypass: "<-loopback>" },
-      args: [
-        "--disable-quic",
-        "--disable-background-networking",
-        "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"
-      ],
+      executablePath: process.env.LINK_SCREENSHOT_CHROMIUM || "/usr/local/bin/chromium-offline",
+      proxy: { server: "http://127.0.0.1:9", bypass: "<-loopback>" },
+      args: ["--disable-quic", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
       timeout: 3500
     });
-    const page = await browser.newPage({
+    const context = await browser.newContext({
       viewport: { width: 1120, height: 700 },
       serviceWorkers: "block",
       acceptDownloads: false,
       reducedMotion: "reduce"
     });
-    await page.routeWebSocket("**/*", socket => socket.close());
-    await page.route("**/*", route =>
-      ["GET", "HEAD"].includes(route.request().method()) ? route.continue() : route.abort());
+    const page = await context.newPage();
+    const load = loadResources(await page.evaluate(() => navigator.userAgent), controller.signal);
+    const document = await load(url, "GET", { accept: "text/html,application/xhtml+xml" });
+    if (document?.status !== 200 ||
+        !/^(text\/html|application\/xhtml\+xml)\b/i.test(document.headers["content-type"] || "")) return;
 
-    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 6500 });
-    if (!response?.ok() || !/^(text\/html|application\/xhtml\+xml)\b/i.test(response.headers()["content-type"] || "")) return;
+    let serveDocument = true;
+    context.on("page", child => child.close().catch(() => {}));
+    await context.routeWebSocket("**/*", socket => socket.close());
+    await context.route("**/*", async route => {
+      const request = route.request();
+      if (!["GET", "HEAD"].includes(request.method()) || request.resourceType() === "media") {
+        return route.abort().catch(() => {});
+      }
+      let resource;
+      if (serveDocument && request.isNavigationRequest() && request.url().split("#")[0] === document.url.split("#")[0]) {
+        resource = document;
+        serveDocument = false;
+      } else {
+        resource = await load(request.url(), request.method(), request.headers());
+      }
+      if (!resource) return route.abort().catch(() => {});
+      const { status, headers, body } = resource;
+      return route.fulfill({ status, headers, body }).catch(() => {});
+    });
+    const response = await page.goto(document.url, { waitUntil: "domcontentloaded", timeout: 6500 });
+    if (!response?.ok()) return;
     await page.waitForLoadState("load", { timeout: 1700 }).catch(() => {});
     return await page.screenshot({ type: "jpeg", quality: 76, animations: "disabled", timeout: 2500 });
   } finally {
-    proxy.close();
+    clearTimeout(deadline);
+    controller.abort();
     await browser?.close();
   }
 }
