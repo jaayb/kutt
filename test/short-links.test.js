@@ -97,6 +97,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
 
   const csv = `\uFEFFShort URL,Original URL,Title,Tags\r\nhttps://go.example.com/CaseSlug,${target},"A title, with a comma",post\r\nhttps://go.example.com/CaseSlug,https://example.com/other,Duplicate,\r\nhttps://go.example.com/Bad,https://name:pass@example.com/,Invalid,\r\n`;
   assert.equal((await request("/api/v2/links/import", { body: { csv } })).status, 401);
+  assert.equal((await request("/api/v2/links/folders")).status, 401);
   const setup = await request("/api/v2/auth/create-admin", { body: { email: "owner@example.com", password: "disposable-password" } });
   assert.equal(setup.status, 201);
   const login = await request("/api/v2/auth/login", { body: { email: "owner@example.com", password: "disposable-password" } });
@@ -327,6 +328,9 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     return response.json();
   }
   const { folders: [folder] } = await catalogAction({ kind: "folder", action: "save", name: "Example project" });
+  const foldersResponse = await request("/api/v2/links/folders");
+  assert.equal(foldersResponse.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await foldersResponse.json(), { folders: [{ id: folder.id, name: folder.name }] });
   const { presets: [preset] } = await catalogAction({
     kind: "preset", action: "save", name: "Organic Facebook", source: "facebook", medium: "organic_social"
   });

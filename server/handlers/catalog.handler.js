@@ -14,7 +14,9 @@ async function save(req, res) {
   if ((!["link_folders", "utm_presets"].includes(table) && kind !== "tag") || !["save", "delete"].includes(action)) {
     throw new CustomError("Choose a valid catalog action.", 400);
   }
-  if (id && !/^[1-9]\d{0,8}$/.test(String(id))) throw new CustomError("Invalid entry ID.", 400);
+  if (id && (!/^[1-9]\d{0,9}$/.test(String(id)) || Number(id) > 2147483647)) {
+    throw new CustomError("Invalid entry ID.", 400);
+  }
   const user_id = req.user.id;
   const owned = () => knex(table).where({ user_id, id: id || 0 });
   try {
@@ -56,4 +58,9 @@ async function tags(req, res) {
   return res.json({ tags: (await catalog.tagNames(req.user.id)).map(row => row.name) });
 }
 
-module.exports = { page, save, tags };
+async function folders(req, res) {
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.json({ folders: await catalog.foldersFor(req.user.id).select("id", "name") });
+}
+
+module.exports = { page, save, tags, folders };

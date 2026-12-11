@@ -68,6 +68,13 @@ router.get(
   asyncHandler(catalog.tags)
 );
 
+router.get(
+  "/folders",
+  asyncHandler(auth.apikey),
+  asyncHandler(auth.session),
+  asyncHandler(catalog.folders)
+);
+
 router.post(
   "/catalog",
   locals.viewTemplate("partials/links/catalog_error"),

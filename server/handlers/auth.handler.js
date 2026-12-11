@@ -46,7 +46,7 @@ async function apikey(req, res, next) {
   const key = req.get("X-API-Key");
   if (!key) return next();
   const user = await query.user.find({ apikey: key });
-  if (!user) return next();
+  if (!user) throw new CustomError("Invalid API key.", 401);
   if (user.banned || !user.verified) throw new CustomError("API key access is unavailable.", 403);
   applyUser(req, res, user);
   return next();

@@ -42,9 +42,13 @@ function scopeLinks(query, table, { folderId, tag } = {}) {
   return query;
 }
 
+function foldersFor(userId) {
+  return knex("link_folders").where({ user_id: userId }).orderBy("name");
+}
+
 async function options(userId) {
   const [folders, tags, presets] = await Promise.all([
-    knex("link_folders").where({ user_id: userId }).orderBy("name"),
+    foldersFor(userId),
     tagNames(userId),
     knex("utm_presets").where({ user_id: userId }).orderBy("name")
   ]);
@@ -153,4 +157,4 @@ async function editFields(userId, link) {
   };
 }
 
-module.exports = { normalizeTags, folderFor, folderByName, filterTag, scopeLinks, options, tagNames, tagUsage, saveTag, attachTags, lockTagOwner, replaceTags, linkFields, editFields, utmFields };
+module.exports = { normalizeTags, folderFor, folderByName, foldersFor, filterTag, scopeLinks, options, tagNames, tagUsage, saveTag, attachTags, lockTagOwner, replaceTags, linkFields, editFields, utmFields };

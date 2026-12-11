@@ -2,16 +2,13 @@
 
 # Kutt.to
 
-**Kutt** is a modern URL shortener with support for custom domains. Create and edit links, view statistics, manage users, and more.
+This is a community fork of [Kutt](https://github.com/thedevs-network/kutt), the
+MIT-licensed, self-hosted URL shortener. The fork adds tools for organizing
+branded links, managing custom domains, and understanding click traffic.
 
-[https://kutt.to](https://kutt.to)
-
-> [!WARNING]
-> **[kutt.it](https://kutt.it) is NOT OWNED BY US.** It could be a phishing site. We had the domain but it has been deactivated by the Italian TLD registrar due to the lack of identification documents, and now it's owned by someone else.
-
-
->  Please use [kutt.to](https://kutt.to), all the previous and the future links work with this domain as well.
-
+The upstream project is available at [kutt.to](https://kutt.to). The upstream
+maintainers warn that their former domain, `kutt.it`, is now owned by someone
+else. See the [upstream notice](https://github.com/thedevs-network/kutt#kuttto).
 
 [![docker-build-release](https://github.com/thedevs-network/kutt/actions/workflows/docker-build-release.yaml/badge.svg)](https://github.com/thedevs-network/kutt/actions/workflows/docker-build-release.yaml)
 [![Uptime Status](https://uptime.betterstack.com/status-badges/v2/monitor/1ogaa.svg)](https://status.kutt.to)
@@ -20,17 +17,27 @@
 
 ## Table of contents
 
+- [What's new in this fork](#whats-new-in-this-fork)
 - [Key features](#key-features)
 - [Donations and sponsors](#donations-and-sponsors)
 - [Setup](#setup)
 - [Docker](#docker)
 - [API](#api)
+- [MCP server](#mcp-server)
 - [Configuration](#configuration)
 - [Themes and customizations](#themes-and-customizations)
 - [Browser extensions](#browser-extensions)
 - [Videos](#videos)
 - [Integrations](#integrations)
 - [Contributing](#contributing)
+
+## What's new in this fork
+
+- **Redesigned interface.** A shared sidebar and updated layouts for the Dashboard, Links, link statistics, Settings, sign-in, and Admin.
+- **Link organization and bulk import.** Organize links with folders and reusable tags, choose a default short-link domain, duplicate links, preview CSV imports, and export links to CSV.
+- **Click and conversion analytics.** Filter traffic by date, domain, folder, or tag. Explore referrers and UTM attribution, view approximate city and region activity on an interactive map, and browse paginated click history.
+- **Custom domain management.** Add and edit domains on dedicated pages, configure homepage and missing-link redirects, and use optional Domain Connect where supported. A sample CNAME template is included. [Domain Connect template](./docs/domain-connect/example.com.cname.json)
+- **Sign-in.** Better Auth adds passkeys, authenticator codes (TOTP) for password sign-in, recovery codes, and configurable Google and OpenID Connect sign-in.
 
 ## Key features
 
@@ -65,7 +72,7 @@ retained from upstream for reference and are outside this fork's support scope.
 
 When you first start the app, you're prompted to create an admin account.
 
-1. Clone this repository or [download the latest zip](https://github.com/thedevs-network/kutt/releases)
+1. Clone this fork or download a ZIP of the branch you want to run from its GitHub **Code** menu.
 2. Install dependencies: `npm install`
 3. Initialize database: `npm run migrate`
 4. Build the browser authentication bundle: `npm run build:auth-client`
@@ -94,6 +101,12 @@ Official Kutt Docker image is available on [Docker Hub](https://hub.docker.com/r
 ## API
 
 [View API documentation →](https://docs.kutt.to)
+
+## MCP server
+
+The optional MCP container serves Streamable HTTP. Compatible clients can
+search and create links, manage folders and tags, read aggregate link stats,
+and preview CSV imports. [MCP setup and tool reference](./mcp/README.md)
 
 ## Configuration
 

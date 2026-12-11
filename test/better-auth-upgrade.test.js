@@ -25,7 +25,7 @@ test("the auth upgrade requires TOTP and preserves existing passwords, API keys 
       DB_CLIENT: "pg", DB_HOST: "127.0.0.1", DB_PORT: process.env.KUTT_AUTH_UPGRADE_PG_PORT,
       DB_NAME: "kutt_auth_upgrade_test", DB_USER: os.userInfo().username, DB_PASSWORD: "", DB_SSL: "false"
     }),
-    DISALLOW_REGISTRATION: "true", DISALLOW_ANONYMOUS_LINKS: "true", REDIS_ENABLED: "false",
+    DISALLOW_REGISTRATION: "true", DISALLOW_ANONYMOUS_LINKS: "false", REDIS_ENABLED: "false",
     ENABLE_RATE_LIMIT: "false", OIDC_ENABLED: "false", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: ""
   };
 
@@ -75,6 +75,13 @@ test("the auth upgrade requires TOTP and preserves existing passwords, API keys 
     app.once("exit", code => reject(new Error(`Kutt exited ${code}: ${logs}`)));
     app.stdout.on("data", output => { if (String(output).includes("Ready on")) resolve(); });
   });
+
+  const invalidKey = await fetch(origin + "/api/v2/links", {
+    method: "POST",
+    headers: { "X-API-Key": "invalid", "Content-Type": "application/json" },
+    body: JSON.stringify({ target: "https://example.org/anonymous" })
+  });
+  assert.equal(invalidKey.status, 401);
 
   const api = await fetch(origin + "/api/v2/links", { headers: { "X-API-Key": "fixture-existing-api-key" } });
   assert.equal(api.status, 200, logs);
