@@ -177,6 +177,10 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(statsHeading, /<p class="stats-description">A title, with a comma\nTags: post<\/p>\s*<a class="stats-short-link"/);
   assert.doesNotMatch(statsHeading, /class="stats-expiration"/);
   assert.match(statsHeading, /class="link-tags" aria-label="Link tags">\s*<a href="\/dashboard\/links\?tag&#x3D;post" data-tag-color="gray">post<\/a>/);
+  assert.match(statsPage, /<h3 class="dashboard-breakdown-title" id="dashboard-card-sources">Traffic sources<\/h3>/);
+  assert.match(statsPage, /<h3 class="dashboard-breakdown-title" id="dashboard-card-locations">Locations<\/h3>/);
+  assert.equal([...statsPage.matchAll(/data-dashboard-panel>/g)].length, 9);
+  assert.match(statsPage, /id="dashboard-tab-utm_campaign" aria-controls="dashboard-panel-utm_campaign"/);
   assert.match(statsPage, /Top social referrers/);
   assert.match(statsPage, /Top UTM campaigns/);
   assert.match(statsPage, /San Francisco, CA, US/);

@@ -3,6 +3,7 @@ const clicks = require("../queries/click.queries");
 const catalog = require("../queries/catalog.queries");
 const conversion = require("../queries/conversion.queries");
 const mapLocations = require("../utils/map-locations");
+const reportCards = require("../utils/report-cards");
 const { readClickPage, clickPager } = require("../utils/click-pagination");
 const { sendCsv } = require("../utils/csv-export");
 const utils = require("../utils");
@@ -220,24 +221,7 @@ async function statsOverview(req, res) {
     }))
   ];
   const showHistorical = !scope.dimension && !scope.visitor;
-  const recordedByDimension = new Map(breakdowns.map(report => [report.column, report]));
-  const trackedByDimension = new Map(showHistorical ? trackedReports.map(report => [report.column, report]) : []);
-  const dashboardCards = [
-    ["links", "Link performance", [["link", "Short links"], ["folder", "Folders"], ["tag", "Tags"]]],
-    ["sources", "Traffic sources", [
-      ["referrer_host", "Referrers"], ["social_referrer", "Social"], ["utm_source", "UTM source"],
-      ["utm_medium", "Medium"], ["utm_campaign", "Campaign"], ["utm_content", "Content"], ["utm_term", "Term"]
-    ]],
-    ["locations", "Locations", [["country", "Countries"], ["region", "States and regions"], ["city", "Cities"]]],
-    ["technology", "Technology", [["browser", "Browsers"], ["os", "Operating systems"]]]
-  ].map(([id, title, tabs]) => ({
-    id, title, tabs: tabs.flatMap(([key, label]) => {
-      const tracked = trackedByDimension.get(key);
-      const recorded = recordedByDimension.get(key);
-      const report = tracked || recorded;
-      return report ? [{ key, label, metric: tracked ? "Tracked visits" : "Click stream", report }] : [];
-    })
-  }));
+  const dashboardCards = reportCards(breakdowns, showHistorical ? trackedReports : []);
   const observed = [...historical.activity.keys()].sort();
   const first = range.start ?? (observed.length ? Date.parse(observed[0]) : range.end - dayMs);
   const estimatedDays = Math.max(1, Math.ceil((range.end - first) / dayMs));

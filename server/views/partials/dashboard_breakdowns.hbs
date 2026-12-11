@@ -1,7 +1,11 @@
 <div class="dashboard-breakdowns">
   {{#each dashboardCards}}
     <section class="dashboard-breakdown" data-dashboard-tabs aria-labelledby="dashboard-card-{{id}}">
-      <h2 id="dashboard-card-{{id}}">{{title}}</h2>
+      {{#if ../nestedHeading}}
+        <h3 class="dashboard-breakdown-title" id="dashboard-card-{{id}}">{{title}}</h3>
+      {{else}}
+        <h2 class="dashboard-breakdown-title" id="dashboard-card-{{id}}">{{title}}</h2>
+      {{/if}}
       <div data-dashboard-tablist hidden>
         {{#each tabs}}
           <button type="button" id="dashboard-tab-{{key}}" aria-controls="dashboard-panel-{{key}}">

@@ -1659,7 +1659,7 @@ a.activity-badge:hover, a.activity-title:hover { color: var(--workspace-accent);
   border-radius: var(--workspace-card-radius);
   background: var(--workspace-paper);
 }
-.dashboard-breakdown h2 { padding: 0.9rem 1rem 0.5rem; }
+.dashboard-breakdown-title { padding: 0.9rem 1rem 0.5rem; }
 .dashboard-breakdown [data-dashboard-tablist] {
   display: flex;
   flex-wrap: wrap;

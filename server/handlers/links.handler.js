@@ -6,6 +6,7 @@ const dns = require("node:dns");
 
 const validators = require("./validators.handler");
 const mapLocations = require("../utils/map-locations");
+const reportCards = require("../utils/report-cards");
 const { readClickPage, clickPager } = require("../utils/click-pagination");
 const transporter = require("../mail");
 const query = require("../queries");
@@ -757,7 +758,7 @@ async function stats(req, res) {
       stats,
       ...recentData,
       conversions,
-      breakdowns: breakdowns?.map(group => ({
+      attributionCards: breakdowns && reportCards(breakdowns.map(group => ({
         ...group,
         rows: group.rows.map(row => ({
           ...row,
@@ -765,7 +766,7 @@ async function stats(req, res) {
             view: "clicks", link: uuid, dimension: group.column, value: row.value, visitor: "browser"
           })
         }))
-      })),
+      }))),
       clickStreamUrl: "/stats?" + new URLSearchParams({ view: "clicks", link: uuid }),
       showClickStream: owner,
       geographicPoints: geographicRows && mapLocations(geographicRows, (dimension, value) =>
