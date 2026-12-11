@@ -18,16 +18,25 @@
     const picker = editor.querySelector("[data-tag-picker]");
     const suggestions = editor.querySelector("[data-tag-suggestions]");
     const error = editor.querySelector("[data-tag-error]");
-    const available = new Set([...picker.options].map(option => option.value).filter(Boolean));
+    const placeholder = editor.querySelector("[data-tag-placeholder]");
+    const tagIcon = editor.querySelector("[data-tag-icon]");
+    const available = new Map([...picker.options].map(option => [option.value, option.dataset.color]));
     const initialTags = [...new Set(splitTags(value.value))];
     let tags = initialTags;
 
     function render() {
       value.value = tags.join(", ");
       pills.replaceChildren();
+      if (placeholder) placeholder.hidden = tags.length > 0;
       for (const tag of tags) {
         const pill = document.createElement("span");
         pill.className = "tag-token";
+        if (menu) {
+          pill.dataset.tagColor = available.get(tag) || "gray";
+          pill.textContent = tag;
+          pills.append(pill);
+          continue;
+        }
         pill.setAttribute("role", "listitem");
         const text = document.createElement("span");
         text.textContent = tag;
@@ -61,9 +70,13 @@
           check.className = "tag-choice-check";
           check.setAttribute("aria-hidden", "true");
           check.textContent = selected ? "✓" : "";
-          button.append(check);
+          const icon = tagIcon.content.firstElementChild.cloneNode(true);
+          icon.dataset.tagColor = available.get(name) || "gray";
+          button.append(check, icon);
         }
-        button.append(document.createTextNode(label));
+        const nameLabel = document.createElement("span");
+        nameLabel.textContent = label;
+        button.append(nameLabel);
         button.addEventListener("click", () => {
           if (menu && tags.includes(name)) {
             tags = tags.filter(item => item !== name);
@@ -77,7 +90,7 @@
         });
         buttons.push(button);
       }
-      const names = menu ? new Set([...available, ...tags]) : available;
+      const names = new Set(menu ? [...available.keys(), ...tags] : available.keys());
       for (const name of names) {
         if ((menu || !tags.includes(name)) && name.includes(term)) option(name, name, true);
       }
@@ -178,9 +191,9 @@
     const state = {
       commit: menu ? () => true : commit,
       focus: () => (trigger || entry).focus(),
-      refresh(names) {
+      refresh(options) {
         available.clear();
-        for (const name of names) available.add(name);
+        for (const { name, color } of options) available.set(name, color);
         render();
       },
       reset() {
@@ -206,9 +219,9 @@
     try {
       const response = await fetch("/api/v2/links/tags", { headers: { Accept: "application/json" } });
       if (!response.ok) return;
-      const { tags } = await response.json();
+      const { tags, tagOptions = tags.map(name => ({ name })) } = await response.json();
       if (current !== refreshId) return;
-      document.querySelectorAll("[data-tag-editor]").forEach(editor => initialize(editor).refresh(tags));
+      document.querySelectorAll("[data-tag-editor]").forEach(editor => initialize(editor).refresh(tagOptions));
       const filter = document.getElementById("links-tag-filter");
       if (filter) {
         const selected = filter.value;

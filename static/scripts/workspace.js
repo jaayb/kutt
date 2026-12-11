@@ -92,6 +92,8 @@ function positionWorkspacePopover(popover) {
   const margin = 8;
   if (popover.hasAttribute("data-match-trigger")) {
     popover.style.width = Math.min(anchor.width, innerWidth - 2 * margin) + "px";
+    const available = Math.max(anchor.top, innerHeight - anchor.bottom) - 2 * margin;
+    popover.style.maxHeight = Math.max(0, available) + "px";
   }
   const panel = popover.getBoundingClientRect();
   const horizontal = (popover.classList.contains("links-folder-menu") || popover.dataset.popoverAlign === "start") ? anchor.left : anchor.right - panel.width;

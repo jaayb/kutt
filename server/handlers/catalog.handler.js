@@ -82,7 +82,8 @@ async function save(req, res) {
 
 async function tags(req, res) {
   res.setHeader("Cache-Control", "private, no-store");
-  return res.json({ tags: (await catalog.tagNames(req.user.id)).map(row => row.name) });
+  const tagOptions = await catalog.tagOptions(req.user.id);
+  return res.json({ tags: tagOptions.map(row => row.name), tagOptions });
 }
 
 async function folders(req, res) {

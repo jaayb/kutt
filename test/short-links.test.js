@@ -415,7 +415,9 @@ test("CSV preview and import preserve tagged destinations; click details supplem
     method: "PATCH", body: { tags: "post,launch" }
   });
   assert.equal(unassign.status, 200);
-  assert((await (await request("/api/v2/links/tags")).json()).tags.includes("renamed"));
+  const refreshedTags = await (await request("/api/v2/links/tags")).json();
+  assert(refreshedTags.tags.includes("renamed"));
+  assert(refreshedTags.tagOptions.some(tag => tag.name === "renamed" && tag.color === "green"));
   await request("/api/v2/links/" + link.id, { method: "PATCH", body: { tags: "post,launch,renamed" } });
   await catalogAction({ kind: "tag", action: "delete", oldName: "renamed" });
   assert.equal((await (await request("/api/v2/links?tag=renamed")).json()).total, 0);

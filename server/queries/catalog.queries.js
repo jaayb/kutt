@@ -50,7 +50,7 @@ function foldersFor(userId) {
 async function options(userId) {
   const [folders, tags, presets] = await Promise.all([
     foldersFor(userId),
-    tagNames(userId),
+    tagOptions(userId),
     knex("utm_presets").where({ user_id: userId }).orderBy("name")
   ]);
   return { folders, tags, presets };
@@ -84,6 +84,12 @@ function tagNames(userId) {
   const assigned = knex("link_tags as t").join("links as l", "l.id", "t.link_id")
     .where("l.user_id", userId).select("t.name");
   return knex("saved_link_tags").where({ user_id: userId }).select("name").union([assigned]).orderBy("name");
+}
+
+function tagOptions(userId) {
+  const saved = knex("saved_link_tags").where({ user_id: userId }).select("name", "color").as("saved");
+  return knex.from(tagNames(userId).as("tags")).leftJoin(saved, "tags.name", "saved.name")
+    .select("tags.name", "saved.color").orderBy("tags.name");
 }
 
 async function tagUsage(userId) {
@@ -169,4 +175,4 @@ async function editFields(userId, link) {
   };
 }
 
-module.exports = { normalizeTags, folderFor, folderByName, foldersFor, filterTag, scopeLinks, options, tagNames, tagUsage, saveTag, attachTags, lockTagOwner, replaceTags, linkFields, editFields, tagColors, utmFields };
+module.exports = { normalizeTags, folderFor, folderByName, foldersFor, filterTag, scopeLinks, options, tagNames, tagOptions, tagUsage, saveTag, attachTags, lockTagOwner, replaceTags, linkFields, editFields, tagColors, utmFields };
