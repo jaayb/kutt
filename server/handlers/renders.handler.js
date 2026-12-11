@@ -231,13 +231,12 @@ async function statsOverview(req, res) {
     ["locations", "Locations", [["country", "Countries"], ["region", "States and regions"], ["city", "Cities"]]],
     ["technology", "Technology", [["browser", "Browsers"], ["os", "Operating systems"]]]
   ].map(([id, title, tabs]) => ({
-    id, title, tabs: tabs.map(([key, label]) => ({
-      key, label,
-      reports: [
-        [trackedByDimension.get(key), "Tracked visits"],
-        [recordedByDimension.get(key), "Logged redirects"]
-      ].filter(([report]) => report).map(([report, metric]) => ({ ...report, metric }))
-    })).filter(tab => tab.reports.length)
+    id, title, tabs: tabs.flatMap(([key, label]) => {
+      const tracked = trackedByDimension.get(key);
+      const recorded = recordedByDimension.get(key);
+      const report = tracked || recorded;
+      return report ? [{ key, label, metric: tracked ? "Tracked visits" : "Click stream", report }] : [];
+    })
   }));
   const observed = [...historical.activity.keys()].sort();
   const first = range.start ?? (observed.length ? Date.parse(observed[0]) : range.end - dayMs);

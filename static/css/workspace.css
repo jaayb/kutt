@@ -1672,7 +1672,6 @@ a.activity-badge:hover, a.activity-title:hover { color: var(--workspace-accent);
 }
 .dashboard-breakdown button[role="tab"]:hover { color: var(--workspace-accent); }
 .dashboard-breakdown-panel { min-height: 10rem; padding: 0.65rem 1rem 1rem; }
-.dashboard-breakdown-report + .dashboard-breakdown-report { margin-top: 0.85rem; }
 .dashboard-breakdown-report h4 { margin: 0.2rem 0; color: var(--workspace-muted); font-size: 0.8rem; }
 .dashboard-breakdown-report ul { margin: 0; padding: 0; list-style: none; }
 .dashboard-breakdown-report li {
