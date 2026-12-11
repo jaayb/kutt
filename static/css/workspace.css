@@ -1735,6 +1735,7 @@ a.activity-badge:hover, a.activity-title:hover { color: var(--workspace-accent);
   justify-content: flex-start;
   gap: 0.55rem;
   width: 100%;
+  height: auto;
   min-height: 2.65rem;
   margin: 0.35rem 0 0;
   padding: 0.4rem 0.65rem;
@@ -1744,6 +1745,7 @@ a.activity-badge:hover, a.activity-title:hover { color: var(--workspace-accent);
   color: var(--workspace-muted);
   box-shadow: none;
   transform: none;
+  transition: none;
   text-align: start;
   font: inherit;
 }
@@ -1811,12 +1813,14 @@ a.activity-badge:hover, a.activity-title:hover { color: var(--workspace-accent);
   align-items: center;
   justify-content: flex-start;
   gap: 0.65rem;
+  height: auto;
   min-height: 2.25rem;
   margin: 0;
   padding: 0.35rem 0.65rem;
   border-radius: 0.38rem;
   text-align: start;
   transform: none;
+  transition: none;
   font: inherit;
 }
 .tag-picker-popover .tag-suggestions button svg { color: var(--tag-ink); }
