@@ -12,6 +12,8 @@
 
     const value = editor.querySelector("[data-tag-value]");
     const entry = editor.querySelector("[data-tag-entry]");
+    const menu = editor.querySelector("[data-tag-popover]");
+    const trigger = editor.querySelector("[data-tag-trigger]");
     const pills = editor.querySelector("[data-tag-pills]");
     const picker = editor.querySelector("[data-tag-picker]");
     const suggestions = editor.querySelector("[data-tag-suggestions]");
@@ -37,7 +39,7 @@
           tags = tags.filter(item => item !== tag);
           error.hidden = true;
           render();
-          entry.focus();
+          (trigger || entry).focus();
         });
         pill.append(text, remove);
         pills.append(pill);
@@ -49,23 +51,38 @@
     function renderSuggestions() {
       const term = entry.value.trim().toLowerCase();
       const buttons = [];
-      function option(label, name) {
+      function option(label, name, toggle) {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = label;
+        if (menu && toggle) {
+          const selected = tags.includes(name);
+          button.setAttribute("aria-pressed", selected);
+          const check = document.createElement("span");
+          check.className = "tag-choice-check";
+          check.setAttribute("aria-hidden", "true");
+          check.textContent = selected ? "✓" : "";
+          button.append(check);
+        }
+        button.append(document.createTextNode(label));
         button.addEventListener("click", () => {
-          if (!add(name)) return;
+          if (menu && tags.includes(name)) {
+            tags = tags.filter(item => item !== name);
+            error.hidden = true;
+            render();
+          } else if (!add(name)) return;
           entry.value = "";
           entry.focus();
-          suggestions.hidden = true;
+          if (menu) showSuggestions();
+          else suggestions.hidden = true;
         });
         buttons.push(button);
       }
-      for (const name of available) {
-        if (!tags.includes(name) && name.includes(term)) option(name, name);
+      const names = menu ? new Set([...available, ...tags]) : available;
+      for (const name of names) {
+        if ((menu || !tags.includes(name)) && name.includes(term)) option(name, name, true);
       }
-      if (term && !available.has(term) && !tags.includes(term) && term.length <= 48 && !/[,;]/.test(term)) {
-        option(`Add “${term}”`, term);
+      if (term && !names.has(term) && !tags.includes(term) && term.length <= 48 && !/[,;]/.test(term)) {
+        option(`Add “${term}”`, term, false);
       }
       if (!buttons.length) {
         const empty = document.createElement("p");
@@ -100,11 +117,27 @@
     function showSuggestions() {
       suggestions.hidden = false;
       renderSuggestions();
+      if (menu?.matches(":popover-open")) positionWorkspacePopover(menu);
     }
+
+    menu?.addEventListener("toggle", event => {
+      if (event.newState === "open") {
+        showSuggestions();
+        entry.focus();
+      } else {
+        entry.value = "";
+        error.hidden = true;
+      }
+    });
 
     editor.addEventListener("keydown", event => {
       if (event.isComposing) return;
-      if (event.key === "Escape" && !suggestions.hidden) {
+      if (event.key === "Escape" && menu?.matches(":popover-open")) {
+        event.preventDefault();
+        event.stopPropagation();
+        menu.hidePopover();
+        trigger.focus();
+      } else if (event.key === "Escape" && !menu && !suggestions.hidden) {
         event.preventDefault();
         event.stopPropagation();
         entry.focus();
@@ -122,7 +155,7 @@
       }
     });
     editor.addEventListener("focusout", event => {
-      if (!editor.contains(event.relatedTarget)) suggestions.hidden = true;
+      if (!menu && !editor.contains(event.relatedTarget)) suggestions.hidden = true;
     });
     entry.addEventListener("focus", showSuggestions);
     entry.addEventListener("click", showSuggestions);
@@ -140,11 +173,11 @@
     });
 
     value.type = "hidden";
-    editor.querySelector("[data-tag-label]").htmlFor = entry.id;
+    editor.querySelector("[data-tag-label]").htmlFor = (trigger || entry).id;
     editor.querySelector("[data-tag-controls]").hidden = false;
     const state = {
-      commit,
-      focus: () => entry.focus(),
+      commit: menu ? () => true : commit,
+      focus: () => (trigger || entry).focus(),
       refresh(names) {
         available.clear();
         for (const name of names) available.add(name);
@@ -154,6 +187,7 @@
         tags = initialTags;
         entry.value = "";
         suggestions.hidden = true;
+        if (menu?.matches(":popover-open")) menu.hidePopover();
         error.hidden = true;
         render();
       }

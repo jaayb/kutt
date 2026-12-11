@@ -547,15 +547,24 @@ async function getSupportEmail(req, res) {
 }
 
 async function linkEdit(req, res) {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(req.params.id)) {
+    return res.sendStatus(404);
+  }
   const link = await query.link.find({
     uuid: req.params.id,
     ...(!req.user.admin && { user_id: req.user.id })
   });
-  const [organized] = link ? await catalog.attachTags([link]) : [];
-  res.render("partials/links/edit", {
-    ...(organized && utils.sanitize.link_html(organized)),
-    ...(link?.user_id === req.user.id && await catalog.editFields(req.user.id, organized)),
-    domain: link?.domain || env.DEFAULT_DOMAIN,
+  if (!link) return res.sendStatus(404);
+  const [organized] = await catalog.attachTags([link]);
+  const fromAdmin = req.user.admin && req.query.from === "admin";
+  res.set("Cache-Control", "private, no-store");
+  res.render("link_edit_page", {
+    title: "Edit link",
+    editorPage: true,
+    backUrl: fromAdmin ? "/admin" : "/dashboard/links",
+    ...utils.sanitize.link_html(organized),
+    shortBase: utils.getShortURL("", link.domain).url,
+    ...(link.user_id === req.user.id && await catalog.editFields(req.user.id, organized)),
   });
 }
 

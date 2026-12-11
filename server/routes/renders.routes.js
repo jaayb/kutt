@@ -242,8 +242,8 @@ router.get(
 
 router.get(
   "/link/edit/:id",
-  locals.noLayout,
-  asyncHandler(auth.session),
+  asyncHandler(auth.sessionPage),
+  asyncHandler(locals.user),
   asyncHandler(renders.linkEdit)
 );
 

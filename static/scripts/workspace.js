@@ -45,6 +45,7 @@ function updateNavigation() {
     selected = current.searchParams.get("view") === "clicks" ? "/stats?view=clicks"
       : current.searchParams.has("id") ? linksPath : "/";
   }
+  if (selected.startsWith("/link/edit/")) selected = current.searchParams.get("from") === "admin" ? "/admin" : linksPath;
   if (selected === "/manage/links") selected += "/tags";
   if (selected.startsWith("/admin/domains/") && selected !== "/admin/domains/new") selected = "/admin/domains";
   if (selected === linksPath && current.hash === "#csv-import") selected += current.hash;
@@ -88,8 +89,11 @@ function positionWorkspacePopover(popover) {
   const trigger = workspace.querySelector(`[popovertarget="${CSS.escape(popover.id)}"]`);
   if (!trigger) return;
   const anchor = trigger.getBoundingClientRect();
-  const panel = popover.getBoundingClientRect();
   const margin = 8;
+  if (popover.hasAttribute("data-match-trigger")) {
+    popover.style.width = Math.min(anchor.width, innerWidth - 2 * margin) + "px";
+  }
+  const panel = popover.getBoundingClientRect();
   const horizontal = (popover.classList.contains("links-folder-menu") || popover.dataset.popoverAlign === "start") ? anchor.left : anchor.right - panel.width;
   popover.style.left = Math.max(margin, Math.min(horizontal, innerWidth - panel.width - margin)) + "px";
   const above = anchor.top - panel.height - margin;

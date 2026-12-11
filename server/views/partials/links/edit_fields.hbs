@@ -1,4 +1,4 @@
-<h3>Edit link</h3>
+{{#unless editorPage}}<h3>Edit link</h3>{{/unless}}
 <div class="link-edit-fields link-edit-fields-main">
   <label class="{{#if errors.target}}error{{/if}}">
     Destination URL
@@ -50,7 +50,7 @@
       placeholder="Optional"
       autocomplete="new-password"
       value="{{#if password}}••••••••{{/if}}"
-      hx-preserve="true"
+      {{#unless editorPage}}hx-preserve="true"{{/unless}}
     />
     {{#if errors.password}}<p class="error" role="alert">{{errors.password}}</p>{{/if}}
   </label>
@@ -68,9 +68,10 @@
   </label>
 </div>
 {{#if catalogEnabled}}
-  <div class="link-edit-fields">{{> links/organization_fields fieldId=id savedTags=tags}}</div>
+  <div class="link-edit-fields">{{> links/organization_fields fieldId=id savedTags=tags tagPopover=editorPage}}</div>
 {{/if}}
 <div class="link-edit-actions">
+  {{#unless editorPage}}
   <button
     type="button"
     onclick="
@@ -82,6 +83,7 @@
   >
     Close
   </button>
+  {{/unless}}
   <button type="submit" class="primary">
     <span class="reload">
       {{> icons/reload}}

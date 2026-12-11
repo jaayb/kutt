@@ -74,11 +74,27 @@ async function createLink(req, res, next) {
 async function editLink(req, res, next) {
   res.locals.id = req.params.id;
   res.locals.class = "no-animation";
-  if (req.isHTML && (req.body.folder !== undefined || req.body.tags !== undefined)) {
-    const link = await query.link.find({ uuid: req.params.id, user_id: req.user.id });
+  const editorPage = req.isHTML && req.body.editor_page === "1";
+  if (editorPage) {
+    req.viewTemplate = "partials/links/edit_page_form";
+    res.locals.editorPage = true;
+    res.set("Cache-Control", "private, no-store");
+  }
+  if (req.isHTML && (editorPage || req.body.folder !== undefined || req.body.tags !== undefined)) {
+    const link = await query.link.find({
+      uuid: req.params.id,
+      ...(!(editorPage && req.user.admin) && { user_id: req.user.id })
+    });
     if (link) {
       const [organized] = await catalog.attachTags([link]);
-      Object.assign(res.locals, await catalog.editFields(req.user.id, organized));
+      if (editorPage) {
+        Object.assign(res.locals, utils.sanitize.link_html(organized), {
+          shortBase: utils.getShortURL("", link.domain).url
+        });
+      }
+      if (link.user_id === req.user.id) {
+        Object.assign(res.locals, await catalog.editFields(req.user.id, organized));
+      }
     }
   }
   next();

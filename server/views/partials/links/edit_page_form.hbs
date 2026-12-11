@@ -1,0 +1,9 @@
+<form id="link-edit-page-form" class="link-edit-form link-edit-page-form"
+  hx-patch="/api/links/{{id}}" hx-swap="outerHTML" hx-sync="this:drop"
+  data-short-base="{{shortBase}}">
+  <input name="editor_page" type="hidden" value="1">
+  <div class="link-edit-page-fields">
+    {{> links/edit_fields}}
+  </div>
+  {{> links/preview previewId="edit" savedUrl=link.url}}
+</form>

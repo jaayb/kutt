@@ -162,34 +162,13 @@
       </div>
       {{#if user}}
         <div class="advanced-input-wrapper">
-          {{> links/organization_fields folders=catalog.folders presets=catalog.presets savedTags=catalog.tags fieldId="create" creator=true }}
+          {{> links/organization_fields folders=catalog.folders presets=catalog.presets savedTags=catalog.tags fieldId="create" creator=true tagPopover=true }}
         </div>
       {{/if}}
     </section>
     </div>
     {{#if user}}
-      <div class="shortener-previews" data-shortener-previews
-        data-created-url="{{url}}" data-created-target="{{createdTarget}}"
-        data-created-description="{{createdDescription}}">
-        <section class="shortener-preview shortener-preview-link" aria-labelledby="shortener-link-preview-title">
-          <h3 id="shortener-link-preview-title">Link preview</h3>
-          <p data-preview-empty>Enter a destination URL to preview it.</p>
-          <div class="shortener-preview-card" hidden>
-            <img data-preview-image hidden alt="" decoding="async">
-            <strong data-preview-host></strong>
-            <strong data-preview-title hidden></strong>
-            <p data-preview-site-description hidden></p>
-            <p data-preview-description hidden></p>
-            <a data-preview-target target="_blank" rel="noopener noreferrer"></a>
-            <p class="shortener-preview-url" data-preview-short-url hidden></p>
-          </div>
-        </section>
-        <section class="shortener-preview shortener-preview-qr" aria-labelledby="shortener-qr-title">
-          <h3 id="shortener-qr-title">QR code</h3>
-          <div data-preview-qr role="img" aria-label="Short link QR code" hidden></div>
-          <p data-preview-qr-note>The QR code appears after you create a link.</p>
-        </section>
-      </div>
+      {{> links/preview previewId="create"}}
       <footer class="link-creator-actions workspace-modal-actions">
         <div class="link-creator-options">
           {{#if catalog.presets.length}}<button type="button" class="report-action" data-creator-option="creator-utm">UTM</button>{{/if}}

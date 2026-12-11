@@ -26,12 +26,25 @@
   <input name="tags" id="organization-tags-{{fieldId}}" data-tag-value type="text" value="{{tagInput}}" maxlength="1200"
     placeholder="Comma-separated tags">
   <div data-tag-controls hidden>
-    <div class="tag-token-box">
+    <div class="tag-token-box{{#if tagPopover}} tag-picker-control{{/if}}">
       <div class="tag-token-list" data-tag-pills role="list" aria-label="Selected tags"></div>
-      <input id="tag-entry-{{fieldId}}" class="tag-entry" data-tag-entry type="text" maxlength="1200"
-        placeholder="Search or add tags" aria-controls="tag-options-{{fieldId}}" aria-describedby="tag-help-{{fieldId}}">
+      {{#if tagPopover}}
+        <button id="tag-trigger-{{fieldId}}" class="tag-picker-trigger" type="button" popovertarget="tag-popover-{{fieldId}}" data-tag-trigger>
+          {{> icons/tag}} Select tags <span aria-hidden="true">⌄</span>
+        </button>
+    </div>
+    <div id="tag-popover-{{fieldId}}" class="links-popover tag-picker-popover"
+      popover="auto" data-tag-popover data-workspace-popover data-popover-align="start" data-match-trigger>
+      <div class="tag-picker-search">{{> icons/search}}
+      {{/if}}
+        <input id="tag-entry-{{fieldId}}" class="tag-entry" data-tag-entry type="text" maxlength="1200"
+          placeholder="Search or add tags" aria-label="Search or add tags" aria-controls="tag-options-{{fieldId}}" aria-describedby="tag-help-{{fieldId}}">
     </div>
     <div id="tag-options-{{fieldId}}" class="tag-suggestions" data-tag-suggestions hidden></div>
+    {{#if tagPopover}}
+      <p class="tag-editor-error" data-tag-error role="alert" hidden></p>
+    </div>
+    {{/if}}
     <p id="tag-help-{{fieldId}}" class="tag-editor-help">Type to search. Press Enter to add a tag.</p>
     <div class="tag-editor-tools">
       <select data-tag-picker hidden>
@@ -40,6 +53,6 @@
       </select>
       <a href="/manage/links/tags">Manage tags</a>
     </div>
-    <p class="tag-editor-error" data-tag-error role="alert" hidden></p>
+    {{#unless tagPopover}}<p class="tag-editor-error" data-tag-error role="alert" hidden></p>{{/unless}}
   </div>
 </div>

@@ -1,4 +1,5 @@
 (() => {
+  const formSelector = "#shortener-form, #link-edit-page-form";
   const previews = new WeakMap();
   const suggestions = new WeakSet();
   function webUrl(input) {
@@ -51,7 +52,8 @@
         setText(panel, "[data-preview-site-description]", details.description || "");
         if (details.image) {
           picture.src = details.image;
-          picture.hidden = false;
+          await picture.decode();
+          if (previews.get(panel) === state) picture.hidden = false;
         }
       } catch {
         // The destination link remains available if preview metadata cannot be loaded.
@@ -82,7 +84,7 @@
   function update(form, changed) {
     const panel = form.querySelector("[data-shortener-previews]");
     if (!panel) return;
-    const { target, domain, customurl, description } = form.elements;
+    const { target, domain, customurl, address, description } = form.elements;
     if (changed && changed !== "description") {
       delete panel.dataset.createdUrl;
       delete panel.dataset.createdTarget;
@@ -94,8 +96,8 @@
     panel.querySelector(".shortener-preview-card").hidden = !destination;
     panel.querySelector("[data-preview-empty]").hidden = !!destination;
 
-    const slug = customurl.value.trim();
-    const base = domain.selectedOptions[0]?.dataset.shortBase;
+    const slug = (customurl || address).value.trim();
+    const base = domain?.selectedOptions[0]?.dataset.shortBase || form.dataset.shortBase;
     const draft = base && /^[\w-]{1,64}$/.test(slug) ? base + slug : "";
     const shortUrl = created || draft;
     setText(panel, "[data-preview-host]", destination?.hostname || "");
@@ -103,7 +105,7 @@
     const targetLink = panel.querySelector("[data-preview-target]");
     if (destination) targetLink.href = destination.href;
     else targetLink.removeAttribute("href");
-    if (form.closest("dialog")?.open) updateDestination(panel, destination);
+    if (address || form.closest("dialog")?.open) updateDestination(panel, destination);
     setText(panel, "[data-preview-description]", panel.dataset.createdDescription || description.value.trim());
     setText(panel, "[data-preview-short-url]", shortUrl);
 
@@ -120,21 +122,20 @@
     }
 
     qr.hidden = !shortUrl;
-    const qrNote = created ? "" : shortUrl ? "Draft. Save the link before sharing." :
-      "The QR code appears after you create a link.";
+    const qrNote = created || (shortUrl && shortUrl === panel.dataset.savedUrl) ? "" :
+      shortUrl ? "Draft. Save the link before sharing." : "Enter a short-link slug to preview its QR code.";
     setText(panel, "[data-preview-qr-note]", qrNote);
   }
 
   function fieldChanged(event) {
     const field = event.target;
-    if (field.form?.id === "shortener-form" && ["target", "domain", "customurl", "description"].includes(field.name)) {
+    if (field.form?.matches(formSelector) && ["target", "domain", "customurl", "address", "description"].includes(field.name)) {
       update(field.form, field.name);
     }
   }
 
   function refresh() {
-    const form = document.getElementById("shortener-form");
-    if (form) update(form);
+    document.querySelectorAll(formSelector).forEach(form => update(form));
   }
 
   const dialog = document.getElementById("link-creator");

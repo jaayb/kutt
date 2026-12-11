@@ -318,8 +318,8 @@ async function edit(req, res) {
 
   if (req.isHTML) {
     if (tags !== undefined) res.setHeader("HX-Trigger", "refreshTagCatalog");
-    res.render("partials/links/edit", {
-      swap_oob: true,
+    res.render(req.viewTemplate, {
+      swap_oob: !res.locals.editorPage,
       success: "Link has been updated.",
       ...utils.sanitize.link_html(organized),
       ...(canOrganize && await catalog.editFields(req.user.id, organized)),
