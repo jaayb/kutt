@@ -1,28 +1,29 @@
-<td class="actions">
+<td class="link-list-actions">
+  <button type="button" class="link-actions-trigger" popovertarget="link-actions-{{id}}" aria-label="Actions for {{link.link}}" title="Link actions">⋯</button>
+  <div class="links-popover link-actions-menu" id="link-actions-{{id}}" popover="auto" data-links-popover>
   {{#if password}}
-    <button class="action password" disabled="true" data-tooltip="Password protected">
-      {{> icons/key}}
+    <button class="action password" disabled="true" >
+      {{> icons/key}} Password protected
     </button>
   {{/if}}
   {{#if banned}}
-    <button class="action banned" disabled="true" data-tooltip="Banned">
-      {{> icons/stop}}
+    <button class="action banned" disabled="true" >
+      {{> icons/stop}} Banned
     </button>
   {{/if}}
   <a
     class="button action stats"
     href="/stats?id={{id}}"
     title="Stats"
-    class="action stats"
   >
-    {{> icons/chart}}
+    {{> icons/chart}} Statistics
   </a>
   <button
     class="action qrcode"
     hx-on:click="handleQRCode(this, 'link-dialog')"
     data-url="{{link.url}}"
   >
-    {{> icons/qrcode}}
+    {{> icons/qrcode}} QR code
   </button>
   <button 
     class="action edit"
@@ -47,7 +48,7 @@
       }
     "
   >
-    {{> icons/pencil}}
+    {{> icons/pencil}} Edit
   </button>
   {{#unless banned}}
     <button
@@ -61,7 +62,7 @@
       data-description="{{json description}}"
       data-protected="{{#if password}}true{{else}}false{{/if}}"
     >
-      {{> icons/copy}}
+      {{> icons/copy}} Duplicate
     </button>
   {{/unless}}
   <button 
@@ -72,6 +73,7 @@
     hx-indicator="#link-dialog" 
     hx-vals='{"id":"{{id}}"}'
   >
-    {{> icons/trash}}
+    {{> icons/trash}} Delete
   </button>
+  </div>
 </td>

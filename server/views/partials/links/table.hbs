@@ -1,5 +1,5 @@
 <section id="main-table-wrapper">
-  <h2>Short links</h2>
+  {{> links/toolbar}}
   <table aria-label="Short links" tabindex="0"
     hx-get="/api/links"
     hx-target="tbody"
@@ -9,7 +9,7 @@
     hx-include=".links-controls"
     hx-params="not total"
     hx-sync="this:replace"
-    hx-select-oob="#total" 
+    hx-select-oob="#total,#skip"
     hx-trigger="
       load once, 
       reloadMainTable from:body, 
@@ -19,9 +19,8 @@
       change from:#links-tag-filter"
     hx-on:htmx:after-on-load="updateLinksNav()"
   >
-    {{> links/thead}}
     {{> links/tbody}}
-    {{> links/tfoot}}
   </table>
+  {{> links/pager}}
   {{> links/dialog/frame}}
 </section>

@@ -56,3 +56,7 @@ if (location.hash === "#conversion-setup") {
   }
 }
 renderCatalogPage();
+
+if (new URLSearchParams(location.search).get("create") === "1") {
+  document.getElementById("catalog-create").showModal();
+}

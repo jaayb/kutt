@@ -2,7 +2,7 @@
 {{#if user}}
   <div class="management-page links-page">
     <div class="report-heading">
-      <div><h1>Links</h1></div>
+      <div class="links-list-heading"><h1>Links</h1>{{> links/folder_switcher}}</div>
       <div class="link-page-actions">
         <a class="report-action" href="#csv-import">Import CSV</a>
         <a class="report-action" id="export-links" href="/api/v2/links/export">Export links</a>
@@ -19,6 +19,7 @@
     {{> links/import}}
     {{> links/table}}
     <script src="/scripts/shortener-preview.js" defer></script>
+    <script src="/scripts/links-list.js" defer></script>
     <script src="/scripts/duplicate-link.js" defer></script>
     <script src="/scripts/utm-presets.js" defer></script>
     <script src="/scripts/tag-editor.js" defer></script>

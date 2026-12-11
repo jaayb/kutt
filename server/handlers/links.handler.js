@@ -37,11 +37,16 @@ async function get(req, res) {
   ]);
 
   if (req.isHTML) {
+    const newSkip = !data.length && skip > 0 && limit > 0 ? Math.max(0, Math.floor((total - 1) / limit) * limit) : skip;
+    const page = newSkip !== skip && total
+      ? await query.link.get(match, { limit, search, skip: newSkip, ...filters }).then(catalog.attachTags)
+      : data;
     res.render("partials/links/table", {
       total,
       limit,
-      skip,
-      links: data.map(utils.sanitize.link_html),
+      skip: newSkip,
+      hasFilters: Boolean(search || filters.folderId || filters.tag),
+      links: page.map(utils.sanitize.link_html),
     })
     return;
   }

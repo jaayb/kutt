@@ -1,0 +1,18 @@
+<button type="button" class="report-action links-folder-switcher" popovertarget="links-folder-menu">
+  {{> icons/folder}} <span data-current-folder>All folders</span> <span aria-hidden="true">⌄</span>
+</button>
+<div class="links-popover links-folder-menu" id="links-folder-menu" popover="auto" data-links-popover>
+  <label class="catalog-search">
+    <span class="catalog-visually-hidden">Search folders</span>{{> icons/search}}
+    <input type="search" placeholder="Search folders" data-folder-search autofocus>
+  </label>
+  <div class="links-folder-options" data-folder-options>
+    <button type="button" data-folder-choice="">All folders</button>
+    {{#each catalog.folders}}<button type="button" data-folder-choice="{{id}}">{{name}}</button>{{/each}}
+    <p data-no-folders hidden>No matching folders.</p>
+  </div>
+  <div class="links-folder-footer">
+    <a href="/manage/links/folders">Manage folders</a>
+    <a href="/manage/links/folders?create=1">Create folder</a>
+  </div>
+</div>

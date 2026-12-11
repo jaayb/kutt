@@ -3,6 +3,7 @@ const { BlockList, isIP } = require("node:net");
 const http = require("node:http");
 const https = require("node:https");
 const { Parser } = require("htmlparser2");
+const env = require("../env");
 
 const blocked = new BlockList();
 for (const [network, bits] of [
@@ -19,6 +20,7 @@ async function readPublic(url, signal, acceptedTypes, maxBytes, redirects = 3) {
   if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.port) return;
   // Resolve public IPv4 addresses once, then pin the connection to the checked address.
   const resolver = new Resolver({ timeout: 1000, tries: 1 });
+  if (env.LINK_PREVIEW_DNS_SERVER) resolver.setServers([env.LINK_PREVIEW_DNS_SERVER]);
   const addresses = isIP(url.hostname) === 4 ? [url.hostname] : await resolver.resolve4(url.hostname);
   if (!addresses.length || addresses.some(address => blocked.check(address))) return;
 

@@ -1,0 +1,17 @@
+<div class="links-controls links-list-toolbar">
+  <select id="links-folder-filter" name="folder" aria-label="Filter links by folder" hx-on:change="resetTableNav()" hidden>
+    <option value="">All folders</option>
+    {{#each catalog.folders}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+  </select>
+  <select id="links-tag-filter" name="tag" class="table-input" aria-label="Filter links by tag" hx-on:change="resetTableNav()">
+    <option value="">All tags</option>
+    {{#each catalog.tags}}<option value="{{name}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+  </select>
+  <label class="catalog-search">
+    <span class="catalog-visually-hidden">Search links</span>{{> icons/search}}
+    <input class="table-input search" id="search" name="search" type="search" placeholder="Search links" hx-on:input="resetTableNav()">
+  </label>
+  <input id="total" name="total" type="hidden" value="{{total}}">
+  <input id="limit" name="limit" type="hidden" value="10">
+  <input id="skip" name="skip" type="hidden" value="{{skip}}">
+</div>
