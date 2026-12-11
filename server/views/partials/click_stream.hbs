@@ -3,7 +3,7 @@
     {{#if recentClicks.length}}
       <ul class="activity-list" aria-label="{{#if linkRecent}}Recent clicks{{else}}Recorded redirects{{/if}}">
         {{#each recentClicks}}
-          <li class="activity-row">
+          <li class="activity-row{{#if ../showLink}} activity-row-display{{/if}}">
             <div class="activity-identity">
               {{#if ../showLink}}
                 <a class="activity-title" href="/stats?id={{linkUuid}}">{{shortLink}}</a>
@@ -28,22 +28,24 @@
                 {{#if utm_term}}<span class="activity-badge" data-display-field="utm" hidden>Term: {{utm_term}}</span>{{/if}}
               {{/if}}
             </div>
-            <div>
-              <button type="button" class="link-actions-trigger" popovertarget="click-details-{{@index}}" aria-label="Click details for {{display_time}} UTC">⋯</button>
-              <div class="links-popover click-details-popover" id="click-details-{{@index}}" popover="auto" data-workspace-popover>
-                <dl>
-                  <div><dt>Browser</dt><dd>{{browser}}</dd></div>
-                  <div><dt>OS</dt><dd>{{os}}</dd></div>
-                  <div><dt>Method</dt><dd>{{method}}</dd></div>
-                  <div><dt>IP address</dt><dd>{{#if ip_address}}{{ip_address}}{{else}}—{{/if}}</dd></div>
-                  {{#if utm_source}}<div><dt>Source</dt><dd>{{utm_source}}</dd></div>{{/if}}
-                  {{#if utm_medium}}<div><dt>Medium</dt><dd>{{utm_medium}}</dd></div>{{/if}}
-                  {{#if utm_campaign}}<div><dt>Campaign</dt><dd>{{utm_campaign}}</dd></div>{{/if}}
-                  {{#if utm_content}}<div><dt>Content</dt><dd>{{utm_content}}</dd></div>{{/if}}
-                  {{#if utm_term}}<div><dt>Term</dt><dd>{{utm_term}}</dd></div>{{/if}}
-                </dl>
+            {{#if ../linkRecent}}
+              <div>
+                <button type="button" class="link-actions-trigger" popovertarget="click-details-{{@index}}" aria-label="Click details for {{display_time}} UTC">⋯</button>
+                <div class="links-popover click-details-popover" id="click-details-{{@index}}" popover="auto" data-workspace-popover>
+                  <dl>
+                    <div><dt>Browser</dt><dd>{{browser}}</dd></div>
+                    <div><dt>OS</dt><dd>{{os}}</dd></div>
+                    <div><dt>Method</dt><dd>{{method}}</dd></div>
+                    <div><dt>IP address</dt><dd>{{#if ip_address}}{{ip_address}}{{else}}—{{/if}}</dd></div>
+                    {{#if utm_source}}<div><dt>Source</dt><dd>{{utm_source}}</dd></div>{{/if}}
+                    {{#if utm_medium}}<div><dt>Medium</dt><dd>{{utm_medium}}</dd></div>{{/if}}
+                    {{#if utm_campaign}}<div><dt>Campaign</dt><dd>{{utm_campaign}}</dd></div>{{/if}}
+                    {{#if utm_content}}<div><dt>Content</dt><dd>{{utm_content}}</dd></div>{{/if}}
+                    {{#if utm_term}}<div><dt>Term</dt><dd>{{utm_term}}</dd></div>{{/if}}
+                  </dl>
+                </div>
               </div>
-            </div>
+            {{/if}}
           </li>
         {{/each}}
       </ul>

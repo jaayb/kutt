@@ -203,7 +203,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal(stream.headers.get("cache-control"), "private, no-store");
   const streamHtml = await stream.text();
   assert.match(streamHtml, /go\.example\.com\/CaseSlug/);
-  assert.match(streamHtml, /<dt>Campaign<\/dt><dd>example_articles<\/dd>/);
+  assert.doesNotMatch(streamHtml, /id="click-details-/);
+  assert.match(streamHtml, /data-display-field="utm" hidden>Campaign: example_articles<\/span>/);
   assert.doesNotMatch(streamHtml, /<span class="activity-badge" data-display-field="visitor">Suspected bot<\/span>/);
   const allClicks = await request("/stats?view=clicks", { headers: { Accept: "text/html" } });
   assert.match(await allClicks.text(), /<span class="activity-badge" data-display-field="visitor">Link preview or prefetch<\/span>/);
@@ -290,11 +291,11 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.match(groupedDashboard, /2026-01-01 to 2026-01-02 UTC, 0 visits/);
   assert.match(groupedDashboard, /2026-03-20 UTC, 0 visits/);
   const olderClickStream = await request("/stats?view=clicks&" + customDates, { headers: { Accept: "text/html" } });
-  assert.match(await olderClickStream.text(), /<dt>Source<\/dt><dd>older_source<\/dd>/);
+  assert.match(await olderClickStream.text(), /data-display-field="utm" hidden>Source: older_source<\/span>/);
   const allDates = await request("/stats?view=clicks&period=all", { headers: { Accept: "text/html" } });
-  assert.match(await allDates.text(), /<dt>Source<\/dt><dd>older_source<\/dd>/);
+  assert.match(await allDates.text(), /data-display-field="utm" hidden>Source: older_source<\/span>/);
   const defaultDates = await request("/stats?view=clicks", { headers: { Accept: "text/html" } });
-  assert.doesNotMatch(await defaultDates.text(), /<dt>Source<\/dt><dd>older_source<\/dd>/);
+  assert.doesNotMatch(await defaultDates.text(), /data-display-field="utm" hidden>Source: older_source<\/span>/);
   assert.equal((await request("/stats?period=custom&from=2026-02-30&to=2026-03-02")).status, 400);
   const settings = await request("/api/v2/users/default-link-domain", {
     body: { default_link_domain: "go.example.com" }
@@ -433,8 +434,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const pageOne = await (await request(filteredClicks, htmlHeaders)).text();
   assert.equal((pageOne.match(/class="links-list-pager click-stream-list-pager"/g) || []).length, 1);
   assert.equal((pageOne.match(/<time datetime=/g) || []).length, 10);
-  assert.match(pageOne, /<dt>Content<\/dt><dd>click-21<\/dd>/);
-  assert.doesNotMatch(pageOne, /<dt>Content<\/dt><dd>click-11<\/dd>/);
+  assert.match(pageOne, /data-display-field="utm" hidden>Content: click-21<\/span>/);
+  assert.doesNotMatch(pageOne, /data-display-field="utm" hidden>Content: click-11<\/span>/);
   const nextHref = pageOne.match(/<a href="([^"]+)" rel="next"/)[1]
     .replaceAll("&amp;", "&").replaceAll("&#x3D;", "=");
   const next = new URL(nextHref, "https://example.test");
@@ -442,8 +443,8 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   assert.equal(next.searchParams.get("page"), "2");
   assert.equal(next.searchParams.get("value"), "pager-only");
   const pageTwo = await (await request(nextHref, htmlHeaders)).text();
-  assert.match(pageTwo, /<dt>Content<\/dt><dd>click-11<\/dd>/);
-  assert.doesNotMatch(pageTwo, /<dt>Content<\/dt><dd>click-21<\/dd>/);
+  assert.match(pageTwo, /data-display-field="utm" hidden>Content: click-11<\/span>/);
+  assert.doesNotMatch(pageTwo, /data-display-field="utm" hidden>Content: click-21<\/span>/);
   assert.match(pageTwo, /rel="prev"/);
   const biggerPage = await (await request(filteredClicks + "&limit=20", htmlHeaders)).text();
   assert.equal((biggerPage.match(/<time datetime=/g) || []).length, 20);
@@ -459,6 +460,7 @@ test("CSV preview and import preserve tagged destinations; click details supplem
   const recentSection = pagedLinkHtml.match(/<section id="recent-link-clicks"[\s\S]*?<\/section>/)[0];
   assert.equal((recentSection.match(/<time datetime=/g) || []).length, 10);
   assert.equal((recentSection.match(/class="links-list-pager click-stream-list-pager"/g) || []).length, 1);
+  assert.match(recentSection, /id="click-details-/);
   assert.match(recentSection, /hx-get="[^"]+section[^"]+recent-clicks/);
   const pagedRecent = await request(linkStatsPath + "?section=recent-clicks&click_page=2&click_limit=20", htmlHeaders);
   assert.equal(pagedRecent.status, 200);
