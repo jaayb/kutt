@@ -1,4 +1,4 @@
-<form class="catalog-form" hx-post="/api/links/catalog" hx-target="#catalog-error" hx-sync="this:drop">
+<form class="catalog-form" hx-post="/api/links/catalog" hx-target="find [data-catalog-error]" hx-sync="this:drop">
   <input type="hidden" name="kind" value="{{kind}}">
   {{#if editing}}
     {{#ifEquals kind "tag"}}
@@ -7,18 +7,21 @@
       <input type="hidden" name="id" value="{{id}}">
     {{/ifEquals}}
   {{/if}}
+  <div class="catalog-dialog-fields">
   {{#ifEquals kind "preset"}}
     {{> links/preset_fields}}
   {{else}}
     <label>Name
-      <input type="text" name="name" value="{{name}}" maxlength="{{#ifEquals kind "tag"}}48{{else}}80{{/ifEquals}}" required>
+      <input type="text" name="name" value="{{name}}" autofocus maxlength="{{#ifEquals kind "tag"}}48{{else}}80{{/ifEquals}}" required>
     </label>
   {{/ifEquals}}
-  {{#if editing}}
-    <button type="submit" class="primary" name="action" value="save">Save changes</button>
-    <button type="submit" name="action" value="delete" formnovalidate hx-confirm="{{removePrompt}}">Remove {{label}}</button>
-  {{else}}
-    <input type="hidden" name="action" value="save">
-    <button type="submit" class="primary">Create {{label}}</button>
-  {{/if}}
+    <div data-catalog-error aria-live="polite"></div>
+  </div>
+  <div class="catalog-dialog-actions">
+    <button type="button" class="report-action" data-catalog-close>Cancel</button>
+    <button type="submit" class="primary" name="action" value="save">{{#if editing}}Save changes{{else}}Create {{label}}{{/if}}</button>
+    {{#if editing}}
+      <button type="submit" class="catalog-remove" name="action" value="delete" formnovalidate hx-confirm="{{removePrompt}}">Remove {{label}}</button>
+    {{/if}}
+  </div>
 </form>

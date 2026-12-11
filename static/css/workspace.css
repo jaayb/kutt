@@ -1161,26 +1161,51 @@
 }
 .tag-suggestions p { margin: 0.45rem; color: var(--workspace-muted); font-size: 0.875rem; }
 
-.catalog-toolbar {
-  display: grid;
-  grid-template-columns: minmax(10rem, 17rem) 1fr;
-  align-items: start;
-  gap: 0.4rem 0.85rem;
-  margin-bottom: 0.85rem;
+.catalog-page {
+  display: block;
+  align-self: stretch;
+  max-width: none;
+  margin: 0;
+  padding-top: clamp(1.25rem, 3vw, 2rem);
 }
-.catalog-toolbar label { grid-column: 1; font-size: 0.875rem; }
-.catalog-toolbar input[type="search"] { grid-column: 1; box-sizing: border-box; width: 100%; }
-.catalog-toolbar input, .catalog-page .catalog-form input {
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--workspace-border);
-  border-radius: 0.45rem;
+.catalog-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--workspace-border);
+}
+.catalog-page .catalog-heading h1 { font-size: clamp(1.35rem, 2vw, 1.7rem); }
+.catalog-toolbar { margin-block: 1.1rem 0.85rem; }
+.catalog-search { display: block; position: relative; width: min(100%, 17rem); }
+.catalog-search svg {
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  left: 0.7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--workspace-muted);
+  pointer-events: none;
+}
+.catalog-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.catalog-search input,
+.catalog-page .catalog-form input:not([type="hidden"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--workspace-input);
+  border-radius: var(--workspace-radius);
   background: var(--workspace-paper);
   color: var(--workspace-ink);
   box-shadow: none;
 }
-.catalog-create { grid-column: 2; grid-row: 2; justify-self: end; }
-.catalog-create .catalog-form { margin-top: 0.65rem; }
-.catalog-table-wrap { overflow-x: auto; border: 1px solid var(--workspace-border); border-radius: 0.6rem; }
+.catalog-search input { padding-inline-start: 2.1rem; }
+.catalog-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--workspace-border); border-radius: var(--workspace-card-radius); }
 .catalog-table {
   display: table;
   width: 100%;
@@ -1195,20 +1220,94 @@
 .catalog-table tr { display: table-row; }
 .catalog-table :is(th, td) {
   display: table-cell;
-  padding: 0.75rem 0.95rem;
+  padding: 0.7rem 0.95rem;
   border-bottom: 1px solid var(--workspace-border);
-  vertical-align: top;
+  vertical-align: middle;
   font-size: 0.875rem;
   white-space: normal;
 }
+.catalog-table tbody tr:last-child,
 .catalog-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
-.catalog-table tbody th { width: 42%; overflow-wrap: anywhere; }
-.catalog-table td:last-child { width: 29%; }
-.catalog-table summary { color: var(--workspace-accent); cursor: pointer; }
-.catalog-table [hidden] { display: none; }
-.catalog-page .catalog-form label { display: grid; gap: 0.3rem; margin-top: 0.55rem; }
-.catalog-page .catalog-form input { width: 100%; min-width: 0; }
-.catalog-parameters { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; font-size: 0.875rem; }
+.catalog-table :is(th, td):last-child { width: 1%; text-align: right; white-space: nowrap; }
+.catalog-table :is(th, td):nth-child(2) { width: 34%; }
+.catalog-name { display: flex; align-items: center; gap: 0.65rem; font-weight: 650; color: var(--workspace-ink); overflow-wrap: anywhere; }
+.catalog-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--workspace-radius);
+  background: var(--workspace-accent-soft);
+  color: var(--workspace-accent);
+}
+.catalog-icon svg, .catalog-page .catalog-edit svg { width: 1rem; height: 1rem; }
+.catalog-count {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: 99px;
+  background: var(--workspace-surface);
+  color: var(--workspace-muted);
+  white-space: nowrap;
+}
+.catalog-count:hover, .catalog-folder a:hover { color: var(--workspace-accent); }
+.catalog-parameters { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.catalog-parameters span { padding: 0.15rem 0.4rem; border-radius: 0.3rem; background: var(--workspace-surface); overflow-wrap: anywhere; }
+.catalog-folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.catalog-folder {
+  min-width: 0;
+  padding: 0.95rem;
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-card-radius);
+  background: var(--workspace-paper);
+}
+.catalog-folder-title { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 1rem; }
+.catalog-folder p { margin: 0.3rem 0 0; color: var(--workspace-muted); font-size: 0.875rem; }
+.catalog-page .catalog-edit {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--workspace-radius);
+  background: transparent;
+  color: var(--workspace-muted);
+  box-shadow: none;
+  transform: none;
+}
+.catalog-page .catalog-edit:hover { background: var(--workspace-surface); color: var(--workspace-accent); }
+.catalog-empty { padding: 1.5rem; border: 1px dashed var(--workspace-input); border-radius: var(--workspace-card-radius); color: var(--workspace-muted); }
+.catalog-pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; color: var(--workspace-muted); font-size: 0.85rem; }
+.catalog-pagination p { margin: 0; }
+.catalog-pagination button:disabled { opacity: 0.5; cursor: default; }
+.catalog-page [hidden] { display: none; }
+.catalog-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-card-radius);
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+  box-shadow: 0 1rem 3rem #18263e38;
+}
+.catalog-dialog::backdrop { background: #17233c85; }
+.catalog-dialog-heading, .catalog-dialog-fields, .catalog-dialog-actions { padding: 1rem 1.2rem; }
+.catalog-dialog-heading, .catalog-dialog-actions { display: flex; align-items: center; gap: 0.5rem; }
+.catalog-dialog-heading { justify-content: space-between; border-bottom: 1px solid var(--workspace-border); }
+.catalog-dialog-fields .inputs { display: grid; row-gap: 0.65rem; margin: 0; }
+.catalog-dialog-fields label { display: grid; gap: 0.3rem; min-width: 0; margin: 0; font-size: 0.875rem; }
+.catalog-dialog-actions { flex-wrap: wrap; justify-content: flex-end; border-top: 1px solid var(--workspace-border); }
+.catalog-dialog-actions .catalog-remove { color: #a5263f; }
+.catalog-dialog [data-catalog-error]:empty { display: none; }
 .catalog-conversion { margin-top: 1rem; }
 .catalog-conversion p { margin-top: 0.55rem; }
 
@@ -1229,7 +1328,7 @@
 tbody tr:not(.edit):hover {
   background: var(--workspace-hover);
 }
-.workspace :is(.link-page-actions, .link-creator-actions, .catalog-form) button:not(.report-action) {
+.workspace :is(.link-page-actions, .link-creator-actions, .catalog-form, .catalog-heading) button:not(.report-action) {
   min-height: 2.4rem;
   padding: 0.45rem 0.8rem;
   border: 1px solid var(--workspace-input);
@@ -1241,14 +1340,14 @@ tbody tr:not(.edit):hover {
   font-weight: 600;
   transform: none;
 }
-.workspace :is(.link-page-actions, .link-creator-actions, .catalog-form) button.primary {
+.workspace :is(.link-page-actions, .link-creator-actions, .catalog-form, .catalog-heading) button.primary {
   border-color: var(--workspace-accent);
   background: var(--workspace-accent);
   color: var(--workspace-paper);
 }
-.workspace :is(.link-page-actions, .link-creator-actions, .catalog-form) button:not(.report-action):hover:not(:disabled) {
+.workspace :is(.link-page-actions, .link-creator-actions, .catalog-form, .catalog-heading) button:not(.report-action):hover:not(:disabled) {
   background: var(--workspace-surface);
 }
-.workspace :is(.link-page-actions, .link-creator-actions, .catalog-form) button.primary:hover:not(:disabled) {
+.workspace :is(.link-page-actions, .link-creator-actions, .catalog-form, .catalog-heading) button.primary:hover:not(:disabled) {
   background: var(--workspace-accent-hover);
 }
