@@ -1418,7 +1418,21 @@ tbody tr:not(.edit):hover {
 .link-list-meta span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .link-list-meta span:first-child a { color: inherit; }
 .link-list-meta span:not([hidden]) ~ span:not([hidden])::before { content: "·"; margin-inline-end: 0.45rem; }
-.link-list-description { margin: 0.25rem 0 0; color: var(--workspace-muted); text-overflow: ellipsis; overflow: hidden; font-size: 0.82rem; }
+.link-list-identity { text-align: start; }
+.link-list-description {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0.35rem 0 0;
+  padding: 0.16rem 0.55rem;
+  border-radius: 99px;
+  background: var(--workspace-surface);
+  color: var(--workspace-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
 .links-page #main-table-wrapper .link-list-row > .link-list-activity {
   display: flex;
   justify-content: flex-end;
